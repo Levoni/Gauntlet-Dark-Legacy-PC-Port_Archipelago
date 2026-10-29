@@ -275,6 +275,7 @@ add_executable(tests
     engine/assets/TextureSetTests.cpp
     engine/assets/TextureBindingsTests.cpp
     engine/assets/AssetScopeTests.cpp
+    engine/archipelago/ArchipelagoClientTests.cpp
     engine/assets/ObjectMaterialTests.cpp
     engine/world/AssetAuditTests.cpp
     engine/assets/NativeDataAuditTests.cpp
