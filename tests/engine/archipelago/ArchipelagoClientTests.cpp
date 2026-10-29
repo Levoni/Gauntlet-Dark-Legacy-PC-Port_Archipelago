@@ -5,12 +5,14 @@
 #include <set>
 #include <string>
 #include <thread>
+#include <vector>
 
 #include "engine/archipelago/ArchipelagoClient.h"
 #include "engine/assets/WorldLayout.h"
 
 using gdl::ItemInfo;
 using gdl::archipelago::ArchipelagoClient;
+using gdl::archipelago::ItemMapping;
 
 namespace {
 // Subtypes WorldLayout.h does not name; values match the retail world.json powerup subtypes.
@@ -272,4 +274,109 @@ TEST_CASE("batch ingest stores every item", "[archipelago]") {
     for (int i = 0; i < kCount; ++i) {
         CHECK(client.assignedItemName(i + 1) == "Item" + std::to_string(i + 1));
     }
+}
+
+namespace {
+struct Applied {
+    int64_t instanceId;
+    ItemMapping item;
+};
+
+std::vector<Applied> runOverrides(ArchipelagoClient& client, bool result = true) {
+    std::vector<Applied> calls;
+    client.applyChestOverrides([&](int64_t instanceId, const ItemMapping& item) {
+        calls.push_back({instanceId, item});
+        return result;
+    });
+    return calls;
+}
+
+} // namespace
+
+TEST_CASE("applyChestOverrides is a no-op when the mode is not selected", "[archipelago]") {
+    ArchipelagoClient client;
+    client.setOwnSlotForTest(ArchipelagoClient::kTestOwnSlot);
+    client.cacheAssignmentForTest(1, "Apple");
+    CHECK(runOverrides(client).empty());
+}
+
+TEST_CASE("applyChestOverrides tolerates an empty callback", "[archipelago]") {
+    ArchipelagoClient client;
+    client.setArchipelagoModeSelected(true);
+    client.setOwnSlotForTest(ArchipelagoClient::kTestOwnSlot);
+    client.cacheAssignmentForTest(1, "Apple");
+    client.applyChestOverrides({});
+    SUCCEED();
+}
+
+TEST_CASE("applyChestOverrides applies own-slot assignments to the mapped chests",
+          "[archipelago]") {
+    ArchipelagoClient client;
+    client.setArchipelagoModeSelected(true);
+    client.setOwnSlotForTest(ArchipelagoClient::kTestOwnSlot);
+    client.cacheAssignmentForTest(1, "Apple");
+    client.cacheAssignmentForTest(2, "Death");
+
+    const auto calls = runOverrides(client);
+    REQUIRE(calls.size() == 2);
+    CHECK(calls[0].instanceId == 31);
+    CHECK(calls[0].item.recordName == "APPLE");
+    CHECK(calls[0].item.gameItemType == 1);
+    CHECK(calls[1].instanceId == 34);
+    CHECK(calls[1].item.recordName == "DEATH");
+    CHECK(calls[1].item.gameItemType == 4);
+}
+
+TEST_CASE("applyChestOverrides skips foreign, unknown and missing assignments", "[archipelago]") {
+    ArchipelagoClient client;
+    client.setArchipelagoModeSelected(true);
+    client.setOwnSlotForTest(ArchipelagoClient::kTestOwnSlot);
+    client.cacheAssignmentForTest(1, "Key", ArchipelagoClient::kTestOwnSlot + 1); // other player
+    client.cacheAssignmentForTest(2, "Not An Item");                              // unknown name
+    // locations 3..10 have no assignment
+
+    CHECK(runOverrides(client).empty());
+}
+
+TEST_CASE("applyChestOverrides treats a false callback result as vanilla", "[archipelago]") {
+    ArchipelagoClient client;
+    client.setArchipelagoModeSelected(true);
+    client.setOwnSlotForTest(ArchipelagoClient::kTestOwnSlot);
+    client.cacheAssignmentForTest(1, "Apple");
+    client.cacheAssignmentForTest(2, "Gold");
+
+    std::vector<Applied> calls;
+    CHECK_NOTHROW(calls = runOverrides(client, false));
+    CHECK(calls.size() == 2);
+}
+
+TEST_CASE("applyChestOverrides applies nothing when the own slot is unknown", "[archipelago]") {
+    ArchipelagoClient client;
+    client.setArchipelagoModeSelected(true);
+    client.setOwnSlotForTest(-1);
+    client.cacheAssignmentForTest(1, "Apple", -1);
+    CHECK(runOverrides(client).empty());
+
+    ArchipelagoClient disconnected; // no override: getPlayerId() is -1 when not connected
+    disconnected.setArchipelagoModeSelected(true);
+    disconnected.cacheAssignmentForTest(1, "Apple", -1);
+    CHECK(runOverrides(disconnected).empty());
+}
+
+TEST_CASE("location info caches the owning player", "[archipelago]") {
+    ArchipelagoClient client;
+    client.markActive();
+
+    constexpr int kPlayer = 7;
+    AP_NetworkItem item{};
+    item.location = 5;
+    item.itemName = "Key";
+    item.player = kPlayer;
+    ArchipelagoClient::ingestLocationInfoForTest({item});
+
+    const auto stored = client.assignment(5);
+    REQUIRE(stored.has_value());
+    CHECK(stored->itemName == "Key");
+    CHECK(stored->player == kPlayer);
+    CHECK_FALSE(client.assignment(6).has_value());
 }

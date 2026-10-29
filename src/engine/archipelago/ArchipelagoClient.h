@@ -2,8 +2,10 @@
 
 #include <atomic>
 #include <cstdint>
+#include <functional>
 #include <map>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -31,6 +33,16 @@ struct ItemMapping {
     int32_t gameItemType;       // ItemInfo type: 1 = kPowerup, 4 = kPlacedEnemy (see engine/assets/WorldLayout.h)
     int32_t gameItemSubId;      // ItemInfo subtype within the type (e.g., kGold = 1, kRunestone = 10); 0 for placed enemies
     std::string recordName;     // In-game item record/model name used to load the figure
+};
+
+/**
+ * The item the server placed at one of our locations, plus the slot that owns it. The owner is
+ * kept because another player's item (possibly from a different game) can share a name with one
+ * of ours, e.g. "Key".
+ */
+struct LocationAssignment {
+    std::string itemName;
+    int player = -1; // slot that owns the item; -1 = unknown
 };
 
 /**
@@ -168,8 +180,38 @@ public:
      */
     void pollScouts();
 
-    /** TEST ONLY: injects a location -> item name assignment without a live server. */
-    void cacheAssignmentForTest(int64_t locationId, const std::string& itemName);
+    /**
+     * Gets the full cached assignment (item name and owning player) for a location.
+     * Thread-safe.
+     * @return The assignment, or std::nullopt if nothing has been cached yet
+     */
+    std::optional<LocationAssignment> assignment(int64_t locationId) const;
+
+    /**
+     * Applies one resolved override: replace the chest whose ItemInstance id is
+     * instanceId with item. Returns true if a chest was changed.
+     */
+    using ChestOverrideFn = std::function<bool(int64_t instanceId, const ItemMapping& item)>;
+
+    /**
+     * When Archipelago mode is selected, resolves every mapped chest location that has a
+     * cached assignment belonging to this player and calls pplyOne for each. Chests
+     * without an assignment, with an unrecognised item name, or with an item belonging to
+     * another player are skipped and keep their vanilla contents. If our own slot is unknown
+     * (not connected) nothing is applied. No-op when the mode is not selected or pplyOne
+     * is empty. Results do not depend on application order.
+     */
+    void applyChestOverrides(const ChestOverrideFn& applyOne);
+
+    /** Own slot used by the TEST-ONLY tests; the default player of cacheAssignmentForTest. */
+    static constexpr int kTestOwnSlot = 1;
+
+    /** TEST ONLY: injects a location assignment without a live server. */
+    void cacheAssignmentForTest(int64_t locationId, const std::string& itemName,
+                                int player = kTestOwnSlot);
+
+    /** TEST ONLY: overrides the own slot normally taken from getPlayerId(). */
+    void setOwnSlotForTest(int slot) { m_ownSlotOverride = slot; }
 
     /** TEST ONLY: feeds items through the same handler as the APCpp location-info callback. */
     static void ingestLocationInfoForTest(const std::vector<AP_NetworkItem>& items);
@@ -184,7 +226,13 @@ private:
 
     // location id -> assigned item name; written on the network thread, read on the game thread
     mutable std::mutex m_assignmentsMutex;
-    std::unordered_map<int64_t, std::string> m_locationAssignments;
+    std::unordered_map<int64_t, LocationAssignment> m_locationAssignments;
+    std::optional<int> m_ownSlotOverride; // TEST ONLY: replaces getPlayerId() when set
+    bool m_loggedUnknownSlot = false;
+
+    int ownSlot() const;
+    // Resolves one location to the item to place, or nullptr (logs the reason at trace level).
+    const ItemMapping* resolveOverride(const LocationInfo& location, int ownSlot) const;
 
     // Stores a batch under a single lock acquisition.
     void storeAssignments(const std::vector<AP_NetworkItem>& items);

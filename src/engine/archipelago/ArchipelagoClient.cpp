@@ -296,19 +296,80 @@ void ArchipelagoClient::completeStory() {
 std::string ArchipelagoClient::assignedItemName(int64_t locationId) const {
     const std::lock_guard<std::mutex> lock(m_assignmentsMutex);
     const auto it = m_locationAssignments.find(locationId);
-    return it == m_locationAssignments.end() ? std::string{} : it->second;
+    return it == m_locationAssignments.end() ? std::string{} : it->second.itemName;
+}
+
+std::optional<LocationAssignment> ArchipelagoClient::assignment(int64_t locationId) const {
+    const std::lock_guard<std::mutex> lock(m_assignmentsMutex);
+    const auto it = m_locationAssignments.find(locationId);
+    if (it == m_locationAssignments.end()) {
+        return std::nullopt;
+    }
+    return it->second;
+}
+
+int ArchipelagoClient::ownSlot() const {
+    return m_ownSlotOverride.value_or(getPlayerId());
+}
+
+const ItemMapping* ArchipelagoClient::resolveOverride(const LocationInfo& location,
+                                                      int ownSlot) const {
+    const auto found = assignment(location.archipelagoId);
+    if (!found) {
+        log::trace("Archipelago: {} kept vanilla (no assignment yet)", location.name);
+        return nullptr;
+    }
+    if (found->player != ownSlot) {
+        log::trace("Archipelago: {} kept vanilla (other player's item)", location.name);
+        return nullptr;
+    }
+    const ItemMapping* const mapping = getItemMapping(found->itemName);
+    if (mapping == nullptr) {
+        log::trace("Archipelago: {} kept vanilla (unknown item name '{}')", location.name,
+                   found->itemName);
+    }
+    return mapping;
+}
+
+void ArchipelagoClient::applyChestOverrides(const ChestOverrideFn& applyOne) {
+    if (!m_archipelagoModeSelected || !applyOne) {
+        return;
+    }
+    pollScouts(); // last-chance trigger; no-op unless initialized and authenticated
+
+    const int slot = ownSlot();
+    if (slot < 0 && !m_loggedUnknownSlot) {
+        m_loggedUnknownSlot = true;
+        log::info("Archipelago: Own slot unknown; chest items stay vanilla");
+    }
+
+    int applied = 0;
+    int vanilla = 0;
+    for (const auto& [name, location] : LOCATION_NAME_TO_ID) {
+        const ItemMapping* const item = slot < 0 ? nullptr : resolveOverride(location, slot);
+        if (item != nullptr && applyOne(location.localGameInstanceId, *item)) {
+            ++applied;
+            continue;
+        }
+        if (item != nullptr) {
+            log::trace("Archipelago: {} kept vanilla (chest not in level)", name);
+        }
+        ++vanilla;
+    }
+    log::info("Archipelago: Chest overrides applied={} vanilla={}", applied, vanilla);
 }
 
 void ArchipelagoClient::storeAssignments(const std::vector<AP_NetworkItem>& items) {
     const std::lock_guard<std::mutex> lock(m_assignmentsMutex);
     for (const auto& item : items) {
-        m_locationAssignments[item.location] = item.itemName;
+        m_locationAssignments[item.location] = LocationAssignment{item.itemName, item.player};
     }
 }
 
-void ArchipelagoClient::cacheAssignmentForTest(int64_t locationId, const std::string& itemName) {
+void ArchipelagoClient::cacheAssignmentForTest(int64_t locationId, const std::string& itemName,
+                                               int player) {
     const std::lock_guard<std::mutex> lock(m_assignmentsMutex);
-    m_locationAssignments[locationId] = itemName;
+    m_locationAssignments[locationId] = LocationAssignment{itemName, player};
 }
 
 void ArchipelagoClient::ingestLocationInfoForTest(const std::vector<AP_NetworkItem>& items) {
