@@ -5,8 +5,19 @@
 #include <string>
 
 #include "engine/archipelago/ArchipelagoClient.h"
+#include "engine/assets/WorldLayout.h"
 
+using gdl::ItemInfo;
 using gdl::archipelago::ArchipelagoClient;
+
+namespace {
+// Subtypes WorldLayout.h does not name; values match the retail world.json powerup subtypes.
+constexpr int32_t kSubKey = 2;
+constexpr int32_t kSubTimeBomb = 44;
+constexpr int32_t kPlacedEnemySub = 0;
+constexpr std::size_t kExpectedItemCount = 72;
+constexpr int kExpectedRunestones = 13;
+} // namespace
 
 TEST_CASE("startup archipelago flag defaults false and is settable", "[archipelago]") {
     ArchipelagoClient client;
@@ -83,7 +94,7 @@ TEST_CASE("item record names are unique", "[archipelago]") {
     }
 }
 
-TEST_CASE("removed generic item names are not mapped", "[archipelago]") {
+TEST_CASE("generic category names and raw record names are not item keys", "[archipelago]") {
     for (const char* name : {"Food", "Potion", "WeaponPowerUp", "ArmorPowerUp", "TREAS_GOLD"}) {
         INFO("item " << name);
         CHECK(ArchipelagoClient::getItemMapping(name) == nullptr);
@@ -91,32 +102,33 @@ TEST_CASE("removed generic item names are not mapped", "[archipelago]") {
     // "Gold" is now the real TREAS_GOLD record rather than a generic category.
     const auto* gold = ArchipelagoClient::getItemMapping("Gold");
     REQUIRE(gold != nullptr);
-    CHECK(gold->gameItemType == 1);
-    CHECK(gold->gameItemSubId == 1);
+    CHECK(gold->gameItemType == ItemInfo::kPowerup);
+    CHECK(gold->gameItemSubId == ItemInfo::kGold);
     CHECK(gold->recordName == "TREAS_GOLD");
 }
 
 TEST_CASE("item mapping exposes real record data", "[archipelago]") {
     const auto* key = ArchipelagoClient::getItemMapping("Key");
     REQUIRE(key != nullptr);
-    CHECK(key->gameItemType == 1);
-    CHECK(key->gameItemSubId == 2);
+    CHECK(key->gameItemType == ItemInfo::kPowerup);
+    CHECK(key->gameItemSubId == kSubKey);
     CHECK(key->recordName == "KEY");
 
     const auto* ring = ArchipelagoClient::getItemMapping("Key Ring");
     REQUIRE(ring != nullptr);
-    CHECK(ring->gameItemSubId == 2);
+    CHECK(ring->gameItemSubId == kSubKey);
     CHECK(ring->recordName == "KEYRING");
 
     const auto* bomb = ArchipelagoClient::getItemMapping("Time Bomb");
     REQUIRE(bomb != nullptr);
-    CHECK(bomb->gameItemType == 1);
-    CHECK(bomb->gameItemSubId == 44);
+    CHECK(bomb->gameItemType == ItemInfo::kPowerup);
+    CHECK(bomb->gameItemSubId == kSubTimeBomb);
     CHECK(bomb->recordName == "TIMEBOMB");
 
     const auto* death = ArchipelagoClient::getItemMapping("Death");
     REQUIRE(death != nullptr);
-    CHECK(death->gameItemType == 4); // kPlacedEnemy
+    CHECK(death->gameItemType == ItemInfo::kPlacedEnemy);
+    CHECK(death->gameItemSubId == kPlacedEnemySub);
     CHECK(death->recordName == "DEATH");
 
     const auto* hammer = ArchipelagoClient::getItemMapping("Hammer Power-Up");
@@ -127,20 +139,26 @@ TEST_CASE("item mapping exposes real record data", "[archipelago]") {
 TEST_CASE("runestone entries are runestone powerups for all thirteen runes", "[archipelago]") {
     const auto* rune = ArchipelagoClient::getItemMapping("Rune A1");
     REQUIRE(rune != nullptr);
-    CHECK(rune->gameItemType == 1);   // kPowerup
-    CHECK(rune->gameItemSubId == 10); // kRunestone
+    CHECK(rune->gameItemType == ItemInfo::kPowerup);
+    CHECK(rune->gameItemSubId == ItemInfo::kRunestone);
     CHECK(rune->recordName == "RUNEA1");
 
+    // Intentionally guards that exactly 13 records are named RUNE*: adding or removing one
+    // (or a non-runestone record with that prefix) must be a deliberate change to this test.
     int runes = 0;
     for (const auto& [name, mapping] : ArchipelagoClient::getAllItemMappings()) {
-        if (mapping.recordName.rfind("RUNE", 0) == 0) {
+        if (mapping.recordName.starts_with("RUNE")) {
             ++runes;
             INFO("item " << name);
-            CHECK(mapping.gameItemType == 1);
-            CHECK(mapping.gameItemSubId == 10);
+            CHECK(mapping.gameItemType == ItemInfo::kPowerup);
+            CHECK(mapping.gameItemSubId == ItemInfo::kRunestone);
         }
     }
-    CHECK(runes == 13);
+    CHECK(runes == kExpectedRunestones);
+}
+
+TEST_CASE("item table has the expected number of entries", "[archipelago]") {
+    CHECK(ArchipelagoClient::getAllItemMappings().size() == kExpectedItemCount);
 }
 
 TEST_CASE("unknown item names have no mapping", "[archipelago]") {

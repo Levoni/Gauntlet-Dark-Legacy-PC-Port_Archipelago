@@ -4,11 +4,31 @@
 #include <atomic>
 #include <map>
 
+#include "engine/assets/WorldLayout.h"
 #include "engine/core/Log.h"
 
 namespace gdl::archipelago {
 
 namespace {
+
+// ItemInfo type values (see engine/assets/WorldLayout.h).
+constexpr int32_t kTypePowerup = ItemInfo::kPowerup;
+constexpr int32_t kTypePlacedEnemy = ItemInfo::kPlacedEnemy;
+
+// ItemInfo subtype values. WorldLayout.h only names gold and runestone; the rest are the
+// powerup subtypes observed in the retail world.json chest contents.
+constexpr int32_t kSubDefault = 0; // placed enemies carry no subtype
+constexpr int32_t kSubGold = ItemInfo::kGold;
+constexpr int32_t kSubKey = 2;
+constexpr int32_t kSubFood = 3;
+constexpr int32_t kSubPotion = 4;
+constexpr int32_t kSubWeaponPowerUp = 5;
+constexpr int32_t kSubArmorPowerUp = 6;
+constexpr int32_t kSubSpeed = 7;
+constexpr int32_t kSubSpecialPowerUp = 9;
+constexpr int32_t kSubRunestone = ItemInfo::kRunestone;
+constexpr int32_t kSubScroll = 14;
+constexpr int32_t kSubTimeBomb = 44;
 
 // Static instance for callback access
 std::atomic<ArchipelagoClient*> g_instance{nullptr};
@@ -37,95 +57,101 @@ const std::map<std::string, LocationInfo> LOCATION_NAME_TO_ID = {
 // contents in the retail LEVELS/*/world.json (runestones are the one exception: they are
 // floor pickups, kept so the full set can be granted).
 //
-// IDs run sequentially from 1000. They are assigned grouped by category (gold, keys, food,
-// potions, weapon, armor, speed and special power-ups, runestones, scroll, time bomb, placed
-// enemies), then alphabetically by record name. New items MUST be appended with the next free
-// id; ids must never be reused or reordered, as they are part of the multiworld data package.
+// This table is data derived from assets/unpacked/LEVELS/*/world.json; do not edit rows
+// without checking that source.
+//
+// IDs run sequentially from 1000, assigned in table order: grouped by category (gold, keys,
+// food, potions, weapon, armor, speed and special power-ups, runestones, scroll, time bomb,
+// placed enemies) and roughly alphabetical by record name within a category (not strictly).
+// The order carries no meaning. Once assigned, an id is the item's identity: append new items
+// with the next free id and never reuse or reorder ids.
+//
+// Only accessed through the static accessors getItemMapping() and getAllItemMappings().
 const std::map<std::string, ItemMapping> ITEM_NAME_TO_MAPPING = {
     // gold treasure (type 1, subtype 1)
-    {"Gold Bar", {"Gold Bar", 1000, 1, 1, "TREAS_BAR1"}},
-    {"Gold Bars", {"Gold Bars", 1001, 1, 1, "TREAS_BAR2"}},
-    {"Gems", {"Gems", 1002, 1, 1, "TREAS_GEMS"}},
-    {"Gold", {"Gold", 1003, 1, 1, "TREAS_GOLD"}},
-    {"Gold and Gems", {"Gold and Gems", 1004, 1, 1, "TREAS_GOLDGEM"}},
-    {"Gold and Silver", {"Gold and Silver", 1005, 1, 1, "TREAS_GOLDSIL"}},
-    {"Junk", {"Junk", 1006, 1, 1, "TREAS_JUNK"}},
-    {"Silver", {"Silver", 1007, 1, 1, "TREAS_SILVER"}},
+    {"Gold Bar", {"Gold Bar", 1000, kTypePowerup, kSubGold, "TREAS_BAR1"}},
+    {"Gold Bars", {"Gold Bars", 1001, kTypePowerup, kSubGold, "TREAS_BAR2"}},
+    {"Gems", {"Gems", 1002, kTypePowerup, kSubGold, "TREAS_GEMS"}},
+    {"Gold", {"Gold", 1003, kTypePowerup, kSubGold, "TREAS_GOLD"}},
+    {"Gold and Gems", {"Gold and Gems", 1004, kTypePowerup, kSubGold, "TREAS_GOLDGEM"}},
+    {"Gold and Silver", {"Gold and Silver", 1005, kTypePowerup, kSubGold, "TREAS_GOLDSIL"}},
+    {"Junk", {"Junk", 1006, kTypePowerup, kSubGold, "TREAS_JUNK"}},
+    {"Silver", {"Silver", 1007, kTypePowerup, kSubGold, "TREAS_SILVER"}},
     // keys (type 1, subtype 2)
-    {"Key", {"Key", 1008, 1, 2, "KEY"}},
-    {"Key Ring", {"Key Ring", 1009, 1, 2, "KEYRING"}},
+    {"Key", {"Key", 1008, kTypePowerup, kSubKey, "KEY"}},
+    {"Key Ring", {"Key Ring", 1009, kTypePowerup, kSubKey, "KEYRING"}},
     // food (type 1, subtype 3)
-    {"Apple", {"Apple", 1010, 1, 3, "APPLE"}},
-    {"Bad Meat", {"Bad Meat", 1011, 1, 3, "BADMEAT"}},
-    {"Banana", {"Banana", 1012, 1, 3, "BANANNA"}},
-    {"Cherry", {"Cherry", 1013, 1, 3, "CHERRY"}},
-    {"Chicken", {"Chicken", 1014, 1, 3, "CHICKEN"}},
-    {"Food Plate", {"Food Plate", 1015, 1, 3, "FOODPLATE"}},
-    {"Rotten Apple", {"Rotten Apple", 1016, 1, 3, "GAPPLE"}},
-    {"Ham", {"Ham", 1017, 1, 3, "HAM"}},
-    {"Melon", {"Melon", 1018, 1, 3, "MELLON"}},
-    {"Pineapple", {"Pineapple", 1019, 1, 3, "PINEAPPLE"}},
-    {"Ribs", {"Ribs", 1020, 1, 3, "RIBS"}},
-    {"Steak", {"Steak", 1021, 1, 3, "STEAK"}},
+    {"Apple", {"Apple", 1010, kTypePowerup, kSubFood, "APPLE"}},
+    {"Bad Meat", {"Bad Meat", 1011, kTypePowerup, kSubFood, "BADMEAT"}},
+    {"Banana", {"Banana", 1012, kTypePowerup, kSubFood, "BANANNA"}},
+    {"Cherry", {"Cherry", 1013, kTypePowerup, kSubFood, "CHERRY"}},
+    {"Chicken", {"Chicken", 1014, kTypePowerup, kSubFood, "CHICKEN"}},
+    {"Food Plate", {"Food Plate", 1015, kTypePowerup, kSubFood, "FOODPLATE"}},
+    {"Rotten Apple", {"Rotten Apple", 1016, kTypePowerup, kSubFood, "GAPPLE"}},
+    {"Ham", {"Ham", 1017, kTypePowerup, kSubFood, "HAM"}},
+    {"Melon", {"Melon", 1018, kTypePowerup, kSubFood, "MELLON"}},
+    {"Pineapple", {"Pineapple", 1019, kTypePowerup, kSubFood, "PINEAPPLE"}},
+    {"Ribs", {"Ribs", 1020, kTypePowerup, kSubFood, "RIBS"}},
+    {"Steak", {"Steak", 1021, kTypePowerup, kSubFood, "STEAK"}},
     // potions (type 1, subtype 4)
-    {"Blue Potion", {"Blue Potion", 1022, 1, 4, "POT_BLU"}},
-    {"Green Potion", {"Green Potion", 1023, 1, 4, "POT_GRE"}},
-    {"Red Potion", {"Red Potion", 1024, 1, 4, "POT_RED"}},
-    {"Yellow Potion", {"Yellow Potion", 1025, 1, 4, "POT_YEL"}},
+    {"Blue Potion", {"Blue Potion", 1022, kTypePowerup, kSubPotion, "POT_BLU"}},
+    {"Green Potion", {"Green Potion", 1023, kTypePowerup, kSubPotion, "POT_GRE"}},
+    {"Red Potion", {"Red Potion", 1024, kTypePowerup, kSubPotion, "POT_RED"}},
+    {"Yellow Potion", {"Yellow Potion", 1025, kTypePowerup, kSubPotion, "POT_YEL"}},
     // weapon power-ups (type 1, subtype 5)
-    {"Acid Power-Up", {"Acid Power-Up", 1026, 1, 5, "ACIDICON"}},
-    {"Electric Power-Up", {"Electric Power-Up", 1027, 1, 5, "ELECICON"}},
-    {"Fire Power-Up", {"Fire Power-Up", 1028, 1, 5, "FIREICON"}},
-    {"Hammer Power-Up", {"Hammer Power-Up", 1029, 1, 5, "HAMMER_ICON"}},
-    {"Lightning Power-Up", {"Lightning Power-Up", 1030, 1, 5, "LIGHTICON"}},
-    {"Five-Way Shot Power-Up", {"Five-Way Shot Power-Up", 1031, 1, 5, "MULTI5ICON"}},
-    {"Multi-Shot Power-Up", {"Multi-Shot Power-Up", 1032, 1, 5, "MULTIICON"}},
-    {"Rapid Fire Power-Up", {"Rapid Fire Power-Up", 1033, 1, 5, "RAPIDFIRE"}},
-    {"Reflect Shot Power-Up", {"Reflect Shot Power-Up", 1034, 1, 5, "REFLECTICON"}},
-    {"Crossbow Power-Up", {"Crossbow Power-Up", 1035, 1, 5, "XBOWICON"}},
+    {"Acid Power-Up", {"Acid Power-Up", 1026, kTypePowerup, kSubWeaponPowerUp, "ACIDICON"}},
+    {"Electric Power-Up", {"Electric Power-Up", 1027, kTypePowerup, kSubWeaponPowerUp, "ELECICON"}},
+    {"Fire Power-Up", {"Fire Power-Up", 1028, kTypePowerup, kSubWeaponPowerUp, "FIREICON"}},
+    {"Hammer Power-Up", {"Hammer Power-Up", 1029, kTypePowerup, kSubWeaponPowerUp, "HAMMER_ICON"}},
+    {"Lightning Power-Up", {"Lightning Power-Up", 1030, kTypePowerup, kSubWeaponPowerUp, "LIGHTICON"}},
+    {"Five-Way Shot Power-Up", {"Five-Way Shot Power-Up", 1031, kTypePowerup, kSubWeaponPowerUp, "MULTI5ICON"}},
+    {"Multi-Shot Power-Up", {"Multi-Shot Power-Up", 1032, kTypePowerup, kSubWeaponPowerUp, "MULTIICON"}},
+    {"Rapid Fire Power-Up", {"Rapid Fire Power-Up", 1033, kTypePowerup, kSubWeaponPowerUp, "RAPIDFIRE"}},
+    {"Reflect Shot Power-Up", {"Reflect Shot Power-Up", 1034, kTypePowerup, kSubWeaponPowerUp, "REFLECTICON"}},
+    {"Crossbow Power-Up", {"Crossbow Power-Up", 1035, kTypePowerup, kSubWeaponPowerUp, "XBOWICON"}},
     // armor power-ups (type 1, subtype 6)
-    {"Fire Shield", {"Fire Shield", 1036, 1, 6, "FW_SHLD_ICON"}},
-    {"Gas Mask", {"Gas Mask", 1037, 1, 6, "GASMASK"}},
-    {"Halo", {"Halo", 1038, 1, 6, "HALOICON"}},
-    {"Gold Invulnerability", {"Gold Invulnerability", 1039, 1, 6, "INVULGICON"}},
-    {"Invulnerability", {"Invulnerability", 1040, 1, 6, "INVULICON"}},
-    {"Lightning Shield", {"Lightning Shield", 1041, 1, 6, "L_SHLD_ICON"}},
-    {"Reflect Shield", {"Reflect Shield", 1042, 1, 6, "RF_SHLD_ICON"}},
+    {"Fire Shield", {"Fire Shield", 1036, kTypePowerup, kSubArmorPowerUp, "FW_SHLD_ICON"}},
+    {"Gas Mask", {"Gas Mask", 1037, kTypePowerup, kSubArmorPowerUp, "GASMASK"}},
+    {"Halo", {"Halo", 1038, kTypePowerup, kSubArmorPowerUp, "HALOICON"}},
+    {"Gold Invulnerability", {"Gold Invulnerability", 1039, kTypePowerup, kSubArmorPowerUp, "INVULGICON"}},
+    {"Invulnerability", {"Invulnerability", 1040, kTypePowerup, kSubArmorPowerUp, "INVULICON"}},
+    {"Lightning Shield", {"Lightning Shield", 1041, kTypePowerup, kSubArmorPowerUp, "L_SHLD_ICON"}},
+    {"Reflect Shield", {"Reflect Shield", 1042, kTypePowerup, kSubArmorPowerUp, "RF_SHLD_ICON"}},
     // speed power-up (type 1, subtype 7)
-    {"Speed Boost", {"Speed Boost", 1043, 1, 7, "BOOSTICON"}},
+    {"Speed Boost", {"Speed Boost", 1043, kTypePowerup, kSubSpeed, "BOOSTICON"}},
     // special power-ups (type 1, subtype 9)
-    {"Acid Breath", {"Acid Breath", 1044, 1, 9, "BREATHEA_ICON"}},
-    {"Electric Breath", {"Electric Breath", 1045, 1, 9, "BREATHEE_ICON"}},
-    {"Fire Breath", {"Fire Breath", 1046, 1, 9, "BREATHEF_ICON"}},
-    {"Growth Potion", {"Growth Potion", 1047, 1, 9, "GROWPOT"}},
-    {"Invisibility", {"Invisibility", 1048, 1, 9, "INVISICON"}},
-    {"Levitation", {"Levitation", 1049, 1, 9, "LEVITICON"}},
-    {"Phoenix", {"Phoenix", 1050, 1, 9, "PHOENIX_ICON"}},
-    {"Pojo Egg", {"Pojo Egg", 1051, 1, 9, "POJOEGG"}},
-    {"Shrink Potion", {"Shrink Potion", 1052, 1, 9, "SHRINKPOT"}},
-    {"Time Stop", {"Time Stop", 1053, 1, 9, "TIMEICON"}},
-    {"Turbo", {"Turbo", 1054, 1, 9, "TURBOPUP"}},
-    {"X-Ray", {"X-Ray", 1055, 1, 9, "XRAYICON"}},
+    {"Acid Breath", {"Acid Breath", 1044, kTypePowerup, kSubSpecialPowerUp, "BREATHEA_ICON"}},
+    {"Electric Breath", {"Electric Breath", 1045, kTypePowerup, kSubSpecialPowerUp, "BREATHEE_ICON"}},
+    {"Fire Breath", {"Fire Breath", 1046, kTypePowerup, kSubSpecialPowerUp, "BREATHEF_ICON"}},
+    {"Growth Potion", {"Growth Potion", 1047, kTypePowerup, kSubSpecialPowerUp, "GROWPOT"}},
+    {"Invisibility", {"Invisibility", 1048, kTypePowerup, kSubSpecialPowerUp, "INVISICON"}},
+    {"Levitation", {"Levitation", 1049, kTypePowerup, kSubSpecialPowerUp, "LEVITICON"}},
+    {"Phoenix", {"Phoenix", 1050, kTypePowerup, kSubSpecialPowerUp, "PHOENIX_ICON"}},
+    {"Pojo Egg", {"Pojo Egg", 1051, kTypePowerup, kSubSpecialPowerUp, "POJOEGG"}},
+    {"Shrink Potion", {"Shrink Potion", 1052, kTypePowerup, kSubSpecialPowerUp, "SHRINKPOT"}},
+    {"Time Stop", {"Time Stop", 1053, kTypePowerup, kSubSpecialPowerUp, "TIMEICON"}},
+    {"Turbo", {"Turbo", 1054, kTypePowerup, kSubSpecialPowerUp, "TURBOPUP"}},
+    {"X-Ray", {"X-Ray", 1055, kTypePowerup, kSubSpecialPowerUp, "XRAYICON"}},
     // runestones (type 1, subtype 10); the letter is the realm group, the digit the rune within it
-    {"Rune A1", {"Rune A1", 1056, 1, 10, "RUNEA1"}},
-    {"Rune A2", {"Rune A2", 1057, 1, 10, "RUNEA2"}},
-    {"Rune A3", {"Rune A3", 1058, 1, 10, "RUNEA3"}},
-    {"Rune B1", {"Rune B1", 1059, 1, 10, "RUNEB1"}},
-    {"Rune B2", {"Rune B2", 1060, 1, 10, "RUNEB2"}},
-    {"Rune B3", {"Rune B3", 1061, 1, 10, "RUNEB3"}},
-    {"Rune C1", {"Rune C1", 1062, 1, 10, "RUNEC1"}},
-    {"Rune C2", {"Rune C2", 1063, 1, 10, "RUNEC2"}},
-    {"Rune C3", {"Rune C3", 1064, 1, 10, "RUNEC3"}},
-    {"Rune D1", {"Rune D1", 1065, 1, 10, "RUNED1"}},
-    {"Rune D2", {"Rune D2", 1066, 1, 10, "RUNED2"}},
-    {"Rune D3", {"Rune D3", 1067, 1, 10, "RUNED3"}},
-    {"Rune E1", {"Rune E1", 1068, 1, 10, "RUNEE1"}},
+    {"Rune A1", {"Rune A1", 1056, kTypePowerup, kSubRunestone, "RUNEA1"}},
+    {"Rune A2", {"Rune A2", 1057, kTypePowerup, kSubRunestone, "RUNEA2"}},
+    {"Rune A3", {"Rune A3", 1058, kTypePowerup, kSubRunestone, "RUNEA3"}},
+    {"Rune B1", {"Rune B1", 1059, kTypePowerup, kSubRunestone, "RUNEB1"}},
+    {"Rune B2", {"Rune B2", 1060, kTypePowerup, kSubRunestone, "RUNEB2"}},
+    {"Rune B3", {"Rune B3", 1061, kTypePowerup, kSubRunestone, "RUNEB3"}},
+    {"Rune C1", {"Rune C1", 1062, kTypePowerup, kSubRunestone, "RUNEC1"}},
+    {"Rune C2", {"Rune C2", 1063, kTypePowerup, kSubRunestone, "RUNEC2"}},
+    {"Rune C3", {"Rune C3", 1064, kTypePowerup, kSubRunestone, "RUNEC3"}},
+    {"Rune D1", {"Rune D1", 1065, kTypePowerup, kSubRunestone, "RUNED1"}},
+    {"Rune D2", {"Rune D2", 1066, kTypePowerup, kSubRunestone, "RUNED2"}},
+    {"Rune D3", {"Rune D3", 1067, kTypePowerup, kSubRunestone, "RUNED3"}},
+    {"Rune E1", {"Rune E1", 1068, kTypePowerup, kSubRunestone, "RUNEE1"}},
     // scroll (type 1, subtype 14)
-    {"Scroll", {"Scroll", 1069, 1, 14, "SCROLL"}},
+    {"Scroll", {"Scroll", 1069, kTypePowerup, kSubScroll, "SCROLL"}},
     // time bomb (type 1, subtype 44)
-    {"Time Bomb", {"Time Bomb", 1070, 1, 44, "TIMEBOMB"}},
+    {"Time Bomb", {"Time Bomb", 1070, kTypePowerup, kSubTimeBomb, "TIMEBOMB"}},
     // placed enemy released from a chest (type 4, subtype 0)
-    {"Death", {"Death", 1071, 4, 0, "DEATH"}},
+    {"Death", {"Death", 1071, kTypePlacedEnemy, kSubDefault, "DEATH"}},
 };
 
 } // namespace

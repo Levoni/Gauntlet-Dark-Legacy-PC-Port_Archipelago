@@ -23,10 +23,10 @@ struct LocationInfo {
  * Structure to hold item mapping between Archipelago and the game.
  */
 struct ItemMapping {
-    std::string name;           // Item name (e.g., "Gold")
+    std::string name;           // Item name (e.g., "Apple")
     int64_t archipelagoId;      // Archipelago item ID
-    int32_t gameItemType;       // Game item type (e.g., kPowerup = 1, kContainer = 2)
-    int32_t gameItemSubId;      // Game item subtype (e.g., kGold = 1, kRunestone = 10, etc.)
+    int32_t gameItemType;       // ItemInfo type: 1 = kPowerup, 4 = kPlacedEnemy (see engine/assets/WorldLayout.h)
+    int32_t gameItemSubId;      // ItemInfo subtype within the type (e.g., kGold = 1, kRunestone = 10); 0 for placed enemies
     std::string recordName;     // In-game item record/model name used to load the figure
 };
 
@@ -103,7 +103,8 @@ public:
     /**
      * Gets an item mapping by name.
      * @param itemName The name of the item (e.g., "Gold", "Key")
-     * @return Pointer to ItemMapping if found, nullptr otherwise
+     * @return Pointer to ItemMapping if found, nullptr otherwise. The pointer is valid for the
+     *         lifetime of the program and must not be freed.
      */
     static const ItemMapping* getItemMapping(const std::string& itemName);
 
