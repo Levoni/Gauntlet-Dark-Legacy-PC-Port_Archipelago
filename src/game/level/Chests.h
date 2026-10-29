@@ -152,6 +152,13 @@ public:
     bool changeContents(usize index, s32 record, RenderDevice& device, const WorldLayout& layout,
                         const AssetScope& scope, const WorldCollision* collision,
                         std::string_view figure = {});
+    /** Replaces the contents (and, when `figure` names a resolvable tree, the on-chest
+     * model) of the shut chest whose ItemInstance index equals `instance`. Intended for
+     * bind-time overrides keyed by instance id. Returns true if a matching eligible chest
+     * was found and changed, false otherwise. */
+    bool overrideContentsByInstance(RenderDevice& device, const WorldLayout& layout,
+                                    const AssetScope& scope, const WorldCollision* collision,
+                                    s32 instance, s32 record, std::string_view figure = {});
     /** What came out of an opened chest lies in it as dropped item number `item`. */
     void hold(usize chest, s32 item);
     /** The open chest `visitor` is against that still holds something (touching it is how

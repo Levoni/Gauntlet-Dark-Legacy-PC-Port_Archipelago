@@ -378,6 +378,17 @@ bool Chests::changeContents(usize index, s32 record, RenderDevice& device,
     return true;
 }
 
+bool Chests::overrideContentsByInstance(RenderDevice& device, const WorldLayout& layout,
+                                        const AssetScope& scope, const WorldCollision* collision,
+                                        s32 instance, s32 record, std::string_view figure) {
+    // Instance ids are unique per layout, so at most one chest matches.
+    for (usize i = 0; i < m_sim.chests.size(); ++i) {
+        if (m_sim.chests[i].instance == instance) {
+            return changeContents(i, record, device, layout, scope, collision, figure);
+        }
+    }
+    return false;
+}
 void Chests::hold(usize chest, s32 item) {
     if (chest < m_sim.chests.size()) {
         m_sim.chests[chest].held = item;

@@ -119,6 +119,7 @@ add_executable(tests
     game/rollback/AnimationCheckpointTests.cpp
     game/rollback/RandomCheckpointTests.cpp
     game/enemies/EnemyMissilesPacketTests.cpp
+    game/netplay/EnemyMissilesCheckpointTests.cpp
     game/rollback/EnemyPoolCheckpointTests.cpp
     game/rollback/GeneratorCheckpointTests.cpp
     game/rollback/PlacedEnemyCheckpointTests.cpp
@@ -140,6 +141,7 @@ add_executable(tests
     game/enemies/CombatResourcesTests.cpp
     game/level/ChestsCheckpointTests.cpp
     game/level/ChestsTests.cpp
+    game/world/ChestsArchipelagoTests.cpp
     game/level/LockedGatesCheckpointTests.cpp
     game/level/BreakablesCheckpointTests.cpp
     game/level/SafeRocksCheckpointTests.cpp
