@@ -152,13 +152,15 @@ public:
     bool changeContents(usize index, s32 record, RenderDevice& device, const WorldLayout& layout,
                         const AssetScope& scope, const WorldCollision* collision,
                         std::string_view figure = {});
-    /** Replaces the contents (and, when `figure` names a resolvable tree, the on-chest
-     * model) of the shut chest whose ItemInstance index equals `instance`. Intended for
-     * bind-time overrides keyed by instance id. Returns true if a matching eligible chest
-     * was found and changed, false otherwise. */
-    bool overrideContentsByInstance(RenderDevice& device, const WorldLayout& layout,
-                                    const AssetScope& scope, const WorldCollision* collision,
-                                    s32 instance, s32 record, std::string_view figure = {});
+    /** Archipelago bind-time override: the shut chest whose ItemInstance index is
+     * `instance` now holds item record `record` and becomes the container kind of
+     * `containerRecord` (a CHEST or CHESTEXP record of the layout): its subtype, record,
+     * figure and obstacle follow, its preview resets, and its count is cleared (a scroll
+     * opens at page one). False when no such shut, shown chest exists or a record is
+     * invalid. Call right after bind. */
+    bool applyArchipelagoItem(RenderDevice& device, const WorldLayout& layout,
+                              const AssetScope& scope, const WorldCollision* collision,
+                              s32 instance, s32 record, s32 containerRecord);
     /** What came out of an opened chest lies in it as dropped item number `item`. */
     void hold(usize chest, s32 item);
     /** The open chest `visitor` is against that still holds something (touching it is how

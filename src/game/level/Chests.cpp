@@ -378,17 +378,60 @@ bool Chests::changeContents(usize index, s32 record, RenderDevice& device,
     return true;
 }
 
-bool Chests::overrideContentsByInstance(RenderDevice& device, const WorldLayout& layout,
-                                        const AssetScope& scope, const WorldCollision* collision,
-                                        s32 instance, s32 record, std::string_view figure) {
-    // Instance ids are unique per layout, so at most one chest matches.
-    for (usize i = 0; i < m_sim.chests.size(); ++i) {
-        if (m_sim.chests[i].instance == instance) {
-            return changeContents(i, record, device, layout, scope, collision, figure);
-        }
-    }
-    return false;
+namespace {
+
+bool recordInRange(std::span<const ItemInfo> infos, s32 record) {
+    return record >= 0 && static_cast<usize>(record) < infos.size();
 }
+
+bool isChestContainer(const ItemInfo& info) {
+    return info.type == ItemInfo::kContainer &&
+           (info.subtype == Chests::kChest || info.subtype == Chests::kTrappedChest);
+}
+
+/** A scroll opens at its first page; every other pickup takes no count. */
+s32 archipelagoCount(const ItemInfo& item) {
+    return item.name == "SCROLL" ? 1 : 0;
+}
+
+} // namespace
+
+bool Chests::applyArchipelagoItem(RenderDevice& device, const WorldLayout& layout,
+                                  const AssetScope& scope, const WorldCollision* collision,
+                                  s32 instance, s32 record, s32 containerRecord) {
+    if (!recordInRange(m_infos, record) || !recordInRange(m_infos, containerRecord) ||
+        !isChestContainer(m_infos[static_cast<usize>(containerRecord)])) {
+        return false;
+    }
+    // Instance ids are unique per layout, so at most one chest matches.
+    const auto found = std::ranges::find_if(m_sim.chests, [&](const Chest& chest) {
+        return chest.instance == instance && chest.shown && !chest.gone && chest.state == kShut;
+    });
+    if (found == m_sim.chests.end()) {
+        return false;
+    }
+    Chest& chest = *found;
+    const ItemInfo& container = m_infos[static_cast<usize>(containerRecord)];
+    if (scope.findTree(container.name).has_value()) {
+        const Mat4 placement = chest.figure.transform();
+        const ItemInstance& source = layout.itemInstances()[static_cast<usize>(instance)];
+        chest.figure.place(device, scope, container.name, source,
+                           (container.collisionFlags & 1U) != 0 ? nullptr : collision);
+        chest.figure.placeAt(placement);
+        chest.figure.play(kShut, true);
+    } else {
+        log::warn("Chests: no figure {} in the item archive; keeping the old one", container.name);
+    }
+    chest.info = containerRecord;
+    chest.subtype = container.subtype;
+    chest.contents = record;
+    chest.count = archipelagoCount(m_infos[static_cast<usize>(record)]);
+    chest.previewContents = -1;
+    chest.revealed = false;
+    chest.box = chest.figure.obstacle(container);
+    return true;
+}
+
 void Chests::hold(usize chest, s32 item) {
     if (chest < m_sim.chests.size()) {
         m_sim.chests[chest].held = item;
