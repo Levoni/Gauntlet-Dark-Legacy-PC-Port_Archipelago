@@ -27,11 +27,29 @@ EXTRA_NAMES = ("CHEST", "CHESTEXP")
 
 # Last string literal of each mapping row: {"Gold Bar", {"Gold Bar", 1000, kType, kSub, "TREAS_BAR1"}},
 MAPPING_ROW = re.compile(r'^\s*\{"[^"]+",\s*\{"[^"]+",\s*\d+,\s*\w+,\s*[\w:]+,\s*"([A-Z0-9_]+)"\}\},')
+ENTRY_START = re.compile(r'^\s*\{"')  # first line of any mapping entry
+
+
+def initializer_row_count(source: str) -> int:
+    """Number of entries in the ITEM_NAME_TO_MAPPING initializer (rows opening with a brace)."""
+    start = source.find("ITEM_NAME_TO_MAPPING = {")
+    if start < 0:
+        sys.exit(f"ITEM_NAME_TO_MAPPING not found in {CLIENT_CPP}")
+    end = source.find("\n};", start)
+    block = source[start:end] if end > start else ""
+    return sum(1 for line in block.splitlines()[1:] if ENTRY_START.match(line))
+
+
 def mapped_record_names() -> list[str]:
-    names = [m.group(1) for line in CLIENT_CPP.read_text(encoding="utf-8").splitlines()
+    source = CLIENT_CPP.read_text(encoding="utf-8")
+    names = [m.group(1) for line in source.splitlines()
              if (m := MAPPING_ROW.match(line))]
     if not names:
         sys.exit(f"no mapping rows found in {CLIENT_CPP}")
+    expected = initializer_row_count(source)
+    if len(names) != expected:
+        sys.exit(f"parsed {len(names)} mapping rows but ITEM_NAME_TO_MAPPING has {expected} "
+                 f"entries in {CLIENT_CPP}; a row does not match MAPPING_ROW")
     return names
 
 
