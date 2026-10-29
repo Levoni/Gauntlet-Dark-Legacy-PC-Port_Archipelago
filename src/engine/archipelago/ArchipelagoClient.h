@@ -198,8 +198,8 @@ public:
      * cached assignment belonging to this player and calls applyOne for each. Chests
      * without an assignment, with an unrecognised item name, or with an item belonging to
      * another player are skipped and keep their vanilla contents. If our own slot is unknown
-     * (not authenticated, or slot id <= 0) nothing is applied. No-op when the mode is not selected or applyOne
-     * is empty. Results do not depend on application order.
+     * (not authenticated, or slot id <= 0) nothing is applied. No-op when the mode is not
+     * selected or applyOne is empty. Results do not depend on application order.
      */
     void applyChestOverrides(const ChestOverrideFn& applyOne);
 
