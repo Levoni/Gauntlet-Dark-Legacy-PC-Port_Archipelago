@@ -1,8 +1,10 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include <Archipelago.h>
 #include <cstdint>
 #include <set>
 #include <string>
+#include <thread>
 
 #include "engine/archipelago/ArchipelagoClient.h"
 #include "engine/assets/WorldLayout.h"
@@ -164,4 +166,69 @@ TEST_CASE("item table has the expected number of entries", "[archipelago]") {
 TEST_CASE("unknown item names have no mapping", "[archipelago]") {
     CHECK(ArchipelagoClient::getItemMapping("Not An Item") == nullptr);
     CHECK(ArchipelagoClient::getItemMapping("") == nullptr);
+}
+
+TEST_CASE("assignedItemName is empty until an assignment is cached", "[archipelago]") {
+    ArchipelagoClient client;
+    CHECK(client.assignedItemName(1).empty());
+
+    client.cacheAssignmentForTest(1, "Apple");
+    CHECK(client.assignedItemName(1) == "Apple");
+    CHECK(client.assignedItemName(2).empty());
+
+    client.cacheAssignmentForTest(1, "Key");
+    CHECK(client.assignedItemName(1) == "Key");
+}
+
+TEST_CASE("scout request and poll are safe no-ops when not initialized", "[archipelago]") {
+    ArchipelagoClient client;
+    client.requestChestLocationScouts();
+    client.pollScouts();
+    client.pollScouts();
+    CHECK_FALSE(client.isConnected());
+    CHECK(client.assignedItemName(1).empty());
+}
+
+TEST_CASE("location info callback path caches item names by location", "[archipelago]") {
+    ArchipelagoClient client;
+    client.markActive();
+
+    AP_NetworkItem first{};
+    first.item = 1010;
+    first.location = 3;
+    first.itemName = "Apple";
+    AP_NetworkItem second{};
+    second.item = 1008;
+    second.location = 4;
+    second.itemName = "Key";
+    ArchipelagoClient::ingestLocationInfoForTest({first, second});
+
+    CHECK(client.assignedItemName(3) == "Apple");
+    CHECK(client.assignedItemName(4) == "Key");
+    CHECK(client.assignedItemName(5).empty());
+}
+
+TEST_CASE("location info with no active client is ignored", "[archipelago]") {
+    AP_NetworkItem item{};
+    item.location = 3;
+    item.itemName = "Apple";
+    ArchipelagoClient::ingestLocationInfoForTest({item}); // must not crash
+    ArchipelagoClient client;
+    CHECK(client.assignedItemName(3).empty());
+}
+
+TEST_CASE("assignment cache tolerates a concurrent writer and reader", "[archipelago]") {
+    constexpr int kIterations = 1000;
+    ArchipelagoClient client;
+    std::thread writer([&client] {
+        for (int i = 0; i < kIterations; ++i) {
+            client.cacheAssignmentForTest(i % 10, "Item" + std::to_string(i));
+        }
+    });
+    for (int i = 0; i < kIterations; ++i) {
+        const std::string name = client.assignedItemName(i % 10);
+        CHECK((name.empty() || name.starts_with("Item")));
+    }
+    writer.join();
+    CHECK_FALSE(client.assignedItemName(9).empty());
 }

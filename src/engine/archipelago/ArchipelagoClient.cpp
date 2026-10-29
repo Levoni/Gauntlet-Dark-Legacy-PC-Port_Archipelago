@@ -3,6 +3,7 @@
 #include <Archipelago.h>
 #include <atomic>
 #include <map>
+#include <set>
 
 #include "engine/assets/WorldLayout.h"
 #include "engine/core/Log.h"
@@ -232,6 +233,7 @@ void ArchipelagoClient::shutdown() {
         }
         m_initialized = false;
         m_connected = false;
+        m_scoutsRequested.store(false);
         clearIfActive(this);
     }
 }
@@ -283,6 +285,58 @@ void ArchipelagoClient::completeStory() {
     }
 }
 
+std::string ArchipelagoClient::assignedItemName(int64_t locationId) const {
+    const std::lock_guard<std::mutex> lock(m_assignmentsMutex);
+    const auto it = m_locationAssignments.find(locationId);
+    return it == m_locationAssignments.end() ? std::string{} : it->second;
+}
+
+void ArchipelagoClient::storeAssignment(int64_t locationId, const std::string& itemName) {
+    const std::lock_guard<std::mutex> lock(m_assignmentsMutex);
+    m_locationAssignments[locationId] = itemName;
+}
+
+void ArchipelagoClient::cacheAssignmentForTest(int64_t locationId, const std::string& itemName) {
+    storeAssignment(locationId, itemName);
+}
+
+void ArchipelagoClient::ingestLocationInfoForTest(const std::vector<AP_NetworkItem>& items) {
+    onLocationInfo(items);
+}
+
+void ArchipelagoClient::requestChestLocationScouts() {
+    if (!isConnected()) {
+        log::trace("Archipelago: Cannot scout chest locations - client not connected");
+        return;
+    }
+
+    std::set<int64_t> locationIds;
+    for (const auto& [name, info] : LOCATION_NAME_TO_ID) {
+        locationIds.insert(info.archipelagoId);
+    }
+
+    try {
+        AP_SendLocationScouts(locationIds, 0); // 0 = scout only, do not create hints
+        log::info("Archipelago: Requested scouts for {} chest locations", locationIds.size());
+    } catch (const std::exception& e) {
+        log::error("Archipelago: Failed to request location scouts: {}", e.what());
+    }
+}
+
+void ArchipelagoClient::pollScouts() {
+    if (!m_initialized || m_scoutsRequested.load()) {
+        return;
+    }
+    // Authenticated is only reached once the data package is loaded, so item names resolve.
+    if (AP_GetConnectionStatus() != AP_ConnectionStatus::Authenticated) {
+        return;
+    }
+    if (m_scoutsRequested.exchange(true)) {
+        return;
+    }
+    requestChestLocationScouts();
+}
+
 void ArchipelagoClient::onItemClear() {
     if (g_instance.load() == nullptr) {
         return;
@@ -309,8 +363,13 @@ void ArchipelagoClient::onLocationChecked(int64_t locationId) {
 }
 
 void ArchipelagoClient::onLocationInfo(const std::vector<AP_NetworkItem>& items) {
-    if (g_instance.load() == nullptr) {
+    ArchipelagoClient* const self = g_instance.load();
+    if (self == nullptr) {
         return;
+    }
+
+    for (const auto& item : items) {
+        self->storeAssignment(item.location, item.itemName);
     }
 
     if (items.empty()) {

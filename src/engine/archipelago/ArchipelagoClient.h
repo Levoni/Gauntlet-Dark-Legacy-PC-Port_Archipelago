@@ -1,8 +1,11 @@
 #pragma once
 
+#include <atomic>
 #include <cstdint>
 #include <map>
+#include <mutex>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 // Forward declaration
@@ -132,12 +135,52 @@ public:
     /** Records that Archipelago was chosen as the game mode at the start menu. */
     void setArchipelagoModeSelected(bool selected) { m_archipelagoModeSelected = selected; }
 
+    /**
+     * Gets the name of the item Archipelago assigned to a location, as cached from scouting.
+     * Thread-safe (the cache is filled from the APCpp network thread).
+     * @param locationId Archipelago location id (LocationInfo::archipelagoId)
+     * @return The assigned item name, or an empty string if nothing has been cached yet
+     */
+    std::string assignedItemName(int64_t locationId) const;
+
+    /**
+     * Scouts (non-hint) every known chest location so the server reports the item placed at
+     * each one; replies arrive asynchronously via onLocationInfo and fill the cache read by
+     * assignedItemName(). Sends a single AP_SendLocationScouts with create_as_hint = 0.
+     * No-op when not connected.
+     *
+     * Prefer pollScouts(): calling this before the connection is Authenticated yields item names
+     * the data package cannot resolve yet.
+     */
+    void requestChestLocationScouts();
+
+    /**
+     * Sends the chest scouts exactly once per started client, as soon as the connection is
+     * Authenticated (APCpp only reaches that state after the data package is loaded, so item
+     * names in the replies resolve). Cheap when idle; call it once per frame from the game
+     * thread (e.g. alongside updateDebugInfo()). Safe no-op if not initialized/connected.
+     */
+    void pollScouts();
+
+    /** TEST ONLY: injects a location -> item name assignment without a live server. */
+    void cacheAssignmentForTest(int64_t locationId, const std::string& itemName);
+
+    /** TEST ONLY: feeds items through the same handler as the APCpp location-info callback. */
+    static void ingestLocationInfoForTest(const std::vector<AP_NetworkItem>& items);
+
 private:
     bool m_initialized = false;
     bool m_connected = false;
     bool m_debugMode = false;  // Track if we're in debug print mode
     bool m_debugInfoPrinted = false;  // Track if we've already printed info
     bool m_archipelagoModeSelected = false;
+    std::atomic<bool> m_scoutsRequested{false}; // one-shot guard for pollScouts()
+
+    // location id -> assigned item name; written on the network thread, read on the game thread
+    mutable std::mutex m_assignmentsMutex;
+    std::unordered_map<int64_t, std::string> m_locationAssignments;
+
+    void storeAssignment(int64_t locationId, const std::string& itemName);
 
     // APCpp callback handlers
     static void onItemClear();
