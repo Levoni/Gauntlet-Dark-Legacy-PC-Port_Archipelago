@@ -1,6 +1,7 @@
 #include "engine/archipelago/ArchipelagoClient.h"
 
 #include <Archipelago.h>
+#include <atomic>
 #include <map>
 
 #include "engine/core/Log.h"
@@ -10,7 +11,12 @@ namespace gdl::archipelago {
 namespace {
 
 // Static instance for callback access
-ArchipelagoClient* g_instance = nullptr;
+std::atomic<ArchipelagoClient*> g_instance{nullptr};
+
+// Clears the active instance only if it is client.
+void clearIfActive(ArchipelagoClient* client) {
+    g_instance.compare_exchange_strong(client, nullptr);
+}
 
 // Constant map of Archipelago locations with their IDs and local game instance IDs
 const std::map<std::string, LocationInfo> LOCATION_NAME_TO_ID = {
@@ -49,8 +55,6 @@ const std::map<std::string, ItemMapping> ITEM_NAME_TO_MAPPING = {
     {"Rune 13", {"Rune 13", 1000, 1, 10}},  // type: kPowerup (1), subtype: kRunestone (10)
 };
 
-
-
 } // namespace
 
 bool ArchipelagoClient::init(const std::string& gameName, const std::string& serverUrl,
@@ -60,7 +64,7 @@ bool ArchipelagoClient::init(const std::string& gameName, const std::string& ser
         return false;
     }
 
-    g_instance = this;
+    g_instance.store(this);
 
     try {
         // Initialize APCpp with server connection details
@@ -87,7 +91,7 @@ bool ArchipelagoClient::init(const std::string& gameName, const std::string& ser
         return true;
     } catch (const std::exception& e) {
         log::error("Archipelago: Initialization failed with exception: {}", e.what());
-        g_instance = nullptr;
+        clearIfActive(this);
         return false;
     }
 }
@@ -129,7 +133,7 @@ void ArchipelagoClient::shutdown() {
         }
         m_initialized = false;
         m_connected = false;
-        g_instance = nullptr;
+        clearIfActive(this);
     }
 }
 
@@ -181,7 +185,7 @@ void ArchipelagoClient::completeStory() {
 }
 
 void ArchipelagoClient::onItemClear() {
-    if (g_instance == nullptr) {
+    if (g_instance.load() == nullptr) {
         return;
     }
 
@@ -190,7 +194,7 @@ void ArchipelagoClient::onItemClear() {
 }
 
 void ArchipelagoClient::onItemReceived(int64_t itemId, bool notifyPlayer) {
-    if (g_instance == nullptr) {
+    if (g_instance.load() == nullptr) {
         return;
     }
     log::info("Archipelago: Item received - ItemID: {}, Notify: {}", itemId, notifyPlayer);
@@ -198,7 +202,7 @@ void ArchipelagoClient::onItemReceived(int64_t itemId, bool notifyPlayer) {
 }
 
 void ArchipelagoClient::onLocationChecked(int64_t locationId) {
-    if (g_instance == nullptr) {
+    if (g_instance.load() == nullptr) {
         return;
     }
     log::info("Archipelago: Location checked - LocationID: {}", locationId);
@@ -206,7 +210,7 @@ void ArchipelagoClient::onLocationChecked(int64_t locationId) {
 }
 
 void ArchipelagoClient::onLocationInfo(const std::vector<AP_NetworkItem>& items) {
-    if (g_instance == nullptr) {
+    if (g_instance.load() == nullptr) {
         return;
     }
 
@@ -243,19 +247,15 @@ const std::map<std::string, ItemMapping>& ArchipelagoClient::getAllItemMappings(
 void ArchipelagoClient::updateDebugInfo() {} // TEMP-STUB-VERIFY
 
 void ArchipelagoClient::markActive() {
-    g_instance = this;
+    g_instance.store(this);
 }
 
 ArchipelagoClient* ArchipelagoClient::current() {
-    return g_instance;
+    return g_instance.load();
 }
 
 ArchipelagoClient::~ArchipelagoClient() {
-    if (g_instance == this) {
-        g_instance = nullptr;
-    }
+    clearIfActive(this);
 }
-
-
 
 } // namespace gdl::archipelago

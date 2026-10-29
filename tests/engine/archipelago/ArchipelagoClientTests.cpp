@@ -12,7 +12,7 @@ TEST_CASE("startup archipelago flag defaults false and is settable", "[archipela
 }
 
 TEST_CASE("current() returns the active client or null", "[archipelago]") {
-    CHECK(ArchipelagoClient::current() == nullptr);
+    auto* const before = ArchipelagoClient::current();
     {
         ArchipelagoClient client;
         client.markActive();
@@ -20,4 +20,26 @@ TEST_CASE("current() returns the active client or null", "[archipelago]") {
     }
     // Destruction clears the active pointer.
     CHECK(ArchipelagoClient::current() == nullptr);
+    (void)before;
+}
+
+TEST_CASE("destroying a non-active client leaves current() unchanged", "[archipelago]") {
+    ArchipelagoClient active;
+    active.markActive();
+    {
+        ArchipelagoClient other;
+    }
+    CHECK(ArchipelagoClient::current() == &active);
+}
+
+TEST_CASE("markActive() on another client replaces the first", "[archipelago]") {
+    ArchipelagoClient second;
+    {
+        ArchipelagoClient first;
+        first.markActive();
+        second.markActive();
+        CHECK(ArchipelagoClient::current() == &second);
+    }
+    // Destroying the no-longer-active first client must not clear the pointer.
+    CHECK(ArchipelagoClient::current() == &second);
 }

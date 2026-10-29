@@ -35,6 +35,12 @@ struct ItemMapping {
  */
 class ArchipelagoClient {
 public:
+    /** Special members: default-constructible, non-copyable; the destructor unregisters the active instance. */
+    ArchipelagoClient() = default;
+    ArchipelagoClient(const ArchipelagoClient&) = delete;
+    ArchipelagoClient& operator=(const ArchipelagoClient&) = delete;
+    ~ArchipelagoClient();
+
     /**
      * Initializes the Archipelago client.
      * @param gameName Name of the game in the Archipelago multiworld
@@ -109,16 +115,20 @@ public:
     /** Marks this client as the active, session-wide instance returned by current(). */
     void markActive();
 
-    /** The active client registered via markActive(), or nullptr if none. */
+    /**
+     * Gets the active client registered via markActive().
+     * @return The active client, or nullptr if none
+     */
     static ArchipelagoClient* current();
 
-    /** Whether Archipelago was chosen as the game mode at the start menu. */
+    /**
+     * Whether Archipelago was chosen as the game mode at the start menu.
+     * @return true if Archipelago mode was selected, false otherwise
+     */
     bool archipelagoModeSelected() const { return m_archipelagoModeSelected; }
 
     /** Records that Archipelago was chosen as the game mode at the start menu. */
     void setArchipelagoModeSelected(bool selected) { m_archipelagoModeSelected = selected; }
-
-    ~ArchipelagoClient();
 
 private:
     bool m_initialized = false;
