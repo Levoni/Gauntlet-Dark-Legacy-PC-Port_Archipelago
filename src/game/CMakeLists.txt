@@ -282,6 +282,8 @@ add_library(game STATIC
     bosses/LegendItems.cpp
     level/Chests.h
     level/Chests.cpp
+    world/ArchipelagoItemTable.h
+    world/ArchipelagoItemTable.cpp
     level/LockedGates.h
     level/LockedGates.cpp
     level/Traps.h
