@@ -567,6 +567,7 @@ void LevelWorld::loadLevelData(const std::filesystem::path& unpackedRoot) {
 }
 
 void LevelWorld::appendArchipelagoItems() {
+    m_archipelagoBase = -1;
     const auto* client = archipelago::ArchipelagoClient::current();
     if (client != nullptr && client->archipelagoModeSelected()) {
         m_archipelagoBase = m_layout.appendItemInfos(archipelagoItemInfos());
