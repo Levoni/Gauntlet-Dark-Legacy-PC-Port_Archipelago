@@ -195,10 +195,10 @@ public:
 
     /**
      * When Archipelago mode is selected, resolves every mapped chest location that has a
-     * cached assignment belonging to this player and calls pplyOne for each. Chests
+     * cached assignment belonging to this player and calls applyOne for each. Chests
      * without an assignment, with an unrecognised item name, or with an item belonging to
      * another player are skipped and keep their vanilla contents. If our own slot is unknown
-     * (not connected) nothing is applied. No-op when the mode is not selected or pplyOne
+     * (not authenticated, or slot id <= 0) nothing is applied. No-op when the mode is not selected or applyOne
      * is empty. Results do not depend on application order.
      */
     void applyChestOverrides(const ChestOverrideFn& applyOne);
@@ -210,7 +210,10 @@ public:
     void cacheAssignmentForTest(int64_t locationId, const std::string& itemName,
                                 int player = kTestOwnSlot);
 
-    /** TEST ONLY: overrides the own slot normally taken from getPlayerId(). */
+    /**
+     * TEST ONLY: overrides the own slot normally derived from the connection. Slots <= 0
+     * are treated as unknown, like a real unauthenticated client.
+     */
     void setOwnSlotForTest(int slot) { m_ownSlotOverride = slot; }
 
     /** TEST ONLY: feeds items through the same handler as the APCpp location-info callback. */
@@ -221,15 +224,17 @@ private:
     bool m_connected = false;
     bool m_debugMode = false;  // Track if we're in debug print mode
     bool m_debugInfoPrinted = false;  // Track if we've already printed info
-    bool m_archipelagoModeSelected = false;
+    bool m_archipelagoModeSelected = false; // game thread only
     std::atomic<bool> m_scoutsRequested{false}; // one-shot guard for pollScouts()
 
     // location id -> assigned item name; written on the network thread, read on the game thread
     mutable std::mutex m_assignmentsMutex;
     std::unordered_map<int64_t, LocationAssignment> m_locationAssignments;
-    std::optional<int> m_ownSlotOverride; // TEST ONLY: replaces getPlayerId() when set
-    bool m_loggedUnknownSlot = false;
+    std::optional<int> m_ownSlotOverride; // TEST ONLY, game thread only
+    bool m_loggedUnknownSlot = false; // game thread only
 
+    // Own slot for chest matching: -1 (unknown) unless Authenticated and the id is > 0.
+    // getPlayerId() itself is unchanged (APCpp reads 0 before the Connected packet).
     int ownSlot() const;
     // Resolves one location to the item to place, or nullptr (logs the reason at trace level).
     const ItemMapping* resolveOverride(const LocationInfo& location, int ownSlot) const;

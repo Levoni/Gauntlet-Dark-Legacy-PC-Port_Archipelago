@@ -1,6 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <Archipelago.h>
+#include <algorithm>
 #include <cstdint>
 #include <set>
 #include <string>
@@ -305,8 +306,7 @@ TEST_CASE("applyChestOverrides tolerates an empty callback", "[archipelago]") {
     client.setArchipelagoModeSelected(true);
     client.setOwnSlotForTest(ArchipelagoClient::kTestOwnSlot);
     client.cacheAssignmentForTest(1, "Apple");
-    client.applyChestOverrides({});
-    SUCCEED();
+    CHECK_NOTHROW(client.applyChestOverrides({}));
 }
 
 TEST_CASE("applyChestOverrides applies own-slot assignments to the mapped chests",
@@ -317,8 +317,9 @@ TEST_CASE("applyChestOverrides applies own-slot assignments to the mapped chests
     client.cacheAssignmentForTest(1, "Apple");
     client.cacheAssignmentForTest(2, "Death");
 
-    const auto calls = runOverrides(client);
+    auto calls = runOverrides(client);
     REQUIRE(calls.size() == 2);
+    std::ranges::sort(calls, {}, &Applied::instanceId);
     CHECK(calls[0].instanceId == 31);
     CHECK(calls[0].item.recordName == "APPLE");
     CHECK(calls[0].item.gameItemType == 1);
@@ -361,6 +362,14 @@ TEST_CASE("applyChestOverrides applies nothing when the own slot is unknown", "[
     disconnected.setArchipelagoModeSelected(true);
     disconnected.cacheAssignmentForTest(1, "Apple", -1);
     CHECK(runOverrides(disconnected).empty());
+}
+
+TEST_CASE("applyChestOverrides treats slot 0 as unknown", "[archipelago]") {
+    ArchipelagoClient client;
+    client.setArchipelagoModeSelected(true);
+    client.setOwnSlotForTest(0);
+    client.cacheAssignmentForTest(1, "Apple", 0);
+    CHECK(runOverrides(client).empty());
 }
 
 TEST_CASE("location info caches the owning player", "[archipelago]") {

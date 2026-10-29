@@ -309,7 +309,13 @@ std::optional<LocationAssignment> ArchipelagoClient::assignment(int64_t location
 }
 
 int ArchipelagoClient::ownSlot() const {
-    return m_ownSlotOverride.value_or(getPlayerId());
+    int slot = -1;
+    if (m_ownSlotOverride) {
+        slot = *m_ownSlotOverride;
+    } else if (m_initialized && AP_GetConnectionStatus() == AP_ConnectionStatus::Authenticated) {
+        slot = AP_GetPlayerID();
+    }
+    return slot > 0 ? slot : -1; // slot 0 is not a real player slot
 }
 
 const ItemMapping* ArchipelagoClient::resolveOverride(const LocationInfo& location,
