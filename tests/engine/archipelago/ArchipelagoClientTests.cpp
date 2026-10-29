@@ -1,5 +1,9 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include <cstdint>
+#include <set>
+#include <string>
+
 #include "engine/archipelago/ArchipelagoClient.h"
 
 using gdl::archipelago::ArchipelagoClient;
@@ -44,17 +48,102 @@ TEST_CASE("markActive() on another client replaces the first", "[archipelago]") 
     CHECK(ArchipelagoClient::current() == &second);
 }
 
-TEST_CASE("item mapping exposes a model record name for the visual swap", "[archipelago]") {
-    const auto* gold = ArchipelagoClient::getItemMapping("Gold");
-    REQUIRE(gold != nullptr);
-    CHECK(gold->gameItemType == 1);  // kPowerup
-    CHECK(gold->gameItemSubId == 1); // kGold
-    CHECK_FALSE(gold->recordName.empty());
-}
-
 TEST_CASE("every mapped item has a non-empty record name", "[archipelago]") {
     for (const auto& [name, mapping] : ArchipelagoClient::getAllItemMappings()) {
         INFO("item " << name);
         CHECK_FALSE(mapping.recordName.empty());
     }
+}
+
+TEST_CASE("item map keys equal the mapping names", "[archipelago]") {
+    for (const auto& [key, mapping] : ArchipelagoClient::getAllItemMappings()) {
+        INFO("item " << key);
+        CHECK(key == mapping.name);
+    }
+}
+
+TEST_CASE("item ids are unique and contiguous from 1000", "[archipelago]") {
+    constexpr int64_t kFirstId = 1000;
+    std::set<int64_t> ids;
+    for (const auto& [name, mapping] : ArchipelagoClient::getAllItemMappings()) {
+        INFO("item " << name);
+        CHECK(mapping.archipelagoId >= kFirstId);
+        CHECK(ids.insert(mapping.archipelagoId).second);
+    }
+    REQUIRE_FALSE(ids.empty());
+    CHECK(*ids.begin() == kFirstId);
+    CHECK(*ids.rbegin() == kFirstId + static_cast<int64_t>(ids.size()) - 1);
+}
+
+TEST_CASE("item record names are unique", "[archipelago]") {
+    std::set<std::string> records;
+    for (const auto& [name, mapping] : ArchipelagoClient::getAllItemMappings()) {
+        INFO("item " << name);
+        CHECK(records.insert(mapping.recordName).second);
+    }
+}
+
+TEST_CASE("removed generic item names are not mapped", "[archipelago]") {
+    for (const char* name : {"Food", "Potion", "WeaponPowerUp", "ArmorPowerUp", "TREAS_GOLD"}) {
+        INFO("item " << name);
+        CHECK(ArchipelagoClient::getItemMapping(name) == nullptr);
+    }
+    // "Gold" is now the real TREAS_GOLD record rather than a generic category.
+    const auto* gold = ArchipelagoClient::getItemMapping("Gold");
+    REQUIRE(gold != nullptr);
+    CHECK(gold->gameItemType == 1);
+    CHECK(gold->gameItemSubId == 1);
+    CHECK(gold->recordName == "TREAS_GOLD");
+}
+
+TEST_CASE("item mapping exposes real record data", "[archipelago]") {
+    const auto* key = ArchipelagoClient::getItemMapping("Key");
+    REQUIRE(key != nullptr);
+    CHECK(key->gameItemType == 1);
+    CHECK(key->gameItemSubId == 2);
+    CHECK(key->recordName == "KEY");
+
+    const auto* ring = ArchipelagoClient::getItemMapping("Key Ring");
+    REQUIRE(ring != nullptr);
+    CHECK(ring->gameItemSubId == 2);
+    CHECK(ring->recordName == "KEYRING");
+
+    const auto* bomb = ArchipelagoClient::getItemMapping("Time Bomb");
+    REQUIRE(bomb != nullptr);
+    CHECK(bomb->gameItemType == 1);
+    CHECK(bomb->gameItemSubId == 44);
+    CHECK(bomb->recordName == "TIMEBOMB");
+
+    const auto* death = ArchipelagoClient::getItemMapping("Death");
+    REQUIRE(death != nullptr);
+    CHECK(death->gameItemType == 4); // kPlacedEnemy
+    CHECK(death->recordName == "DEATH");
+
+    const auto* hammer = ArchipelagoClient::getItemMapping("Hammer Power-Up");
+    REQUIRE(hammer != nullptr);
+    CHECK(hammer->recordName == "HAMMER_ICON");
+}
+
+TEST_CASE("runestone entries are runestone powerups for all thirteen runes", "[archipelago]") {
+    const auto* rune = ArchipelagoClient::getItemMapping("Rune A1");
+    REQUIRE(rune != nullptr);
+    CHECK(rune->gameItemType == 1);   // kPowerup
+    CHECK(rune->gameItemSubId == 10); // kRunestone
+    CHECK(rune->recordName == "RUNEA1");
+
+    int runes = 0;
+    for (const auto& [name, mapping] : ArchipelagoClient::getAllItemMappings()) {
+        if (mapping.recordName.rfind("RUNE", 0) == 0) {
+            ++runes;
+            INFO("item " << name);
+            CHECK(mapping.gameItemType == 1);
+            CHECK(mapping.gameItemSubId == 10);
+        }
+    }
+    CHECK(runes == 13);
+}
+
+TEST_CASE("unknown item names have no mapping", "[archipelago]") {
+    CHECK(ArchipelagoClient::getItemMapping("Not An Item") == nullptr);
+    CHECK(ArchipelagoClient::getItemMapping("") == nullptr);
 }
