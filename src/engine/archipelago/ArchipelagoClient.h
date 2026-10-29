@@ -27,6 +27,7 @@ struct ItemMapping {
     int64_t archipelagoId;      // Archipelago item ID
     int32_t gameItemType;       // Game item type (e.g., kPowerup = 1, kContainer = 2)
     int32_t gameItemSubId;      // Game item subtype (e.g., kGold = 1, kRunestone = 10, etc.)
+    std::string recordName;     // In-game item record/model name used to load the figure
 };
 
 /**

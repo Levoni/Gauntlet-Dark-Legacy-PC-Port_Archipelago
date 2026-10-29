@@ -43,3 +43,18 @@ TEST_CASE("markActive() on another client replaces the first", "[archipelago]") 
     // Destroying the no-longer-active first client must not clear the pointer.
     CHECK(ArchipelagoClient::current() == &second);
 }
+
+TEST_CASE("item mapping exposes a model record name for the visual swap", "[archipelago]") {
+    const auto* gold = ArchipelagoClient::getItemMapping("Gold");
+    REQUIRE(gold != nullptr);
+    CHECK(gold->gameItemType == 1);  // kPowerup
+    CHECK(gold->gameItemSubId == 1); // kGold
+    CHECK_FALSE(gold->recordName.empty());
+}
+
+TEST_CASE("every mapped item has a non-empty record name", "[archipelago]") {
+    for (const auto& [name, mapping] : ArchipelagoClient::getAllItemMappings()) {
+        INFO("item " << name);
+        CHECK_FALSE(mapping.recordName.empty());
+    }
+}
