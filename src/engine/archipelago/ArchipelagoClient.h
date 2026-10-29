@@ -7,6 +7,7 @@
 #include <mutex>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <vector>
 
@@ -21,7 +22,9 @@ namespace gdl::archipelago {
 struct LocationInfo {
     std::string name;           // Location name (e.g., "Chest 1")
     int64_t archipelagoId;      // Location ID in Archipelago
-    int64_t localGameInstanceId; // Local game instance ID
+    int64_t localGameInstanceId; // Local game instance ID (repeats across levels)
+    std::string level;          // Level the chest instance belongs to, e.g. "LEVELG1"; matched
+                                // case-insensitively
 };
 
 /**
@@ -194,14 +197,17 @@ public:
     using ChestOverrideFn = std::function<bool(int64_t instanceId, const ItemMapping& item)>;
 
     /**
-     * When Archipelago mode is selected, resolves every mapped chest location that has a
-     * cached assignment belonging to this player and calls applyOne for each. Chests
+     * When Archipelago mode is selected, resolves every mapped chest location of the level
+     * levelName (LocationInfo::level, compared case-insensitively, e.g. "LEVELG1" or
+     * "levelg1") that has a cached assignment belonging to this player and calls applyOne for
+     * each. Chests
      * without an assignment, with an unrecognised item name, or with an item belonging to
      * another player are skipped and keep their vanilla contents. If our own slot is unknown
      * (not authenticated, or slot id <= 0) nothing is applied. No-op when the mode is not
-     * selected or applyOne is empty. Results do not depend on application order.
+     * selected, levelName is empty or applyOne is empty. Locations of other levels are
+     * ignored silently (not counted as vanilla). Results do not depend on application order.
      */
-    void applyChestOverrides(const ChestOverrideFn& applyOne);
+    void applyChestOverrides(std::string_view levelName, const ChestOverrideFn& applyOne);
 
     /** Own slot used by the TEST-ONLY tests; the default player of cacheAssignmentForTest. */
     static constexpr int kTestOwnSlot = 1;

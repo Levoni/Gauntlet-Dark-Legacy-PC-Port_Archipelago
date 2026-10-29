@@ -1,9 +1,12 @@
 #include "engine/archipelago/ArchipelagoClient.h"
 
 #include <Archipelago.h>
+#include <algorithm>
 #include <atomic>
+#include <cctype>
 #include <map>
 #include <set>
+#include <string_view>
 
 #include "engine/assets/WorldLayout.h"
 #include "engine/core/Log.h"
@@ -34,23 +37,32 @@ constexpr int32_t kSubTimeBomb = 44;
 // Static instance for callback access
 std::atomic<ArchipelagoClient*> g_instance{nullptr};
 
+// ASCII case-insensitive string equality.
+bool equalsIgnoreCase(std::string_view a, std::string_view b) {
+    return std::ranges::equal(a, b, [](unsigned char x, unsigned char y) {
+        return std::tolower(x) == std::tolower(y);
+    });
+}
+
 // Clears the active instance only if it is client.
 void clearIfActive(ArchipelagoClient* client) {
     g_instance.compare_exchange_strong(client, nullptr);
 }
 
-// Constant map of Archipelago locations with their IDs and local game instance IDs
+// Constant map of Archipelago locations with their IDs, local game instance IDs and level.
+// Instance ids repeat across levels; these 10 ids are all chests only in LEVELG1 (derived from
+// assets/unpacked/LEVELS/*/world.json), so every location belongs to LEVELG1.
 const std::map<std::string, LocationInfo> LOCATION_NAME_TO_ID = {
-    {"Chest 1", {"Chest 1", 1, 31}},
-    {"Chest 2", {"Chest 2", 2, 34}},
-    {"Chest 3", {"Chest 3", 3, 36}},
-    {"Chest 4", {"Chest 4", 4, 42}},
-    {"Chest 5", {"Chest 5", 5, 43}},
-    {"Chest 6", {"Chest 6", 6, 44}},
-    {"Chest 7", {"Chest 7", 7, 45}},
-    {"Chest 8", {"Chest 8", 8, 459}},
-    {"Chest 9", {"Chest 9", 9, 460}},
-    {"Chest 10", {"Chest 10", 10, 462}},
+    {"Chest 1", {"Chest 1", 1, 31, "LEVELG1"}},
+    {"Chest 2", {"Chest 2", 2, 34, "LEVELG1"}},
+    {"Chest 3", {"Chest 3", 3, 36, "LEVELG1"}},
+    {"Chest 4", {"Chest 4", 4, 42, "LEVELG1"}},
+    {"Chest 5", {"Chest 5", 5, 43, "LEVELG1"}},
+    {"Chest 6", {"Chest 6", 6, 44, "LEVELG1"}},
+    {"Chest 7", {"Chest 7", 7, 45, "LEVELG1"}},
+    {"Chest 8", {"Chest 8", 8, 459, "LEVELG1"}},
+    {"Chest 9", {"Chest 9", 9, 460, "LEVELG1"}},
+    {"Chest 10", {"Chest 10", 10, 462, "LEVELG1"}},
 };
 
 // Constant map of Archipelago items with their game equivalents, keyed by the item name the
@@ -337,8 +349,9 @@ const ItemMapping* ArchipelagoClient::resolveOverride(const LocationInfo& locati
     return mapping;
 }
 
-void ArchipelagoClient::applyChestOverrides(const ChestOverrideFn& applyOne) {
-    if (!m_archipelagoModeSelected || !applyOne) {
+void ArchipelagoClient::applyChestOverrides(std::string_view levelName,
+                                           const ChestOverrideFn& applyOne) {
+    if (!m_archipelagoModeSelected || !applyOne || levelName.empty()) {
         return;
     }
     pollScouts(); // last-chance trigger; no-op unless initialized and authenticated
@@ -352,6 +365,9 @@ void ArchipelagoClient::applyChestOverrides(const ChestOverrideFn& applyOne) {
     int applied = 0;
     int vanilla = 0;
     for (const auto& [name, location] : LOCATION_NAME_TO_ID) {
+        if (!equalsIgnoreCase(location.level, levelName)) {
+            continue; // belongs to another level; not counted as vanilla
+        }
         const ItemMapping* const item = slot < 0 ? nullptr : resolveOverride(location, slot);
         if (item != nullptr && applyOne(location.localGameInstanceId, *item)) {
             ++applied;

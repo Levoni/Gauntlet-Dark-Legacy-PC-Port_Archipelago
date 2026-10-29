@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <set>
 #include <string>
+#include <string_view>
 #include <thread>
 #include <vector>
 
@@ -283,9 +284,10 @@ struct Applied {
     ItemMapping item;
 };
 
-std::vector<Applied> runOverrides(ArchipelagoClient& client, bool result = true) {
+std::vector<Applied> runOverrides(ArchipelagoClient& client, bool result = true,
+                                  std::string_view level = "LEVELG1") {
     std::vector<Applied> calls;
-    client.applyChestOverrides([&](int64_t instanceId, const ItemMapping& item) {
+    client.applyChestOverrides(level, [&](int64_t instanceId, const ItemMapping& item) {
         calls.push_back({instanceId, item});
         return result;
     });
@@ -306,7 +308,7 @@ TEST_CASE("applyChestOverrides tolerates an empty callback", "[archipelago]") {
     client.setArchipelagoModeSelected(true);
     client.setOwnSlotForTest(ArchipelagoClient::kTestOwnSlot);
     client.cacheAssignmentForTest(1, "Apple");
-    CHECK_NOTHROW(client.applyChestOverrides({}));
+    CHECK_NOTHROW(client.applyChestOverrides("LEVELG1", {}));
 }
 
 TEST_CASE("applyChestOverrides applies own-slot assignments to the mapped chests",
@@ -337,6 +339,25 @@ TEST_CASE("applyChestOverrides skips foreign, unknown and missing assignments", 
     // locations 3..10 have no assignment
 
     CHECK(runOverrides(client).empty());
+}
+
+TEST_CASE("applyChestOverrides matches the level name case-insensitively", "[archipelago]") {
+    ArchipelagoClient client;
+    client.setArchipelagoModeSelected(true);
+    client.setOwnSlotForTest(ArchipelagoClient::kTestOwnSlot);
+    client.cacheAssignmentForTest(1, "Apple");
+    CHECK(runOverrides(client, true, "levelg1").size() == 1);
+    CHECK(runOverrides(client, true, "LevelG1").size() == 1);
+}
+
+TEST_CASE("applyChestOverrides ignores other levels and an empty level name", "[archipelago]") {
+    ArchipelagoClient client;
+    client.setArchipelagoModeSelected(true);
+    client.setOwnSlotForTest(ArchipelagoClient::kTestOwnSlot);
+    client.cacheAssignmentForTest(1, "Apple");
+    client.cacheAssignmentForTest(2, "Death");
+    CHECK(runOverrides(client, true, "LEVELD3").empty());
+    CHECK(runOverrides(client, true, "").empty());
 }
 
 TEST_CASE("applyChestOverrides treats a false callback result as vanilla", "[archipelago]") {
