@@ -64,7 +64,9 @@ public:
     bool start();
 
     /**
-     * Shuts down the Archipelago client and resets its state.
+     * Shuts down the Archipelago client, resets its state and clears the cached location
+     * assignments. Safe to call repeatedly and on a never-initialized client (APCpp is only
+     * touched when initialized). Also invoked by the destructor.
      */
     void shutdown();
 
@@ -147,18 +149,22 @@ public:
      * Scouts (non-hint) every known chest location so the server reports the item placed at
      * each one; replies arrive asynchronously via onLocationInfo and fill the cache read by
      * assignedItemName(). Sends a single AP_SendLocationScouts with create_as_hint = 0.
-     * No-op when not connected.
      *
      * Prefer pollScouts(): calling this before the connection is Authenticated yields item names
      * the data package cannot resolve yet.
+     * @return true only if AP_SendLocationScouts was called and did not throw; false when not
+     *         connected or the send failed
      */
-    void requestChestLocationScouts();
+    bool requestChestLocationScouts();
 
     /**
-     * Sends the chest scouts exactly once per started client, as soon as the connection is
-     * Authenticated (APCpp only reaches that state after the data package is loaded, so item
-     * names in the replies resolve). Cheap when idle; call it once per frame from the game
-     * thread (e.g. alongside updateDebugInfo()). Safe no-op if not initialized/connected.
+     * Sends the chest scouts once per started client. Checks, in order, that the client is
+     * initialized and that AP_GetConnectionStatus() == Authenticated (APCpp only reaches that
+     * state after the data package is loaded, so item names in the replies resolve); otherwise
+     * does nothing. If the send fails (requestChestLocationScouts() returns false) the one-shot
+     * flag is reset so a later poll retries; after a successful send it never sends again until
+     * shutdown(). Must be called periodically (e.g. once per frame) from the game thread, e.g.
+     * alongside updateDebugInfo(); it is not thread-safe against shutdown().
      */
     void pollScouts();
 
@@ -180,7 +186,9 @@ private:
     mutable std::mutex m_assignmentsMutex;
     std::unordered_map<int64_t, std::string> m_locationAssignments;
 
-    void storeAssignment(int64_t locationId, const std::string& itemName);
+    // Stores a batch under a single lock acquisition.
+    void storeAssignments(const std::vector<AP_NetworkItem>& items);
+    void clearAssignments();
 
     // APCpp callback handlers
     static void onItemClear();

@@ -236,6 +236,14 @@ void ArchipelagoClient::shutdown() {
         m_scoutsRequested.store(false);
         clearIfActive(this);
     }
+    // After AP_Shutdown() the network thread is stopped, so nothing can refill the cache.
+    // Runs even when never initialized (no APCpp calls) so a reused client has no stale data.
+    clearAssignments();
+}
+
+void ArchipelagoClient::clearAssignments() {
+    const std::lock_guard<std::mutex> lock(m_assignmentsMutex);
+    m_locationAssignments.clear();
 }
 
 bool ArchipelagoClient::isInitialized() const {
@@ -291,23 +299,26 @@ std::string ArchipelagoClient::assignedItemName(int64_t locationId) const {
     return it == m_locationAssignments.end() ? std::string{} : it->second;
 }
 
-void ArchipelagoClient::storeAssignment(int64_t locationId, const std::string& itemName) {
+void ArchipelagoClient::storeAssignments(const std::vector<AP_NetworkItem>& items) {
     const std::lock_guard<std::mutex> lock(m_assignmentsMutex);
-    m_locationAssignments[locationId] = itemName;
+    for (const auto& item : items) {
+        m_locationAssignments[item.location] = item.itemName;
+    }
 }
 
 void ArchipelagoClient::cacheAssignmentForTest(int64_t locationId, const std::string& itemName) {
-    storeAssignment(locationId, itemName);
+    const std::lock_guard<std::mutex> lock(m_assignmentsMutex);
+    m_locationAssignments[locationId] = itemName;
 }
 
 void ArchipelagoClient::ingestLocationInfoForTest(const std::vector<AP_NetworkItem>& items) {
     onLocationInfo(items);
 }
 
-void ArchipelagoClient::requestChestLocationScouts() {
+bool ArchipelagoClient::requestChestLocationScouts() {
     if (!isConnected()) {
         log::trace("Archipelago: Cannot scout chest locations - client not connected");
-        return;
+        return false;
     }
 
     std::set<int64_t> locationIds;
@@ -318,8 +329,10 @@ void ArchipelagoClient::requestChestLocationScouts() {
     try {
         AP_SendLocationScouts(locationIds, 0); // 0 = scout only, do not create hints
         log::info("Archipelago: Requested scouts for {} chest locations", locationIds.size());
+        return true;
     } catch (const std::exception& e) {
         log::error("Archipelago: Failed to request location scouts: {}", e.what());
+        return false;
     }
 }
 
@@ -334,7 +347,9 @@ void ArchipelagoClient::pollScouts() {
     if (m_scoutsRequested.exchange(true)) {
         return;
     }
-    requestChestLocationScouts();
+    if (!requestChestLocationScouts()) {
+        m_scoutsRequested.store(false); // not sent; retry on the next poll
+    }
 }
 
 void ArchipelagoClient::onItemClear() {
@@ -368,26 +383,22 @@ void ArchipelagoClient::onLocationInfo(const std::vector<AP_NetworkItem>& items)
         return;
     }
 
-    for (const auto& item : items) {
-        self->storeAssignment(item.location, item.itemName);
-    }
+    self->storeAssignments(items);
 
     if (items.empty()) {
         log::info("Archipelago: No location info received");
         return;
     }
 
-    log::info("Archipelago: ========== LOCATION INFO (Count: {}) ==========", items.size());
+    log::info("Archipelago: Location info received (Count: {})", items.size());
 
+    // Log has no debug level; trace is the verbose tier.
     for (const auto& item : items) {
-        log::info("Archipelago: Location: {} (ID: {})", item.locationName, item.location);
-        log::info("Archipelago:   Item: {} (ID: {})", item.itemName, item.item);
-        log::info("Archipelago:   Player: {} (Slot: {})", item.playerName, item.player);
-        log::info("Archipelago:   Flags: {}", item.flags);
-        log::info("Archipelago: ---");
+        log::trace("Archipelago: Location {} (ID: {}) -> Item {} (ID: {}), Player {} (Slot: {}), "
+                   "Flags: {}",
+                   item.locationName, item.location, item.itemName, item.item, item.playerName,
+                   item.player, item.flags);
     }
-
-    log::info("Archipelago: ========== LOCATION INFO DEBUG END ==========");
 }
 
 const ItemMapping* ArchipelagoClient::getItemMapping(const std::string& itemName) {
@@ -413,6 +424,8 @@ ArchipelagoClient* ArchipelagoClient::current() {
 }
 
 ArchipelagoClient::~ArchipelagoClient() {
+    // Stop the APCpp thread first so no callback can reach this object while it is destroyed.
+    shutdown();
     clearIfActive(this);
 }
 

@@ -182,7 +182,7 @@ TEST_CASE("assignedItemName is empty until an assignment is cached", "[archipela
 
 TEST_CASE("scout request and poll are safe no-ops when not initialized", "[archipelago]") {
     ArchipelagoClient client;
-    client.requestChestLocationScouts();
+    CHECK_FALSE(client.requestChestLocationScouts());
     client.pollScouts();
     client.pollScouts();
     CHECK_FALSE(client.isConnected());
@@ -231,4 +231,45 @@ TEST_CASE("assignment cache tolerates a concurrent writer and reader", "[archipe
     }
     writer.join();
     CHECK_FALSE(client.assignedItemName(9).empty());
+}
+
+TEST_CASE("requestChestLocationScouts returns false when not connected", "[archipelago]") {
+    ArchipelagoClient client;
+    CHECK_FALSE(client.requestChestLocationScouts());
+}
+
+TEST_CASE("shutdown clears cached assignments and is safe to repeat", "[archipelago]") {
+    ArchipelagoClient client;
+    client.cacheAssignmentForTest(1, "Apple");
+    client.shutdown(); // never initialized: must not call into APCpp
+    CHECK(client.assignedItemName(1).empty());
+    client.shutdown();
+    CHECK_FALSE(client.isInitialized());
+}
+
+TEST_CASE("destroying a never-initialized client with assignments is harmless", "[archipelago]") {
+    ArchipelagoClient active;
+    active.markActive();
+    {
+        ArchipelagoClient other;
+        other.cacheAssignmentForTest(1, "Apple");
+    }
+    CHECK(ArchipelagoClient::current() == &active);
+}
+
+TEST_CASE("batch ingest stores every item", "[archipelago]") {
+    constexpr int kCount = 10;
+    ArchipelagoClient client;
+    client.markActive();
+    std::vector<AP_NetworkItem> items;
+    for (int i = 0; i < kCount; ++i) {
+        AP_NetworkItem item{};
+        item.location = i + 1;
+        item.itemName = "Item" + std::to_string(i + 1);
+        items.push_back(item);
+    }
+    ArchipelagoClient::ingestLocationInfoForTest(items);
+    for (int i = 0; i < kCount; ++i) {
+        CHECK(client.assignedItemName(i + 1) == "Item" + std::to_string(i + 1));
+    }
 }
