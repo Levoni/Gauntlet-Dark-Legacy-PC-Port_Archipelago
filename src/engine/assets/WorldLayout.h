@@ -3,6 +3,7 @@
 #include <array>
 #include <filesystem>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -164,6 +165,10 @@ public:
     const std::vector<WorldAnimation>& animations() const { return m_animations; }
     const std::vector<ParticleTemplate>& particleTemplates() const { return m_particles; }
     const std::vector<ItemInfo>& itemInfos() const { return m_itemInfos; }
+    /** Appends @p extra to the item table and returns the index of the first appended record
+     * (the table's size before). Existing records keep their indices, so instances and choice
+     * lists stay valid. load() discards appended records; append again after every load. */
+    s32 appendItemInfos(std::span<const ItemInfo> extra);
     const std::vector<ItemInstance>& itemInstances() const { return m_itemInstances; }
     /** The template a marker's letter names, or null. */
     const ParticleTemplate* findParticleTemplate(char id) const;

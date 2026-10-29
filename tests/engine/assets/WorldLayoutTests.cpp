@@ -1,4 +1,5 @@
 #include <filesystem>
+#include <vector>
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -161,6 +162,31 @@ TEST_CASE("locators are found by kind and index", "[assets][world]") {
     REQUIRE(layout.findLocator(LocatorKind::CameraGame)->rotation.y == 3.1f);
     REQUIRE(layout.findLocator(LocatorKind::Boss) == nullptr);
     REQUIRE(layout.locators()[3].kind == LocatorKind::None);
+}
+
+TEST_CASE("appended item records follow the level's own and are dropped by a reload",
+          "[assets][world][archipelago]") {
+    const auto dir = sampleLayout("world-layout-append-items");
+    WorldLayout layout;
+    REQUIRE(layout.load(dir));
+    const std::vector<ItemInfo> before = layout.itemInfos();
+    REQUIRE_FALSE(before.empty());
+
+    std::vector<ItemInfo> extra(2);
+    extra[0].name = "APPLE";
+    extra[1].name = "KEY";
+    CHECK(layout.appendItemInfos(extra) == static_cast<s32>(before.size()));
+    REQUIRE(layout.itemInfos().size() == before.size() + 2);
+    for (usize i = 0; i < before.size(); ++i) {
+        CHECK(layout.itemInfos()[i].name == before[i].name);
+        CHECK(layout.itemInfos()[i].subtype == before[i].subtype);
+    }
+    CHECK(layout.itemInfos()[before.size()].name == "APPLE");
+    CHECK(layout.itemInfos()[before.size() + 1].name == "KEY");
+
+    CHECK(layout.appendItemInfos({}) == static_cast<s32>(before.size() + 2));
+    REQUIRE(layout.load(dir));
+    CHECK(layout.itemInfos().size() == before.size());
 }
 
 TEST_CASE("a missing or malformed layout fails to load", "[assets][world]") {

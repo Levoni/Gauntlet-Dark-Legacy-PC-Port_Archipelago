@@ -158,6 +158,10 @@ public:
     std::vector<Vec3> takeTriggerWakes() { return m_triggers.takeWakes(); }
 
     const WorldLayout& layout() const { return m_layout; }
+    /** The layout record of the Archipelago item called @p recordName (such as "APPLE"), or -1
+     * when Archipelago mode did not append its item table to this level or the table has no such
+     * item. The record sits past the level's own records. */
+    s32 archipelagoRecord(std::string_view recordName) const;
     const WorldScene& scene() const { return m_scene; }
     const WorldAnimator& worldAnimator() const { return m_worldAnimator; }
     WorldMotion::State motion(bool pauseLoops = false) const;
@@ -372,6 +376,8 @@ private:
     friend class TowerCameraCheckpoint;
     std::shared_ptr<const u8> m_checkpointBinding = std::make_shared<const u8>(0);
     u64 m_checkpointGeneration = 0;
+    s32 m_archipelagoBase = -1; ///< index of the first appended Archipelago record, or -1
+    void appendArchipelagoItems();
     std::optional<f32> presentedTextureFrameOffset(f32 alpha) const;
     void loadLevelData(const std::filesystem::path& unpackedRoot);
     void applyAmbientOffset(f32 offset);

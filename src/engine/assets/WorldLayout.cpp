@@ -296,6 +296,12 @@ void WorldLayout::resolveParents() {
     }
 }
 
+s32 WorldLayout::appendItemInfos(std::span<const ItemInfo> extra) {
+    const auto base = static_cast<s32>(m_itemInfos.size());
+    m_itemInfos.insert(m_itemInfos.end(), extra.begin(), extra.end());
+    return base;
+}
+
 const WorldLocator* WorldLayout::findLocator(LocatorKind kind, u32 next) const {
     for (const WorldLocator& locator : m_locators) {
         if (locator.kind == kind && locator.next == next) {

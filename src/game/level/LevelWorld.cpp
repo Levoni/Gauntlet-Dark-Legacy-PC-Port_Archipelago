@@ -7,6 +7,7 @@
 #include <string>
 #include <vector>
 
+#include "engine/archipelago/ArchipelagoClient.h"
 #include "engine/core/Log.h"
 #include "engine/core/Types.h"
 #include "engine/io/AssetLocator.h"
@@ -16,6 +17,8 @@
 #include "game/bosses/BossDefinition.h"
 #include "game/effects/DynamicLights.h"
 #include "game/level/NativeStateResources.h"
+
+#include "game/world/ArchipelagoItemTable.h"
 
 namespace gdl::game {
 
@@ -207,6 +210,7 @@ bool LevelWorld::load(RenderDevice& device, const std::filesystem::path& unpacke
         clear();
         return false;
     }
+    appendArchipelagoItems();
     loadLevelData(unpackedRoot);
     if (!m_animations.load(directory)) {
         log::warn("Level: no animation data; its textures stand still");
@@ -562,7 +566,20 @@ void LevelWorld::loadLevelData(const std::filesystem::path& unpackedRoot) {
     m_audio = m_worldData.audio(level->audioIndex);
 }
 
+void LevelWorld::appendArchipelagoItems() {
+    const auto* client = archipelago::ArchipelagoClient::current();
+    if (client != nullptr && client->archipelagoModeSelected()) {
+        m_archipelagoBase = m_layout.appendItemInfos(archipelagoItemInfos());
+    }
+}
+
+s32 LevelWorld::archipelagoRecord(std::string_view recordName) const {
+    const s32 index = m_archipelagoBase < 0 ? -1 : findArchipelagoItem(recordName);
+    return index < 0 ? -1 : m_archipelagoBase + index;
+}
+
 void LevelWorld::clear() {
+    m_archipelagoBase = -1;
     m_checkpointBinding = std::make_shared<const u8>(0);
     m_checkpointGeneration = 0;
     m_walls.clear();

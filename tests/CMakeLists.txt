@@ -143,6 +143,7 @@ add_executable(tests
     game/level/ChestsTests.cpp
     game/world/ChestsArchipelagoTests.cpp
     game/world/ArchipelagoItemTableTests.cpp
+    game/world/ArchipelagoLevelWorldTests.cpp
     game/level/LockedGatesCheckpointTests.cpp
     game/level/BreakablesCheckpointTests.cpp
     game/level/SafeRocksCheckpointTests.cpp
