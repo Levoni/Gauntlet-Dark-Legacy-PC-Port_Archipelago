@@ -136,8 +136,6 @@ TEST_CASE("the native realm catalogue discovers levels with no exported manifest
     REQUIRE(catalog.byTag("a2")->name == "A6");
 }
 
-} // namespace
-
 TEST_CASE("a level's directory name is the last component of its directory",
           "[game][world][archipelago]") {
     const auto nameOf = [](std::string directory) {
@@ -154,3 +152,5 @@ TEST_CASE("a level's directory name is the last component of its directory",
     CHECK(nameOf("").empty());
     CHECK(nameOf("//").empty());
 }
+
+} // namespace

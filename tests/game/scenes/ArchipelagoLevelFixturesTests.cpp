@@ -111,9 +111,8 @@ TEST_CASE("a rune whose art archive is missing leaves the chest vanilla",
 
 TEST_CASE("an art table pointed at a nonexistent archive leaves the chest vanilla",
           "[archipelago][fixtures]") {
-    setArchipelagoArtArchiveForTest("RUNEB1", "ITEMS/NOPE");
+    const ScopedArchipelagoArtArchiveForTest art("RUNEB1", "ITEMS/NOPE");
     Fixture f("ap-fixtures-bad-art", "LEVELS/LEVELG1", true, "Rune B1");
-    resetArchipelagoArtArchivesForTest();
     CHECK_FALSE(f.world.archipelagoArtReachable("RUNEB1"));
     CHECK(f.chest().info == 0);
     CHECK(f.chest().contents == 1);

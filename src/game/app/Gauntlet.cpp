@@ -533,6 +533,7 @@ bool Gauntlet::startLevel(const LevelRef& level, std::span<const PartyMember> pa
         return false;
     }
     // Archipelago assignments (and so the art loaded for them) change between visits: reload.
+    // The tower (LEVELL1) is exempt in startTower: its world.json has no chest instances.
     const auto* ap = archipelago::ArchipelagoClient::current();
     if (!m_play->world.built() || !(m_play->world.ref() == level) ||
         (ap != nullptr && ap->archipelagoModeSelected())) {
@@ -556,6 +557,8 @@ bool Gauntlet::startTower(std::span<const PartyMember> party, const PlayOptions&
     if (party.empty()) {
         return false;
     }
+    // No Archipelago reload here: LEVELL1 has 216 item instances and none is a chest (type 2,
+    // subtype != 43), and no Archipelago location targets it, so a built tower is reused as is.
     if (m_play->world.built() && !m_play->world.isTower()) {
         return startLevel(LevelRef::tower(), party, options);
     }

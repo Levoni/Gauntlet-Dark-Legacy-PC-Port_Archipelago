@@ -125,8 +125,9 @@ bool LevelWorld::appendLocalDigest(NativeStateDigest& digest, const LocalSnapsho
 bool LevelWorld::registerNativeResources(NativeStateResources& resources) const {
     return resources.refreshTextures(m_textures) &&
            (!m_powerups.loaded() || resources.refreshArchive(m_powerups)) &&
-           std::ranges::all_of(m_archipelagoArt,
-                               [&](const auto& art) { return resources.refreshArchive(*art.archive); }) &&
+           std::ranges::all_of(
+               m_archipelagoArt,
+               [&](const auto& art) { return resources.refreshArchive(*art.archive); }) &&
            m_placedItems.registerNativeResources(resources) &&
            m_triggers.registerNativeResources(resources) &&
            m_rotators.registerNativeResources(resources);
