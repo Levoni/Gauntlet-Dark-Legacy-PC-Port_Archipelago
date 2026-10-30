@@ -269,6 +269,10 @@ public:
     /** The item archives in the order the original searches them: the level's, the realm's. */
     AssetScope itemScope() { return m_itemArchives.scope(); }
     ItemArchive& powerups() { return m_powerups; }
+    /** Extra item archives loaded for Archipelago runestones assigned to this level's chests
+     * (see archipelagoArtArchive); empty with Archipelago off. They follow the level's archive
+     * and POWERUPS in the PlacedItems scope. */
+    std::vector<const ItemArchive*> archipelagoArt() const;
     bool hasItems() const { return m_itemArchives.loaded(); }
     const WorldCollision& collision() const { return m_collision; }
     /** The level's light, for everything standing in it. */
@@ -378,6 +382,8 @@ private:
     u64 m_checkpointGeneration = 0;
     s32 m_archipelagoBase = -1; ///< index of the first appended Archipelago record, or -1
     void appendArchipelagoItems();
+    void loadArchipelagoArt(const std::filesystem::path& unpackedRoot,
+                            std::vector<ItemArchive*>& archives);
     std::optional<f32> presentedTextureFrameOffset(f32 alpha) const;
     void loadLevelData(const std::filesystem::path& unpackedRoot);
     void applyAmbientOffset(f32 offset);
@@ -391,6 +397,7 @@ private:
     AnimationSet m_animations; ///< the level's texture animations
     LevelItemArchives m_itemArchives;
     ItemArchive m_powerups;
+    std::vector<std::unique_ptr<ItemArchive>> m_archipelagoArt; ///< heap: addresses are keys
     PlacedItems m_placedItems;
     SkorneArena m_skorneArena;
     FallingScenery m_fallingScenery;

@@ -367,21 +367,50 @@ void ArchipelagoClient::applyChestOverrides(std::string_view levelName,
 
     int applied = 0;
     int vanilla = 0;
+    forEachLevelLocation(levelName, slot,
+                         [&](const std::string& name, const LocationInfo& location,
+                             const ItemMapping* item) {
+                             if (item != nullptr &&
+                                 applyOne(location.localGameInstanceId, *item)) {
+                                 ++applied;
+                                 return;
+                             }
+                             if (item != nullptr) {
+                                 log::trace("Archipelago: {} kept vanilla (chest not in level)",
+                                            name);
+                             }
+                             ++vanilla;
+                         });
+    log::info("Archipelago: Chest overrides applied={} vanilla={}", applied, vanilla);
+}
+
+void ArchipelagoClient::forEachLevelLocation(
+    std::string_view levelName, int slot,
+    const std::function<void(const std::string&, const LocationInfo&, const ItemMapping*)>& visit)
+    const {
     for (const auto& [name, location] : LOCATION_NAME_TO_ID) {
         if (!equalsIgnoreCase(location.level, levelName)) {
             continue; // belongs to another level; not counted as vanilla
         }
-        const ItemMapping* const item = slot < 0 ? nullptr : resolveOverride(location, slot);
-        if (item != nullptr && applyOne(location.localGameInstanceId, *item)) {
-            ++applied;
-            continue;
-        }
-        if (item != nullptr) {
-            log::trace("Archipelago: {} kept vanilla (chest not in level)", name);
-        }
-        ++vanilla;
+        visit(name, location, slot < 0 ? nullptr : resolveOverride(location, slot));
     }
-    log::info("Archipelago: Chest overrides applied={} vanilla={}", applied, vanilla);
+}
+
+std::vector<std::string> ArchipelagoClient::assignedRecordNames(std::string_view levelName) const {
+    std::vector<std::string> names;
+    const int slot = ownSlot();
+    if (!m_archipelagoModeSelected || levelName.empty() || slot < 0) {
+        return names;
+    }
+    forEachLevelLocation(levelName, slot,
+                         [&](const std::string&, const LocationInfo&, const ItemMapping* item) {
+                             if (item != nullptr) {
+                                 names.push_back(item->recordName);
+                             }
+                         });
+    std::ranges::sort(names);
+    names.erase(std::ranges::unique(names).begin(), names.end());
+    return names;
 }
 
 void ArchipelagoClient::storeAssignments(const std::vector<AP_NetworkItem>& items) {

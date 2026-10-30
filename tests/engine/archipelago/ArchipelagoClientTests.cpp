@@ -382,6 +382,31 @@ TEST_CASE("applyChestOverrides matches the level name case-insensitively", "[arc
     CHECK(runOverrides(client, true, "LevelG1").size() == 1);
 }
 
+TEST_CASE("assignedRecordNames lists own-slot mapped records once, sorted", "[archipelago]") {
+    ArchipelagoClient client;
+    client.setArchipelagoModeSelected(true);
+    client.setOwnSlotForTest(ArchipelagoClient::kTestOwnSlot);
+    client.cacheAssignmentForTest(1, "Rune B1");
+    client.cacheAssignmentForTest(2, "Apple");
+    client.cacheAssignmentForTest(3, "Apple");
+    client.cacheAssignmentForTest(4, "Key", ArchipelagoClient::kTestOwnSlot + 1); // other player
+    client.cacheAssignmentForTest(5, "Not An Item");                              // unknown name
+    const std::vector<std::string> expected{"APPLE", "RUNEB1"};
+    CHECK(client.assignedRecordNames("levelg1") == expected);
+    CHECK(client.assignedRecordNames("LEVELD3").empty());
+    CHECK(client.assignedRecordNames("").empty());
+}
+
+TEST_CASE("assignedRecordNames is empty without the mode or an own slot", "[archipelago]") {
+    ArchipelagoClient client;
+    client.setOwnSlotForTest(ArchipelagoClient::kTestOwnSlot);
+    client.cacheAssignmentForTest(1, "Rune B1");
+    CHECK(client.assignedRecordNames("LEVELG1").empty()); // mode not selected
+    client.setArchipelagoModeSelected(true);
+    client.setOwnSlotForTest(0); // unknown slot
+    CHECK(client.assignedRecordNames("LEVELG1").empty());
+}
+
 TEST_CASE("applyChestOverrides ignores other levels and an empty level name", "[archipelago]") {
     ArchipelagoClient client;
     client.setArchipelagoModeSelected(true);

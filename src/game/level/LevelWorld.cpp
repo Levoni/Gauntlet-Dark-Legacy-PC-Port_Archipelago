@@ -4,6 +4,7 @@
 #include <array>
 #include <cmath>
 #include <filesystem>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -18,6 +19,7 @@
 #include "game/effects/DynamicLights.h"
 #include "game/level/NativeStateResources.h"
 
+#include "game/world/ArchipelagoItemArt.h"
 #include "game/world/ArchipelagoItemTable.h"
 
 namespace gdl::game {
@@ -123,6 +125,8 @@ bool LevelWorld::appendLocalDigest(NativeStateDigest& digest, const LocalSnapsho
 bool LevelWorld::registerNativeResources(NativeStateResources& resources) const {
     return resources.refreshTextures(m_textures) &&
            (!m_powerups.loaded() || resources.refreshArchive(m_powerups)) &&
+           std::ranges::all_of(m_archipelagoArt,
+                               [&](const auto& art) { return resources.refreshArchive(*art); }) &&
            m_placedItems.registerNativeResources(resources) &&
            m_triggers.registerNativeResources(resources) &&
            m_rotators.registerNativeResources(resources);
@@ -347,7 +351,8 @@ bool LevelWorld::load(RenderDevice& device, const std::filesystem::path& unpacke
     if (!m_powerups.load(unpackedRoot / kPowerups)) {
         log::warn("Level: without the powerups archive the pickups are absent");
     }
-    const std::array<ItemArchive*, 2> archives{&items(), &m_powerups};
+    std::vector<ItemArchive*> archives{&items(), &m_powerups};
+    loadArchipelagoArt(unpackedRoot, archives);
     if (!m_placedItems.bind(device, m_layout, m_collision.loaded() ? &m_collision : nullptr,
                             archives)) {
         log::warn("Level: none of the level's pickups could be placed");
@@ -579,6 +584,46 @@ s32 LevelWorld::archipelagoRecord(std::string_view recordName) const {
     return index < 0 ? -1 : m_archipelagoBase + index;
 }
 
+std::vector<const ItemArchive*> LevelWorld::archipelagoArt() const {
+    std::vector<const ItemArchive*> art;
+    art.reserve(m_archipelagoArt.size());
+    for (const auto& archive : m_archipelagoArt) {
+        art.push_back(archive.get());
+    }
+    return art;
+}
+
+void LevelWorld::loadArchipelagoArt(const std::filesystem::path& unpackedRoot,
+                                    std::vector<ItemArchive*>& archives) {
+    m_archipelagoArt.clear();
+    const auto* client = archipelago::ArchipelagoClient::current();
+    if (m_archipelagoBase < 0 || client == nullptr) {
+        return;
+    }
+    // Chests in this level may hold runestones, whose art lives in other realms' archives.
+    const std::string& directory = m_ref.directory;
+    const usize slash = directory.find_last_of("/\\");
+    const std::string_view levelName =
+        std::string_view{directory}.substr(slash == std::string::npos ? 0 : slash + 1);
+    std::vector<std::string_view> loaded;
+    for (const std::string& record : client->assignedRecordNames(levelName)) {
+        const std::string_view archive = archipelagoArtArchive(record);
+        if (archive.empty() || std::ranges::find(loaded, archive) != loaded.end() ||
+            AssetScope(archives).findTree(record).has_value()) {
+            continue; // served by POWERUPS, the level's own archive, or one already added
+        }
+        loaded.push_back(archive);
+        auto art = std::make_unique<ItemArchive>();
+        if (art->load(unpackedRoot / archive)) {
+            archives.push_back(art.get());
+            m_archipelagoArt.push_back(std::move(art));
+        } else {
+            log::warn("Level: Archipelago art {} could not be loaded; {} will not show", archive,
+                      record);
+        }
+    }
+}
+
 void LevelWorld::clear() {
     m_archipelagoBase = -1;
     m_checkpointBinding = std::make_shared<const u8>(0);
@@ -599,6 +644,10 @@ void LevelWorld::clear() {
     m_movingObjects.clear();
     m_placedItems.clear();
     m_powerups.clear();
+    for (const auto& art : m_archipelagoArt) {
+        art->clear();
+    }
+    m_archipelagoArt.clear();
     m_collision.clear();
     m_markers.clear();
     m_textures.releaseTextures();

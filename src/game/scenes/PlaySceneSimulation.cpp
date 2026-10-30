@@ -158,6 +158,12 @@ bool PlayScene::registerNativeDigestResources() {
             return false;
         }
     }
+    slot = 0;
+    for (const auto* art : m_world->archipelagoArt()) {
+        if (!archive(*art, std::format("{}/archipelago-art/{}", stage, slot++))) {
+            return false;
+        }
+    }
     if (!archive(m_world->powerups(), "powerups") || !archive(m_weapons, "weapons") ||
         !resources.registerTextures(m_staticTextures, "static") ||
         (!m_world->realmItems().loaded() &&

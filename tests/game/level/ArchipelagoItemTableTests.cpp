@@ -8,6 +8,7 @@
 #include "../../TestSupport.h"
 #include "engine/archipelago/ArchipelagoClient.h"
 #include "engine/assets/WorldLayout.h"
+#include "game/world/ArchipelagoItemArt.h"
 #include "game/world/ArchipelagoItemTable.h"
 
 namespace {
@@ -83,6 +84,21 @@ TEST_CASE("the baked runestones carry values 0 to 12 once each", "[archipelago]"
 
 TEST_CASE("an unknown record name is not found", "[archipelago]") {
     CHECK(findArchipelagoItem("NOPE") == -1);
+}
+
+TEST_CASE("only the runestones need art beyond POWERUPS", "[archipelago]") {
+    usize runes = 0;
+    for (const ItemInfo& info : archipelagoItemInfos()) {
+        CAPTURE(info.name);
+        const bool rune = info.type == 1 && info.subtype == 10;
+        CHECK(archipelagoArtArchive(info.name).empty() != rune);
+        runes += rune ? 1U : 0U;
+    }
+    CHECK(runes == 13);
+    CHECK(archipelagoArtArchive("RUNEB1") == "ITEMS/LEVELB");
+    CHECK(archipelagoArtArchive("RUNEE1") == "ITEMS/LEVELH");
+    CHECK(archipelagoArtArchive("APPLE").empty());
+    CHECK(archipelagoArtArchive("").empty());
 }
 
 TEST_CASE("the baked table matches the first same-named records the loader reads",

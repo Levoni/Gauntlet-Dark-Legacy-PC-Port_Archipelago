@@ -228,6 +228,14 @@ public:
      */
     void applyChestOverrides(std::string_view levelName, const ChestOverrideFn& applyOne);
 
+    /**
+     * The sorted, de-duplicated in-game record names (ItemMapping::recordName) of the items
+     * assigned to our own chests in levelName, resolved exactly as applyChestOverrides does
+     * (mapped names of this player's slot only). Empty when the mode is not selected, the
+     * level name is empty or our own slot is unknown. Has no side effects.
+     */
+    std::vector<std::string> assignedRecordNames(std::string_view levelName) const;
+
     /** Own slot used by the TEST-ONLY tests; the default player of cacheAssignmentForTest. */
     static constexpr int kTestOwnSlot = 1;
 
@@ -263,6 +271,12 @@ private:
     int ownSlot() const;
     // Resolves one location to the item to place, or nullptr (logs the reason at trace level).
     const ItemMapping* resolveOverride(const LocationInfo& location, int ownSlot) const;
+    // Visits every location of levelName (case-insensitive) with its resolved item (nullptr when
+    // vanilla or slot < 0); the one resolution shared by applyChestOverrides and
+    // assignedRecordNames.
+    void forEachLevelLocation(std::string_view levelName, int slot,
+                              const std::function<void(const std::string&, const LocationInfo&,
+                                                       const ItemMapping*)>& visit) const;
 
     // Stores a batch under a single lock acquisition.
     void storeAssignments(const std::vector<AP_NetworkItem>& items);
