@@ -115,8 +115,9 @@ public:
     void completeStory();
 
     /**
-     * Updates the debug connection state - should be called periodically.
-     * Waits for full authentication before printing location info.
+     * Updates the debug connection state - should be called periodically (once per frame, game
+     * thread). Drives pollScouts() and, once authenticated and assignments have arrived, logs
+     * the cached assignments once. A no-op when not initialized.
      */
     void updateDebugInfo();
 
@@ -142,6 +143,24 @@ public:
      * @return The active client, or nullptr if none
      */
     static ArchipelagoClient* current();
+
+    /**
+     * The process-wide client that outlives the title scene. Created on first use, marked as the
+     * active client on every call, and intentionally never destroyed: a function-local static
+     * would run ~ArchipelagoClient (-> AP_Shutdown) during static destruction, possibly after
+     * APCpp's own globals are gone. Call shutdownSession() from the application teardown instead.
+     * Game thread only.
+     */
+    static ArchipelagoClient& session();
+
+    /** Shuts down the session client if one was created (stops the APCpp thread). Idempotent. */
+    static void shutdownSession();
+
+    /**
+     * TEST ONLY: returns the session client, if any, to a pristine state (shut down, mode off,
+     * not the active client) so tests can assume no active client.
+     */
+    static void resetSessionForTest();
 
     /**
      * Whether Archipelago was chosen as the game mode at the start menu.

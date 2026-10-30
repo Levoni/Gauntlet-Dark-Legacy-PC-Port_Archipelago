@@ -96,7 +96,6 @@ private:
     std::string m_optionsLanguage; ///< the text language when the options opened
     RenderDevice* m_device = nullptr;
     GameContext m_context;
-    std::unique_ptr<gdl::archipelago::ArchipelagoClient> m_archipelagoClient;
     MenuScreen m_screen;
     s32 m_tickRate = 60;
     TextureSet m_titleTextures;

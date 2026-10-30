@@ -25,6 +25,7 @@ void loadSample(LevelWorld& world, test::FakeRenderDevice& device, std::string_v
 
 TEST_CASE("a level loaded without Archipelago keeps its own item table",
           "[archipelago][levelworld]") {
+    ArchipelagoClient::resetSessionForTest(); // a session() from another test may be active
     REQUIRE(ArchipelagoClient::current() == nullptr);
     test::FakeRenderDevice device;
     LevelWorld world;

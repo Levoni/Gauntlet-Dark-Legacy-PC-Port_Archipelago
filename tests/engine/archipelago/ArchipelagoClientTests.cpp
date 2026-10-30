@@ -44,6 +44,38 @@ TEST_CASE("current() returns the active client or null", "[archipelago]") {
     (void)before;
 }
 
+TEST_CASE("session() is one process-wide active instance", "[archipelago]") {
+    ArchipelagoClient& first = ArchipelagoClient::session();
+    CHECK(&ArchipelagoClient::session() == &first);
+    CHECK(ArchipelagoClient::current() == &first);
+    ArchipelagoClient::resetSessionForTest();
+    CHECK(ArchipelagoClient::current() == nullptr);
+    CHECK(&ArchipelagoClient::session() == &first); // same object, active again
+    ArchipelagoClient::resetSessionForTest();
+}
+
+TEST_CASE("the session mode flag can be set and cleared through current()", "[archipelago]") {
+    auto& session = ArchipelagoClient::session();
+    session.setArchipelagoModeSelected(true);
+    REQUIRE(ArchipelagoClient::current() != nullptr);
+    CHECK(ArchipelagoClient::current()->archipelagoModeSelected());
+    ArchipelagoClient::current()->setArchipelagoModeSelected(false);
+    CHECK_FALSE(session.archipelagoModeSelected());
+    session.setArchipelagoModeSelected(true);
+    ArchipelagoClient::resetSessionForTest(); // reset also clears the mode
+    CHECK_FALSE(session.archipelagoModeSelected());
+    CHECK(session.assignedItemName(1).empty());
+}
+
+TEST_CASE("updateDebugInfo is a no-op on a never-initialized client", "[archipelago]") {
+    ArchipelagoClient client;
+    client.cacheAssignmentForTest(1, "Apple");
+    client.updateDebugInfo(); // must not touch APCpp or crash
+    client.updateDebugInfo();
+    CHECK_FALSE(client.isInitialized());
+    CHECK(client.assignedItemName(1) == "Apple");
+}
+
 TEST_CASE("destroying a non-active client leaves current() unchanged", "[archipelago]") {
     ArchipelagoClient active;
     active.markActive();

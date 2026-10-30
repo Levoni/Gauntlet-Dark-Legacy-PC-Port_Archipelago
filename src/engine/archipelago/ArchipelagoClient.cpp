@@ -37,6 +37,9 @@ constexpr int32_t kSubTimeBomb = 44;
 // Static instance for callback access
 std::atomic<ArchipelagoClient*> g_instance{nullptr};
 
+// The leaked session client once session() has run (game thread only).
+ArchipelagoClient* g_session = nullptr;
+
 // ASCII case-insensitive string equality.
 bool equalsIgnoreCase(std::string_view a, std::string_view b) {
     return std::ranges::equal(a, b, [](unsigned char x, unsigned char y) {
@@ -496,10 +499,52 @@ const std::map<std::string, ItemMapping>& ArchipelagoClient::getAllItemMappings(
     return ITEM_NAME_TO_MAPPING;
 }
 
-void ArchipelagoClient::updateDebugInfo() {} // TEMP-STUB-VERIFY
+void ArchipelagoClient::updateDebugInfo() {
+    if (!m_initialized) {
+        return;
+    }
+    pollScouts();
+    if (m_debugInfoPrinted || AP_GetConnectionStatus() != AP_ConnectionStatus::Authenticated) {
+        return;
+    }
+    {
+        const std::lock_guard<std::mutex> lock(m_assignmentsMutex);
+        if (m_locationAssignments.empty()) {
+            return; // scouts not answered yet
+        }
+    }
+    m_debugInfoPrinted = true;
+    for (const auto& [name, location] : LOCATION_NAME_TO_ID) {
+        if (const auto found = assignment(location.archipelagoId)) {
+            log::info("Archipelago: {} -> {} (player {})", name, found->itemName, found->player);
+        }
+    }
+}
 
 void ArchipelagoClient::markActive() {
     g_instance.store(this);
+}
+
+ArchipelagoClient& ArchipelagoClient::session() {
+    // Deliberately leaked; see the header. Torn down via shutdownSession().
+    static ArchipelagoClient* const instance = new ArchipelagoClient();
+    g_session = instance;
+    instance->markActive();
+    return *instance;
+}
+
+void ArchipelagoClient::shutdownSession() {
+    if (g_session != nullptr) {
+        g_session->shutdown();
+    }
+}
+
+void ArchipelagoClient::resetSessionForTest() {
+    if (g_session != nullptr) {
+        g_session->shutdown();
+        g_session->setArchipelagoModeSelected(false);
+        clearIfActive(g_session);
+    }
 }
 
 ArchipelagoClient* ArchipelagoClient::current() {

@@ -66,6 +66,32 @@ std::string fillPlaceholder(std::string_view pattern, s32 value) {
     return out;
 }
 
+/** Local and netplay games must never see Archipelago items (netplay desync guard). */
+void clearArchipelagoMode() {
+    if (auto* const client = archipelago::ArchipelagoClient::current()) {
+        client->setArchipelagoModeSelected(false);
+    }
+}
+
+/** Selects Archipelago mode on the session client and connects it; false on failure. */
+bool selectArchipelago() {
+    auto& client = archipelago::ArchipelagoClient::session();
+    client.setArchipelagoModeSelected(true);
+    if (!client.isInitialized() &&
+        !client.init("Gauntlet Dark Legacy", "localhost:38281", "LevonGDL", "")) {
+        log::error("Archipelago: Failed to initialize client");
+        client.setArchipelagoModeSelected(false);
+        return false;
+    }
+    if (!client.isConnected() && !client.start()) {
+        log::error("Archipelago: Failed to start connection");
+        client.setArchipelagoModeSelected(false);
+        return false;
+    }
+    log::info("Archipelago: Successfully connected to server");
+    return true;
+}
+
 } // namespace
 
 std::string_view TitleScene::text(std::string_view id) const {
@@ -357,25 +383,17 @@ TitleOutcome TitleScene::step(s32 ticks, const MenuInput& rawInput) {
             playMenuSound(kSoundSelect);
             openQuitConfirm();
         } else if (event.action == MenuAction::Choice && event.code == kMenuLocal) {
+            clearArchipelagoMode();
             m_titleMenu.close();
             m_loadingTimer = kLoadingTicks;
         } else if (event.action == MenuAction::Choice && event.code == kMenuNetplay) {
+            clearArchipelagoMode();
             return TitleOutcome::Netplay;
         } else if (event.action == MenuAction::Choice && event.code == kMenuArchipelago) {
             playMenuSound(kSoundSelect);
-            m_archipelagoClient = std::make_unique<gdl::archipelago::ArchipelagoClient>();
-            if (m_archipelagoClient->init("Gauntlet Dark Legacy", "localhost:38281", "LevonGDL", "")) {
-                if (m_archipelagoClient->start()) {
-                    log::info("Archipelago: Successfully connected to server");
-                    m_titleMenu.close();
-                    m_loadingTimer = kLoadingTicks;
-                } else {
-                    log::error("Archipelago: Failed to start connection");
-                    m_archipelagoClient.reset();
-                }
-            } else {
-                log::error("Archipelago: Failed to initialize client");
-                m_archipelagoClient.reset();
+            if (selectArchipelago()) {
+                m_titleMenu.close();
+                m_loadingTimer = kLoadingTicks;
             }
         } else if (event.action == MenuAction::Choice && event.code == kMenuOptions) {
             playMenuSound(kSoundSelect);
@@ -404,12 +422,6 @@ TitleOutcome TitleScene::step(s32 ticks, const MenuInput& rawInput) {
     if (m_idle < kIdleFadeTicks) {
         m_glowOpacity = static_cast<u8>(std::max(0, m_idle) * kFullAlpha / kIdleFadeTicks);
     }
-
-    // Update Archipelago debug info if client is active
-    if (m_archipelagoClient) {
-        m_archipelagoClient->updateDebugInfo();
-    }
-
     return m_idle <= 0 ? TitleOutcome::TimedOut : TitleOutcome::Running;
 }
 
