@@ -12,6 +12,7 @@
 #include <string_view>
 #include <utility>
 
+#include "engine/archipelago/ArchipelagoClient.h"
 #include "engine/assets/AssetScope.h"
 #include "engine/core/Types.h"
 #include "engine/io/NativeStateDigest.h"
@@ -252,6 +253,7 @@ void LevelFixtures::bind(const Resources& resources) {
     RenderDevice& device = resources.device;
     const AssetScope scope = world.itemScope();
     m_chests.bind(device, world.layout(), scope, &world.collision());
+    applyArchipelagoChests();
     m_gates.bind(device, world.layout(), scope, &world.collision());
     const LevelInfo* level = world.level();
     m_traps.bind(device, world.layout(), world.itemScope(), &world.collision(), 1,
@@ -260,6 +262,27 @@ void LevelFixtures::bind(const Resources& resources) {
     m_barrels.bind(device, world.layout(), scope, &world.collision());
     m_safeRocks.bind(device, world.layout(), world.items());
     m_scenery.bind(device, world.layout(), scope, &world.collision());
+}
+void LevelFixtures::applyArchipelagoChests() {
+    auto* client = archipelago::ArchipelagoClient::current();
+    if (client == nullptr || !client->archipelagoModeSelected() || !m_resources.has_value()) {
+        return;
+    }
+    LevelWorld& world = m_resources->world;
+    RenderDevice& device = m_resources->device;
+    const AssetScope scope = world.itemScope();
+    const std::string& directory = world.ref().directory;
+    const usize slash = directory.find_last_of("/\\");
+    const std::string_view level =
+        std::string_view{directory}.substr(slash == std::string::npos ? 0 : slash + 1);
+    client->applyChestOverrides(level, [&](int64_t instance, const archipelago::ItemMapping& item) {
+        const s32 record = world.archipelagoRecord(item.recordName);
+        const s32 container = world.archipelagoRecord(item.recordName == "TIMEBOMB" ? "CHESTEXP"
+                                                                                    : "CHEST");
+        return record >= 0 && container >= 0 &&
+               m_chests.applyArchipelagoItem(device, world.layout(), scope, &world.collision(),
+                                             static_cast<s32>(instance), record, container);
+    });
 }
 void LevelFixtures::clear() {
     m_checkpointBinding = std::make_shared<const u8>(0);

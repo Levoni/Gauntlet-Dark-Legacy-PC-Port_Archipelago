@@ -211,6 +211,9 @@ private:
     static void advanceHitSounds(std::span<PlayerRuntime> players, s32 ticks);
     static void advanceCloudGaps(std::span<PlayerRuntime> players, f32 seconds);
     void syncChestContents();
+    /** In Archipelago mode, the client decides which chests of this level hold which item;
+     * each is converted right after the chests bind. Does nothing otherwise. */
+    void applyArchipelagoChests();
     void updateClouds(f32 seconds, std::span<PlayerRuntime> players, const Events& events);
     /** A trapped chest goes up: its burst, its bang and a blast of fifty at the trap scale;
      * whoever opened it, or else the nearest standing, is told chests may do this. */
