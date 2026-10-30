@@ -189,6 +189,54 @@ TEST_CASE("an Archipelago level load appends the baked item table after its own 
     CHECK(world.archipelagoRecord("APPLE") == -1);
 }
 
+TEST_CASE("a world remembers the Archipelago mode it was loaded under",
+          "[archipelago][levelworld]") {
+    ArchipelagoClient::resetSessionForTest();
+    test::FakeRenderDevice device;
+    LevelWorld world;
+    CHECK_FALSE(world.archipelagoLoaded());
+    loadSample(world, device, "ap-loaded-off");
+    CHECK_FALSE(world.archipelagoLoaded());
+
+    ArchipelagoClient client;
+    client.markActive();
+    client.setArchipelagoModeSelected(true);
+    loadSample(world, device, "ap-loaded-on");
+    CHECK(world.archipelagoLoaded());
+
+    client.setArchipelagoModeSelected(false);
+    CHECK(world.archipelagoLoaded()); // the build is unchanged until it is reloaded
+    loadSample(world, device, "ap-loaded-off-again");
+    CHECK_FALSE(world.archipelagoLoaded());
+
+    client.setArchipelagoModeSelected(true);
+    loadSample(world, device, "ap-loaded-on-2");
+    world.clear();
+    CHECK_FALSE(world.archipelagoLoaded());
+}
+
+TEST_CASE("a built world is reloaded for another level or when Archipelago is involved",
+          "[archipelago][levelworld]") {
+    ArchipelagoClient::resetSessionForTest();
+    test::FakeRenderDevice device;
+    LevelWorld world;
+    const LevelRef other{"OTHR", 1, "OTHR", "", "", "", "", 0};
+    CHECK(world.needsReload(kSampleRef, false)); // nothing built yet
+
+    loadSample(world, device, "ap-reload-plain");
+    CHECK_FALSE(world.needsReload(kSampleRef, false));
+    CHECK(world.needsReload(other, false));
+    CHECK(world.needsReload(kSampleRef, true)); // the mode turned on
+
+    ArchipelagoClient client;
+    client.markActive();
+    client.setArchipelagoModeSelected(true);
+    loadSample(world, device, "ap-reload-on");
+    CHECK(world.needsReload(kSampleRef, true));  // snapshot may be stale
+    CHECK(world.needsReload(kSampleRef, false)); // the mode turned off: no leak
+    CHECK(world.needsReload(other, true));
+}
+
 TEST_CASE("art reachable at load covers the plain, the level's own and the extra archives",
           "[archipelago][levelworld]") {
     const auto root = realRoot();

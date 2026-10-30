@@ -117,6 +117,14 @@ public:
     bool isTower() const { return m_ref.isTower(); }
     void clear();
     bool built() const { return m_imported != nullptr || m_scene.built(); }
+    /** True iff the Archipelago item table was appended for the current load. */
+    bool archipelagoLoaded() const { return m_archipelagoBase >= 0; }
+    /** Whether a request for @p level must load afresh: nothing built, another level, or
+     * Archipelago involved (active now, or baked into this build, which a mode change or a
+     * stale assignment snapshot would leave wrong). */
+    bool needsReload(const LevelRef& level, bool archipelagoActive) const {
+        return !built() || !(m_ref == level) || archipelagoActive || archipelagoLoaded();
+    }
 
     /** Moves the level's animated objects (and the collision that rides on them) and steps
      * its texture animations by `seconds`. */

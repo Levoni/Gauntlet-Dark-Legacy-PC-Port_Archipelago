@@ -532,11 +532,11 @@ bool Gauntlet::startLevel(const LevelRef& level, std::span<const PartyMember> pa
     if (party.empty()) {
         return false;
     }
-    // Archipelago assignments (and so the art loaded for them) change between visits: reload.
-    // The tower (LEVELL1) is exempt in startTower: its world.json has no chest instances.
+    // Archipelago assignments (and so the art loaded for them) change between visits, and a
+    // world built for Archipelago must not outlive the mode: reload in either case.
     const auto* ap = archipelago::ArchipelagoClient::current();
-    if (!m_play->world.built() || !(m_play->world.ref() == level) ||
-        (ap != nullptr && ap->archipelagoModeSelected())) {
+    const bool archipelagoActive = ap != nullptr && ap->archipelagoModeSelected();
+    if (m_play->world.needsReload(level, archipelagoActive)) {
         if (!m_play->world.load(renderDevice(), m_options.unpackedDirectory, level)) {
             log::warn("Level {} is unavailable; unpack it with gdlunpack --only", level.name);
             return false;
@@ -557,8 +557,8 @@ bool Gauntlet::startTower(std::span<const PartyMember> party, const PlayOptions&
     if (party.empty()) {
         return false;
     }
-    // No Archipelago reload here: LEVELL1 has 216 item instances and none is a chest (type 2,
-    // subtype != 43), and no Archipelago location targets it, so a built tower is reused as is.
+    // A built tower is reloaded by PlayScene::open (it always reloads the tower, under the
+    // current Archipelago mode), so no table appended for another mode survives into it.
     if (m_play->world.built() && !m_play->world.isTower()) {
         return startLevel(LevelRef::tower(), party, options);
     }
