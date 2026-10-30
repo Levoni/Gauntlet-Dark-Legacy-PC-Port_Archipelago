@@ -415,8 +415,11 @@ bool Chests::applyArchipelagoItem(RenderDevice& device, const WorldLayout& layou
     if (scope.findTree(container.name).has_value()) {
         const Mat4 placement = chest.figure.transform();
         const ItemInstance& source = layout.itemInstances()[static_cast<usize>(instance)];
-        chest.figure.place(device, scope, container.name, source,
-                           (container.collisionFlags & 1U) != 0 ? nullptr : collision);
+        if (!chest.figure.place(device, scope, container.name, source,
+                                (container.collisionFlags & 1U) != 0 ? nullptr : collision)) {
+            log::warn("Chests: could not place figure {} for instance {}", container.name,
+                      instance);
+        }
         chest.figure.placeAt(placement);
         chest.figure.play(kShut, true);
     } else {

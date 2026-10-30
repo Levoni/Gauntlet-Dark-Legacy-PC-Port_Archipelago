@@ -23,6 +23,8 @@ constexpr s32 kNormal = 1;
 constexpr s32 kGold = 2;
 constexpr s32 kSilver = 3;
 constexpr s32 kTrapped = 4;
+constexpr s32 kHidden = 5; // needs three players to be shown
+constexpr s32 kKey = 9;
 
 /** A layout of one key and four chests (normal, gold, silver, trapped) plus the container
  * and item records the Archipelago table appends. */
@@ -51,7 +53,9 @@ struct Fixture {
             {"info":0,"position":[0,0,0],"params":[9,0,0,0,0,0,0,0,0,0,0,0]},
             {"info":2,"position":[20,0,0],"params":[7,0,0,0,3,0,0,0,0,0,0,0]},
             {"info":3,"position":[40,0,0],"params":[9,0,0,0,0,0,0,0,0,0,0,0]},
-            {"info":1,"position":[60,0,0],"params":[4,0,0,0,0,0,0,0,0,0,0,0]}]})");
+            {"info":1,"position":[60,0,0],"params":[4,0,0,0,0,0,0,0,0,0,0,0]},
+            {"info":0,"position":[80,0,0],"minPlayers":3,
+             "params":[9,0,0,0,0,0,0,0,0,0,0,0]}]})");
         writeTextFile(directory / "animations.json", R"({"trees":[
           {"name":"CHEST","nodes":[
              {"name":"ROOT","object":"WALL","parent":-1,"position":[0,0,0]},
@@ -66,14 +70,19 @@ struct Fixture {
            "sequences":[{"name":"OFF","frames":2,"frameRate":30},
              {"name":"ACTIVE","frames":8,"frameRate":30,
               "tracks":[{"node":1,"flags":32,"frames":[0,7],"values":[0,2]}]},
-             {"name":"OPEN","frames":0}]},
+             {"name":"OPEN","frames":0},
+             {"name":"EXTRA","frames":0}]},
+          {"name":"APPLE","nodes":[{"name":"ROOT","object":"WALL","parent":-1,"position":[0,0,0]}],
+           "sequences":[{"name":"OFF","frames":8,"frameRate":30}]},
           {"name":"KEY","nodes":[{"name":"ROOT","object":"WALL","parent":-1,"position":[0,0,0]}],
            "sequences":[{"name":"OFF","frames":8,"frameRate":30}]}]})");
         REQUIRE(layout.load(directory));
         REQUIRE(items.load(directory));
         REQUIRE(chests.bind(device, layout, AssetScope(items), nullptr));
-        REQUIRE(chests.size() == 4);
+        REQUIRE(chests.size() == 5);
+        REQUIRE(chests.chest(0).figure.sequenceCount() == 3);
     }
+    void setPlayers(s32 players) { chests.setPlayerCount(players); }
     bool apply(s32 instance, s32 record, s32 container) {
         return chests.applyArchipelagoItem(device, layout, AssetScope(items), nullptr, instance,
                                            record, container);
@@ -217,4 +226,95 @@ TEST_CASE("archipelago item skips an opened chest", "[archipelago][chests]") {
     const auto before = fixture.at(kNormal);
     CHECK_FALSE(fixture.apply(kNormal, kApple, kChestRecord));
     CHECK(fixture.at(kNormal) == before);
+}
+
+TEST_CASE("archipelago item re-places the container figure where the chest stood",
+          "[archipelago][chests]") {
+    Fixture fixture("chests-ap-figure");
+    const auto& chest = fixture.at(kNormal);
+    REQUIRE(chest.figure.hasFigure());
+    REQUIRE(chest.figure.sequenceCount() == 3); // the CHEST tree
+    const Vec3 where = chest.figure.position();
+    const Mat4 placement = chest.figure.transform();
+    REQUIRE(fixture.apply(kNormal, kTimebomb, kChestExpRecord));
+    CHECK(chest.figure.hasFigure());
+    CHECK(chest.figure.sequenceCount() == 4); // now the CHESTEXP tree
+    CHECK(chest.figure.position() == where);
+    CHECK(chest.figure.transform() == placement);
+    CHECK(chest.figure.sequence() == Chests::kShut);
+    CHECK(chest.state == Chests::kShut);
+    // And back to a CHEST tree.
+    REQUIRE(fixture.apply(kNormal, kApple, kChestRecord));
+    CHECK(chest.figure.sequenceCount() == 3);
+    CHECK(chest.figure.position() == where);
+    CHECK(chest.state == Chests::kShut);
+}
+
+TEST_CASE("archipelago item leaves the locked flag alone", "[archipelago][chests]") {
+    Fixture fixture("chests-ap-locked");
+    const bool lockedBefore = fixture.at(kNormal).locked;
+    REQUIRE(fixture.apply(kNormal, kApple, kChestExpRecord));
+    CHECK(fixture.at(kNormal).locked == lockedBefore);
+    CHECK(fixture.at(kNormal).minPlayers == 0);
+}
+
+TEST_CASE("archipelago item rejects a chest hidden from the party", "[archipelago][chests]") {
+    Fixture fixture("chests-ap-hidden");
+    fixture.setPlayers(1);
+    REQUIRE_FALSE(fixture.at(kHidden).shown);
+    const auto before = fixture.at(kHidden);
+    CHECK_FALSE(fixture.apply(kHidden, kApple, kChestRecord));
+    CHECK(fixture.at(kHidden) == before);
+    fixture.setPlayers(3);
+    REQUIRE(fixture.at(kHidden).shown);
+    CHECK(fixture.apply(kHidden, kApple, kChestRecord));
+}
+
+TEST_CASE("archipelago item is what the X-ray preview resolves afterwards",
+          "[archipelago][chests]") {
+    Fixture fixture("chests-ap-xray");
+    const std::array party{ChestVisitor{Vec3{0}, 1, 0, true}};
+    const AssetScope scope(fixture.items);
+    REQUIRE(fixture.chests.updateXray(fixture.device, scope, fixture.items, party) == 1);
+    REQUIRE(fixture.at(kNormal).previewContents == kKey);
+    REQUIRE(fixture.apply(kNormal, kApple, kChestRecord));
+    CHECK(fixture.at(kNormal).previewContents == -1);
+    CHECK_FALSE(fixture.at(kNormal).revealed);
+    CHECK(fixture.chests.updateXray(fixture.device, scope, fixture.items, party) == 1);
+    CHECK(fixture.at(kNormal).previewContents == kApple);
+    CHECK(fixture.at(kNormal).revealed);
+    CHECK(fixture.at(kNormal).preview.hasFigure()); // the APPLE tree
+}
+
+TEST_CASE("archipelago conversion survives a local checkpoint round trip",
+          "[archipelago][chests]") {
+    Fixture fixture("chests-ap-checkpoint");
+    REQUIRE(fixture.apply(kNormal, kScroll, kChestExpRecord));
+    const Chests::Chest converted = fixture.at(kNormal);
+    const Chests::Chest goldBefore = fixture.at(kGold);
+    Chests::LocalSnapshot saved;
+    fixture.chests.saveLocal(saved);
+
+    REQUIRE(fixture.apply(kGold, kApple, kChestRecord)); // a later change
+    REQUIRE(fixture.apply(kNormal, kRune, kChestRecord));
+    Chests::LocalSnapshot changed;
+    fixture.chests.saveLocal(changed);
+    CHECK_FALSE(fixture.chests.equalLocal(saved, changed));
+
+    REQUIRE(fixture.chests.canRestoreLocal(saved));
+    REQUIRE(fixture.chests.restoreLocal(saved));
+    const auto& chest = fixture.at(kNormal);
+    CHECK(chest.info == converted.info);
+    CHECK(chest.subtype == converted.subtype);
+    CHECK(chest.contents == converted.contents);
+    CHECK(chest.count == converted.count);
+    CHECK(chest.figure.sequenceCount() == 4);
+    CHECK(fixture.at(kGold).info == goldBefore.info);
+    CHECK(fixture.at(kGold).subtype == goldBefore.subtype);
+    CHECK(fixture.at(kGold).contents == goldBefore.contents);
+    CHECK(fixture.at(kGold).count == goldBefore.count);
+    Chests::LocalSnapshot after;
+    fixture.chests.saveLocal(after);
+    CHECK(fixture.chests.equalLocal(saved, after));
+    fixture.checkInvariant();
 }

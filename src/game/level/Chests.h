@@ -157,7 +157,9 @@ public:
      * `containerRecord` (a CHEST or CHESTEXP record of the layout): its subtype, record,
      * figure and obstacle follow, its preview resets, and its count is cleared (a scroll
      * opens at page one). False when no such shut, shown chest exists or a record is
-     * invalid. Call right after bind. */
+     * invalid. The caller picks the container: the CHESTEXP record for a TIMEBOMB, the
+     * CHEST record for anything else. If the container's tree is missing from the scope the
+     * old model is kept while the data converts. Call right after bind. */
     bool applyArchipelagoItem(RenderDevice& device, const WorldLayout& layout,
                               const AssetScope& scope, const WorldCollision* collision,
                               s32 instance, s32 record, s32 containerRecord);
