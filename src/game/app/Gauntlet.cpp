@@ -7,6 +7,7 @@
 #include <utility>
 #include <vector>
 
+#include "engine/archipelago/ArchipelagoClient.h"
 #include "engine/assets/PngImage.h"
 #include "engine/assets/WorldData.h"
 #include "engine/core/Assert.h"
@@ -276,6 +277,9 @@ GameContext Gauntlet::context() {
 }
 
 void Gauntlet::onUpdate(f64 deltaSeconds) {
+    if (auto* ap = archipelago::ArchipelagoClient::current()) {
+        ap->updateDebugInfo();
+    }
     m_autoSaveIcon.update(deltaSeconds);
     m_promptDevices.update(input(), m_config);
     // The pointer steps aside while a pad plays and comes back with the mouse or keyboard.
@@ -1315,6 +1319,7 @@ bool Gauntlet::saveLocalParty(std::span<PartyMember> party) {
 }
 
 void Gauntlet::onShutdown() {
+    archipelago::ArchipelagoClient::shutdownSession();
     m_netplay.reset();
     window().stopRumble();
     m_online.reset();
