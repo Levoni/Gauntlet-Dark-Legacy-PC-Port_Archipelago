@@ -6,6 +6,7 @@
 #include <format>
 #include <utility>
 
+#include "engine/archipelago/ArchipelagoClient.h"
 #include "engine/core/Log.h"
 #include "engine/core/Types.h"
 #include "engine/platform/Paths.h"
@@ -46,6 +47,7 @@ constexpr s32 kMenuOptions = 12;
 constexpr s32 kMenuNetplay = 13;
 constexpr s32 kMenuLocal = 14;
 constexpr s32 kMenuQuit = 15;
+constexpr s32 kMenuArchipelago = 20;
 constexpr s32 kConfirmYes = 1;
 constexpr usize kQuitRow = 2; ///< where Quit to Desktop stands in the title menu
 constexpr Rect kOptionsBurnArea{290.0f, 142.0f, 224.0f, 172.0f};
@@ -359,6 +361,22 @@ TitleOutcome TitleScene::step(s32 ticks, const MenuInput& rawInput) {
             m_loadingTimer = kLoadingTicks;
         } else if (event.action == MenuAction::Choice && event.code == kMenuNetplay) {
             return TitleOutcome::Netplay;
+        } else if (event.action == MenuAction::Choice && event.code == kMenuArchipelago) {
+            playMenuSound(kSoundSelect);
+            m_archipelagoClient = std::make_unique<gdl::archipelago::ArchipelagoClient>();
+            if (m_archipelagoClient->init("Gauntlet Dark Legacy", "localhost:38281", "LevonGDL", "")) {
+                if (m_archipelagoClient->start()) {
+                    log::info("Archipelago: Successfully connected to server");
+                    m_titleMenu.close();
+                    m_loadingTimer = kLoadingTicks;
+                } else {
+                    log::error("Archipelago: Failed to start connection");
+                    m_archipelagoClient.reset();
+                }
+            } else {
+                log::error("Archipelago: Failed to initialize client");
+                m_archipelagoClient.reset();
+            }
         } else if (event.action == MenuAction::Choice && event.code == kMenuOptions) {
             playMenuSound(kSoundSelect);
             openOptionsMenu();
@@ -386,6 +404,12 @@ TitleOutcome TitleScene::step(s32 ticks, const MenuInput& rawInput) {
     if (m_idle < kIdleFadeTicks) {
         m_glowOpacity = static_cast<u8>(std::max(0, m_idle) * kFullAlpha / kIdleFadeTicks);
     }
+
+    // Update Archipelago debug info if client is active
+    if (m_archipelagoClient) {
+        m_archipelagoClient->updateDebugInfo();
+    }
+
     return m_idle <= 0 ? TitleOutcome::TimedOut : TitleOutcome::Running;
 }
 
@@ -395,7 +419,8 @@ void TitleScene::openTitleMenu(bool startMenu) {
     std::vector<MainMenuEntry> entries;
     if (startMenu) {
         entries = {{std::string(text("menu.local")), kMenuLocal},
-                   {std::string(text("menu.netplay")), kMenuNetplay}};
+                   {std::string(text("menu.netplay")), kMenuNetplay}
+                   {std::string(text("menu.archipelago")), kMenuArchipelago}};
     } else {
         entries = {{std::string(text("menu.start")), kMenuStart},
                    {std::string(text("menu.options")), kMenuOptions},

@@ -2,9 +2,11 @@
 
 #include <array>
 #include <filesystem>
+#include <memory>
 #include <string_view>
 #include <vector>
 
+#include "engine/archipelago/ArchipelagoClient.h"
 #include "engine/assets/AnimationSet.h"
 #include "engine/assets/BitmapFont.h"
 #include "engine/assets/ModelSet.h"
@@ -26,7 +28,7 @@
 
 namespace gdl::game {
 
-enum class TitleOutcome : u8 { Running, TimedOut, StartGame, Netplay, Quit };
+enum class TitleOutcome : u8 { Running, TimedOut, StartGame, Netplay, Quit, Archipelago };
 
 /**
  * The title screen: the logo backdrop with its animated glow, "Press Start", and the Start /
@@ -94,6 +96,7 @@ private:
     std::string m_optionsLanguage; ///< the text language when the options opened
     RenderDevice* m_device = nullptr;
     GameContext m_context;
+    std::unique_ptr<gdl::archipelago::ArchipelagoClient> m_archipelagoClient;
     MenuScreen m_screen;
     s32 m_tickRate = 60;
     TextureSet m_titleTextures;

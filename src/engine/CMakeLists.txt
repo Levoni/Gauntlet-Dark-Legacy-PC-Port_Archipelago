@@ -23,6 +23,8 @@ gdl_apply_compiler_options(engine_base)
 set_target_properties(engine_base PROPERTIES FOLDER "engine")
 
 add_library(engine STATIC
+    archipelago/ArchipelagoClient.h
+    archipelago/ArchipelagoClient.cpp
     world/SceneGeometry.cpp
     assets/ShopCatalog.h
     assets/ShopCatalog.cpp
@@ -215,6 +217,7 @@ target_link_libraries(engine
         volk::volk
         GPUOpen::VulkanMemoryAllocator
         Threads::Threads
+        APCpp
         ${CMAKE_DL_LIBS})
 
 if(UNIX AND NOT APPLE)
