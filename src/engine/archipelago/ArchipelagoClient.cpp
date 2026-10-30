@@ -526,7 +526,9 @@ void ArchipelagoClient::markActive() {
 }
 
 ArchipelagoClient& ArchipelagoClient::session() {
-    // Deliberately leaked; see the header. Torn down via shutdownSession().
+    // Deliberately leaked (see the header): APCpp worker threads and callbacks may touch the
+    // client until the process exits, so it is never destroyed; shutdownSession() stops it.
+    // NOLINTNEXTLINE(cppcoreguidelines-owning-memory)
     static ArchipelagoClient* const instance = new ArchipelagoClient();
     g_session = instance;
     instance->markActive();

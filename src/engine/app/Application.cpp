@@ -9,6 +9,7 @@
 #include <thread>
 #include <utility>
 
+#include "engine/archipelago/ArchipelagoClient.h"
 #include "engine/core/Log.h"
 #include "engine/core/Types.h"
 #include "engine/platform/DisplayTiming.h"
@@ -201,6 +202,7 @@ s32 Application::run() {
         return 0;
     } catch (const std::exception& e) {
         log::error("Unhandled exception: {}", e.what());
+        archipelago::ArchipelagoClient::shutdownSession(); // onShutdown() was skipped
         return 1;
     }
 }
