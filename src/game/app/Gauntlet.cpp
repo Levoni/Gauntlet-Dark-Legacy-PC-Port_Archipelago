@@ -532,7 +532,10 @@ bool Gauntlet::startLevel(const LevelRef& level, std::span<const PartyMember> pa
     if (party.empty()) {
         return false;
     }
-    if (!m_play->world.built() || !(m_play->world.ref() == level)) {
+    // Archipelago assignments (and so the art loaded for them) change between visits: reload.
+    const auto* ap = archipelago::ArchipelagoClient::current();
+    if (!m_play->world.built() || !(m_play->world.ref() == level) ||
+        (ap != nullptr && ap->archipelagoModeSelected())) {
         if (!m_play->world.load(renderDevice(), m_options.unpackedDirectory, level)) {
             log::warn("Level {} is unavailable; unpack it with gdlunpack --only", level.name);
             return false;

@@ -45,6 +45,9 @@ struct LevelRef {
     static s32 orderOf(s32 realmId);
     /** The realm data file under the unpacked root. */
     std::string worldDataFile() const { return "wdata/" + realm + ".json"; }
+    /** The last component of #directory ("LEVELS/LEVELG1" gives "LEVELG1"), whichever
+     * separator it uses; trailing separators are ignored. */
+    std::string_view directoryName() const;
     bool operator==(const LevelRef&) const = default;
 };
 

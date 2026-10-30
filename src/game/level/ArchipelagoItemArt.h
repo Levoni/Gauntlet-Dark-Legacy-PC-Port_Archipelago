@@ -10,4 +10,9 @@ namespace gdl::game {
  * need one; each is taken from the smallest retail archive that holds its tree. */
 std::string_view archipelagoArtArchive(std::string_view recordName);
 
+/** Test seam: serves @p recordName from @p archive instead (an empty one for no art at all). */
+void setArchipelagoArtArchiveForTest(std::string_view recordName, std::string_view archive);
+/** Test seam: drops every override set by setArchipelagoArtArchiveForTest. */
+void resetArchipelagoArtArchivesForTest();
+
 } // namespace gdl::game

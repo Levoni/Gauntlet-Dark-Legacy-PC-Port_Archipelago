@@ -34,6 +34,17 @@ LevelRef LevelRef::tower() {
                     "LEVELS/LEVELL1", "ITEMS/LEVELL", "ITEMS/LEVELL1"};
 }
 
+std::string_view LevelRef::directoryName() const {
+    std::string_view path{directory};
+    const usize last = path.find_last_not_of("/\\");
+    if (last == std::string_view::npos) {
+        return {};
+    }
+    path = path.substr(0, last + 1);
+    const usize slash = path.find_last_of("/\\");
+    return path.substr(slash == std::string_view::npos ? 0 : slash + 1);
+}
+
 s32 LevelRef::orderOf(s32 realmId) {
     constexpr std::array<s32, 12> kOrder{kTowerRealm, 7, 2, 1, 11, 4, 3, 9, 10, 5, 6, 8};
     // MSVC's checked array iterator is not a pointer; keep the portable iterator type.

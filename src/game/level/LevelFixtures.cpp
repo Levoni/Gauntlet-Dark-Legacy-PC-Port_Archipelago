@@ -14,6 +14,7 @@
 
 #include "engine/archipelago/ArchipelagoClient.h"
 #include "engine/assets/AssetScope.h"
+#include "engine/core/Log.h"
 #include "engine/core/Types.h"
 #include "engine/io/NativeStateDigest.h"
 #include "engine/math/PortableMath.h"
@@ -271,18 +272,21 @@ void LevelFixtures::applyArchipelagoChests() {
     LevelWorld& world = m_resources->world;
     RenderDevice& device = m_resources->device;
     const AssetScope scope = world.itemScope();
-    const std::string& directory = world.ref().directory;
-    const usize slash = directory.find_last_of("/\\");
-    const std::string_view level =
-        std::string_view{directory}.substr(slash == std::string::npos ? 0 : slash + 1);
-    client->applyChestOverrides(level, [&](int64_t instance, const archipelago::ItemMapping& item) {
+    const auto convert = [&](int64_t instance, const archipelago::ItemMapping& item) {
+        if (!world.archipelagoArtReachable(item.recordName)) {
+            // The item's art was not loaded (a late scout reply or a missing archive).
+            log::warn("Level: chest {} stays vanilla; the art for {} is unavailable", instance,
+                      item.recordName);
+            return false;
+        }
         const s32 record = world.archipelagoRecord(item.recordName);
         const s32 container = world.archipelagoRecord(item.recordName == "TIMEBOMB" ? "CHESTEXP"
                                                                                     : "CHEST");
         return record >= 0 && container >= 0 &&
                m_chests.applyArchipelagoItem(device, world.layout(), scope, &world.collision(),
                                              static_cast<s32>(instance), record, container);
-    });
+    };
+    client->applyChestOverrides(world.ref().directoryName(), convert);
 }
 void LevelFixtures::clear() {
     m_checkpointBinding = std::make_shared<const u8>(0);

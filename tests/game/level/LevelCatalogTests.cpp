@@ -137,3 +137,20 @@ TEST_CASE("the native realm catalogue discovers levels with no exported manifest
 }
 
 } // namespace
+
+TEST_CASE("a level's directory name is the last component of its directory",
+          "[game][world][archipelago]") {
+    const auto nameOf = [](std::string directory) {
+        LevelRef ref;
+        ref.directory = std::move(directory);
+        return std::string{ref.directoryName()};
+    };
+    CHECK(nameOf("LEVELS/LEVELG1") == "LEVELG1");
+    CHECK(nameOf("LEVELS\\LEVELG1") == "LEVELG1");
+    CHECK(nameOf("LEVELS/LEVELG1/") == "LEVELG1");
+    CHECK(nameOf("LEVELS\\LEVELG1\\\\") == "LEVELG1");
+    CHECK(nameOf("a\\b/LEVELG1") == "LEVELG1");
+    CHECK(nameOf("LEVELG1") == "LEVELG1");
+    CHECK(nameOf("").empty());
+    CHECK(nameOf("//").empty());
+}

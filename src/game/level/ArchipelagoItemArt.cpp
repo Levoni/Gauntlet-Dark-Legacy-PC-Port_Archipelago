@@ -2,6 +2,8 @@
 
 #include <algorithm>
 #include <array>
+#include <map>
+#include <string>
 
 namespace gdl::game {
 namespace {
@@ -28,11 +30,27 @@ constexpr std::array<RuneArt, 13> kRuneArt{{
     {"RUNEE1", "ITEMS/LEVELH"},
 }};
 
+std::map<std::string, std::string, std::less<>>& overrides() {
+    static std::map<std::string, std::string, std::less<>> table;
+    return table;
+}
+
 } // namespace
 
 std::string_view archipelagoArtArchive(std::string_view recordName) {
+    if (const auto over = overrides().find(recordName); over != overrides().end()) {
+        return over->second;
+    }
     const auto found = std::ranges::find(kRuneArt, recordName, &RuneArt::record);
     return found == kRuneArt.end() ? std::string_view{} : found->archive;
+}
+
+void setArchipelagoArtArchiveForTest(std::string_view recordName, std::string_view archive) {
+    overrides()[std::string{recordName}] = std::string{archive};
+}
+
+void resetArchipelagoArtArchivesForTest() {
+    overrides().clear();
 }
 
 } // namespace gdl::game

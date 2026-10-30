@@ -188,3 +188,25 @@ TEST_CASE("an Archipelago level load appends the baked item table after its own 
     world.clear();
     CHECK(world.archipelagoRecord("APPLE") == -1);
 }
+
+TEST_CASE("art reachable at load covers the plain, the level's own and the extra archives",
+          "[archipelago][levelworld]") {
+    const auto root = realRoot();
+    const std::vector<std::string> assigned{"Rune B1", "Rune C2", "Apple"};
+    RealG1 g1(root, &assigned);
+    CHECK(g1.world.archipelagoArtReachable("APPLE"));
+    CHECK(g1.world.archipelagoArtReachable("RUNEB1")); // extra archive loaded
+    CHECK(g1.world.archipelagoArtReachable("RUNEC2")); // the level's own archive
+    CHECK_FALSE(g1.world.archipelagoArtReachable("RUNEA1")); // never assigned, never loaded
+    g1.world.clear();
+    CHECK_FALSE(g1.world.archipelagoArtReachable("RUNEB1"));
+}
+
+TEST_CASE("a rune assigned only after the load is not reachable", "[archipelago][levelworld]") {
+    const auto root = realRoot();
+    const std::vector<std::string> none;
+    RealG1 g1(root, &none);
+    g1.client.cacheAssignmentForTest(1, "Rune B1");
+    CHECK(g1.world.archipelagoArtReachable("APPLE"));
+    CHECK_FALSE(g1.world.archipelagoArtReachable("RUNEB1"));
+}

@@ -3,6 +3,8 @@
 #include <filesystem>
 #include <memory>
 #include <optional>
+#include <set>
+#include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
@@ -272,7 +274,16 @@ public:
     /** Extra item archives loaded for Archipelago runestones assigned to this level's chests
      * (see archipelagoArtArchive); empty with Archipelago off. They follow the level's archive
      * and POWERUPS in the PlacedItems scope. */
-    std::vector<const ItemArchive*> archipelagoArt() const;
+    struct ArchipelagoArtRef {
+        std::string_view name; ///< the archive's name, such as ITEMS/LEVELB
+        const ItemArchive* archive = nullptr;
+    };
+    std::vector<ArchipelagoArtRef> archipelagoArt() const;
+    /** Whether the art of the Archipelago item @p recordName was reachable when this level
+     * loaded: true for records needing no art beyond POWERUPS, and for runestones whose tree
+     * was in the level's own archive or in an extra archive that loaded. A rune assigned only
+     * after the load (a late scout reply) is not, and its chest must stay vanilla. */
+    bool archipelagoArtReachable(std::string_view recordName) const;
     bool hasItems() const { return m_itemArchives.loaded(); }
     const WorldCollision& collision() const { return m_collision; }
     /** The level's light, for everything standing in it. */
@@ -384,6 +395,8 @@ private:
     void appendArchipelagoItems();
     void loadArchipelagoArt(const std::filesystem::path& unpackedRoot,
                             std::vector<ItemArchive*>& archives);
+    void addArchipelagoArchive(const std::filesystem::path& unpackedRoot, std::string_view archive,
+                               std::vector<ItemArchive*>& archives);
     std::optional<f32> presentedTextureFrameOffset(f32 alpha) const;
     void loadLevelData(const std::filesystem::path& unpackedRoot);
     void applyAmbientOffset(f32 offset);
@@ -397,7 +410,12 @@ private:
     AnimationSet m_animations; ///< the level's texture animations
     LevelItemArchives m_itemArchives;
     ItemArchive m_powerups;
-    std::vector<std::unique_ptr<ItemArchive>> m_archipelagoArt; ///< heap: addresses are keys
+    struct OwnedArt {
+        std::string name;
+        std::unique_ptr<ItemArchive> archive; ///< heap: addresses are keys
+    };
+    std::vector<OwnedArt> m_archipelagoArt;
+    std::set<std::string, std::less<>> m_reachableArt; ///< art records usable by this load
     PlacedItems m_placedItems;
     SkorneArena m_skorneArena;
     FallingScenery m_fallingScenery;

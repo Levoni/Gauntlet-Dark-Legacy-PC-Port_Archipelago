@@ -6,6 +6,7 @@
 #include "FakeRenderDevice.h"
 #include "engine/archipelago/ArchipelagoClient.h"
 #include "game/screens/LevelFixtures.h"
+#include "game/world/ArchipelagoItemArt.h"
 #include "game/world/LevelWorld.h"
 
 namespace {
@@ -46,15 +47,20 @@ struct Fixture {
     LevelFixtures fixtures;
 
     Fixture(std::string_view name, std::string_view levelDirectory, bool modeOn,
-            const char* item) {
+            const char* item, const char* lateItem = nullptr) {
         client.markActive();
         client.setArchipelagoModeSelected(modeOn);
         client.setOwnSlotForTest(1);
-        client.cacheAssignmentForTest(1, item);
+        if (item != nullptr) {
+            client.cacheAssignmentForTest(1, item);
+        }
         const LevelRef ref{"TEST", 0, "G1", "", std::string{levelDirectory}, "", "", 0};
         // The world loads from <root>/<ref.directory>, so file the level there.
         const auto directory = chestLevel(std::string{name} + "/" + std::string{levelDirectory});
         REQUIRE(world.load(device, directory.parent_path().parent_path(), ref));
+        if (lateItem != nullptr) {
+            client.cacheAssignmentForTest(1, lateItem); // a scout reply after the load
+        }
         fixtures.bind({device, world, weapons, effects, audio, 1});
         REQUIRE(fixtures.chests().size() == 1);
     }
@@ -91,4 +97,39 @@ TEST_CASE("binding another level leaves the chest alone", "[archipelago][fixture
     CHECK(f.world.archipelagoRecord("APPLE") >= 0);
     CHECK(f.chest().info == 0);
     CHECK(f.chest().contents == 1);
+}
+
+TEST_CASE("a rune whose art archive is missing leaves the chest vanilla",
+          "[archipelago][fixtures]") {
+    // The sample root has no ITEMS/LEVELB, so RUNEB1's archive cannot load.
+    Fixture f("ap-fixtures-no-art", "LEVELS/LEVELG1", true, "Rune B1");
+    CHECK_FALSE(f.world.archipelagoArtReachable("RUNEB1"));
+    CHECK(f.world.archipelagoArt().empty());
+    CHECK(f.chest().info == 0);
+    CHECK(f.chest().contents == 1);
+}
+
+TEST_CASE("an art table pointed at a nonexistent archive leaves the chest vanilla",
+          "[archipelago][fixtures]") {
+    setArchipelagoArtArchiveForTest("RUNEB1", "ITEMS/NOPE");
+    Fixture f("ap-fixtures-bad-art", "LEVELS/LEVELG1", true, "Rune B1");
+    resetArchipelagoArtArchivesForTest();
+    CHECK_FALSE(f.world.archipelagoArtReachable("RUNEB1"));
+    CHECK(f.chest().info == 0);
+    CHECK(f.chest().contents == 1);
+}
+
+TEST_CASE("a rune assigned after the level loaded keeps its chest vanilla",
+          "[archipelago][fixtures]") {
+    Fixture f("ap-fixtures-late-rune", "LEVELS/LEVELG1", true, nullptr, "Rune B1");
+    CHECK_FALSE(f.world.archipelagoArtReachable("RUNEB1"));
+    CHECK(f.chest().info == 0);
+    CHECK(f.chest().contents == 1);
+}
+
+TEST_CASE("an item needing no extra art converts even when assigned after the load",
+          "[archipelago][fixtures]") {
+    Fixture f("ap-fixtures-late-apple", "LEVELS/LEVELG1", true, nullptr, "Apple");
+    CHECK(f.world.archipelagoArtReachable("APPLE"));
+    CHECK(f.chest().contents == f.world.archipelagoRecord("APPLE"));
 }

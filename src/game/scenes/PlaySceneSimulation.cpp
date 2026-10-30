@@ -158,9 +158,8 @@ bool PlayScene::registerNativeDigestResources() {
             return false;
         }
     }
-    slot = 0;
-    for (const auto* art : m_world->archipelagoArt()) {
-        if (!archive(*art, std::format("{}/archipelago-art/{}", stage, slot++))) {
+    for (const auto& art : m_world->archipelagoArt()) {
+        if (!archive(*art.archive, std::format("{}/archipelago-art/{}", stage, art.name))) {
             return false;
         }
     }
