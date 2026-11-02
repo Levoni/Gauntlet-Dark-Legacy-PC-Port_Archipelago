@@ -3062,11 +3062,11 @@
     {"Battlefield - Fortress - Beat Level", {"Battlefield - Fortress - Beat Level", 24589, -1, "LEVELH3", 0, "BATTLE", 5}},
     // H4 Citadel: 0 chests, 0 barrels, 0 runestone(s), 0 legend(s), beat level 25001, 0 gargoyle key(s), ids from 25001
     {"Battlefield - Citadel - Beat Level", {"Battlefield - Citadel - Beat Level", 25001, -1, "LEVELH4", 0, "BATTLE", 5}},
-    {"Town - Crystal Type 2 Complete", {"Town - Crystal Type 2 Complete", 25501, -1, "", 0, "TOWN", 6}},
-    {"Mountain - Crystal Type 3 Complete", {"Mountain - Crystal Type 3 Complete", 25502, -1, "", 0, "MOUNT", 6}},
-    {"Castle - Crystal Type 4 Complete", {"Castle - Crystal Type 4 Complete", 25503, -1, "", 0, "CASTLE", 6}},
-    {"Sky - Crystal Type 5 Complete", {"Sky - Crystal Type 5 Complete", 25504, -1, "", 0, "SKY", 6}},
-    {"Forest - Crystal Type 6 Complete", {"Forest - Crystal Type 6 Complete", 25505, -1, "", 0, "FOREST", 6}},
-    {"Desert - Crystal Type 7 Complete", {"Desert - Crystal Type 7 Complete", 25506, -1, "", 0, "DESERT", 6}},
-    {"Ice - Crystal Type 8 Complete", {"Ice - Crystal Type 8 Complete", 25507, -1, "", 0, "ICE", 6}},
+    {"Mountain - Crystal Complete", {"Mountain - Crystal Complete", 25501, -1, "", 0, "TOWN", 6}},
+    {"Castle - Crystal Complete", {"Castle - Crystal Complete", 25502, -1, "", 0, "MOUNT", 6}},
+    {"Sky - Crystal Complete", {"Sky - Crystal Complete", 25503, -1, "", 0, "CASTLE", 6}},
+    {"Forest - Crystal Complete", {"Forest - Crystal Complete", 25504, -1, "", 0, "SKY", 6}},
+    {"Desert - Crystal Complete", {"Desert - Crystal Complete", 25505, -1, "", 0, "FOREST", 6}},
+    {"Ice - Crystal Complete", {"Ice - Crystal Complete", 25506, -1, "", 0, "DESERT", 6}},
+    {"Dream - Crystal Complete", {"Dream - Crystal Complete", 25507, -1, "", 0, "ICE", 6}},
 // clang-format on

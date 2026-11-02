@@ -27043,58 +27043,58 @@
       "type": 5
     },
     {
-      "name": "Town - Crystal Type 2 Complete",
+      "name": "Mountain - Crystal Complete",
       "id": 25501,
       "realm": "Town",
-      "level": "",
+      "level": "None",
       "minPlayers": 0,
       "type": 6
     },
     {
-      "name": "Mountain - Crystal Type 3 Complete",
+      "name": "Castle - Crystal Complete",
       "id": 25502,
       "realm": "Mountain",
-      "level": "",
+      "level": "None",
       "minPlayers": 0,
       "type": 6
     },
     {
-      "name": "Castle - Crystal Type 4 Complete",
+      "name": "Sky - Crystal Complete",
       "id": 25503,
       "realm": "Castle",
-      "level": "",
+      "level": "None",
       "minPlayers": 0,
       "type": 6
     },
     {
-      "name": "Sky - Crystal Type 5 Complete",
+      "name": "Forest - Crystal Complete",
       "id": 25504,
       "realm": "Sky",
-      "level": "",
+      "level": "None",
       "minPlayers": 0,
       "type": 6
     },
     {
-      "name": "Forest - Crystal Type 6 Complete",
+      "name": "Desert - Crystal Complete",
       "id": 25505,
       "realm": "Forest",
-      "level": "",
+      "level": "None",
       "minPlayers": 0,
       "type": 6
     },
     {
-      "name": "Desert - Crystal Type 7 Complete",
+      "name": "Ice - Crystal Complete",
       "id": 25506,
       "realm": "Desert",
-      "level": "",
+      "level": "None",
       "minPlayers": 0,
       "type": 6
     },
     {
-      "name": "Ice - Crystal Type 8 Complete",
+      "name": "Dream - Crystal Complete",
       "id": 25507,
       "realm": "Ice",
-      "level": "",
+      "level": "None",
       "minPlayers": 0,
       "type": 6
     }

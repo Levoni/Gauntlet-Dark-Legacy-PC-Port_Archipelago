@@ -27,6 +27,9 @@ CRYSTALS = 6
 GARGOYLE = 7
 CRYSTAL_REALMS = {2: "Town", 3: "Mountain", 4: "Castle", 5: "Sky", 6: "Forest", 7: "Desert",
                   8: "Ice"}
+# The realm each crystal gate's door opens (TowerAccess::kWorldGates).
+GATE_OPENS = {2: "Mountain", 3: "Castle", 4: "Sky", 5: "Forest", 6: "Desert", 7: "Ice",
+              8: "Dream"}
 
 
 def of_type(kind):
@@ -66,10 +69,12 @@ class LocationListTests(unittest.TestCase):
         crystals = sorted(of_type(CRYSTALS), key=lambda entry: entry["id"])
         self.assertEqual([entry["id"] for entry in crystals], list(range(25501, 25508)))
         for gate, entry in zip(range(2, 9), crystals):
-            self.assertEqual(entry["name"],
-                             f"{CRYSTAL_REALMS[gate]} - Crystal Type {gate} Complete")
+            # Named after the realm the gate opens; "realm" is where those crystals are found.
+            self.assertEqual(entry["name"], f"{GATE_OPENS[gate]} - Crystal Complete")
             self.assertEqual(entry["realm"], CRYSTAL_REALMS[gate])
-        self.assertFalse([e for e in LOCATIONS if "Crystal Type 1 " in e["name"]])
+            self.assertEqual(entry["level"], "None")
+        # Gate 1 (the Town's door, opened by the tower's crystals) has no location.
+        self.assertFalse([e for e in crystals if e["name"].startswith("Town - ")])
 
     def test_gargoyle_keys_follow_their_levels_beat_level(self):
         keys = of_type(GARGOYLE)

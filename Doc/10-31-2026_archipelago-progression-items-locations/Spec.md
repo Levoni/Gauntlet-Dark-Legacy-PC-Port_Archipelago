@@ -133,7 +133,7 @@ The shard family's ninth and tenth items belong to the Temple and Underworld bos
 | Kind | Name pattern | Location type value | Instance id | Level |
 |-|-|-|-|-|
 | Beat level | `<Realm> - <Level> - Beat Level` | New value 5 | none | the level |
-| Crystal type complete | `<Realm> - Crystal Type <n> Complete` | New value 6 | none | none |
+| Crystal type complete | `<Realm the gate opens> - Crystal Complete` (for example gate 2: `Mountain - Crystal Complete`) | New value 6 | none | none (exported as `"None"`) |
 | Gargoyle key | `<Realm> - <Level> - Gargoyle Key <n>` | New value 7 | the key's instance | the level |
 
 Gargoyle keys (added 2026-11-02) are the 23 serpent, eagle and lion key pickups placed in the randomizable levels; the Test level's keys are excluded. Each takes the IDs right after its level's beat-level location (for example Town - Fields: beat level 63, gargoyle key 64), so no earlier ID moved. The exported list also names the statue (`"gargoyle": "Serpent" | "Eagle" | "Lion"`). Like runestones and legend items, they are table-only: they are not item-swapped or detected yet.
@@ -166,15 +166,17 @@ Beat-level ID examples: G1 has IDs 1 to 62, so its beat-level ID is 63. G5 has n
 
 Rule: for each crystal type (gate 2 to 8), the location lives in the realm with the highest total of that crystal placed across its levels. The tower and Test levels are excluded from the totals.
 
-| Type (gate) | Threshold | Realm | Realm total | ID |
-|-|-|-|-|-|
-| 2 | 100 | Town | 125 | 25501 |
-| 3 | 125 | Mountain | 96 | 25502 |
-| 4 | 150 | Castle | 114 | 25503 |
-| 5 | 175 | Sky | 140 | 25504 |
-| 6 | 200 | Forest | 150 | 25505 |
-| 7 | 225 | Desert | 140 | 25506 |
-| 8 | 250 | Ice | 191 | 25507 |
+| Type (gate) | Threshold | Realm | Realm total | ID | Name |
+|-|-|-|-|-|-|
+| 2 | 100 | Town | 125 | 25501 | Mountain - Crystal Complete |
+| 3 | 125 | Mountain | 96 | 25502 | Castle - Crystal Complete |
+| 4 | 150 | Castle | 114 | 25503 | Sky - Crystal Complete |
+| 5 | 175 | Sky | 140 | 25504 | Forest - Crystal Complete |
+| 6 | 200 | Forest | 150 | 25505 | Desert - Crystal Complete |
+| 7 | 225 | Desert | 140 | 25506 | Ice - Crystal Complete |
+| 8 | 250 | Ice | 191 | 25507 | Dream - Crystal Complete |
+
+Each name is the realm that gate's door opens (decided 2026-11-02); the Realm column is where most of those crystals are found and is the location's realm.
 
 - Block start: H4 is the last randomizable level and starts at 25001, so the crystal block starts at 25001 + 500 = 25501, one ID per type in gate order.
 - Type 1 (15 crystals, only in the tower) has no location.

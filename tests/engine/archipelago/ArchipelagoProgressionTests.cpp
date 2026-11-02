@@ -141,7 +141,7 @@ TEST_CASE("location lookup by id finds the new kinds and no test levels",
     CHECK(beat->localGameInstanceId == -1);
     const auto* crystals = ArchipelagoClient::findLocationById(25507);
     REQUIRE(crystals != nullptr);
-    CHECK(crystals->name == "Ice - Crystal Type 8 Complete");
+    CHECK(crystals->name == "Dream - Crystal Complete"); // gate 8 opens the Dream
     CHECK(crystals->realm == "ICE");
     CHECK(crystals->type == gdl::archipelago::kLocationTypeCrystalType);
     CHECK(ArchipelagoClient::findLocationById(1)->name == "Town - Fields - Chest 1");
