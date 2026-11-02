@@ -25,6 +25,10 @@ set_target_properties(engine_base PROPERTIES FOLDER "engine")
 add_library(engine STATIC
     archipelago/ArchipelagoClient.h
     archipelago/ArchipelagoClient.cpp
+    archipelago/ProgressionItems.h
+    archipelago/ProgressionItems.cpp
+    archipelago/ProgressionState.h
+    archipelago/ProgressionState.cpp
     world/SceneGeometry.cpp
     assets/ShopCatalog.h
     assets/ShopCatalog.cpp

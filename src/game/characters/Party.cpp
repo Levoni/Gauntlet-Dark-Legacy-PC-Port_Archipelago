@@ -1,5 +1,6 @@
 #include "game/characters/Party.h"
 
+#include "engine/archipelago/ArchipelagoClient.h"
 #include "engine/core/Types.h"
 
 namespace gdl::game {
@@ -23,6 +24,9 @@ usize recordLevelBeaten(std::span<PartyMember> party, s32 realm, s32 level, s32 
         }
         member.save.progress().levels.recordBeaten(realm, level, rune, legend);
         ++recorded;
+    }
+    if (recorded > 0) {
+        archipelago::ArchipelagoClient::notifyLevelBeaten(realm, level);
     }
     return recorded;
 }

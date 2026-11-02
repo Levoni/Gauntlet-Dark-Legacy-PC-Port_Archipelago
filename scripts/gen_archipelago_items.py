@@ -25,8 +25,10 @@ CLIENT_CPP = ROOT / "src" / "engine" / "archipelago" / "ArchipelagoClient.cpp"
 OUTPUT = ROOT / "src" / "game" / "world" / "ArchipelagoItemTable.cpp"
 EXTRA_NAMES = ("CHEST", "CHESTEXP")
 
-# Last string literal of each mapping row: {"Gold Bar", {"Gold Bar", 1000, kType, kSub, "TREAS_BAR1"}},
-MAPPING_ROW = re.compile(r'^\s*\{"[^"]+",\s*\{"[^"]+",\s*\d+,\s*\w+,\s*[\w:]+,\s*"([A-Z0-9_]+)"\}\},')
+# Record name of each mapping row, optionally followed by its priority:
+# {"Gold Bar", {"Gold Bar", 1000, kType, kSub, "TREAS_BAR1", kFiller}},
+MAPPING_ROW = re.compile(
+    r'^\s*\{"[^"]+",\s*\{"[^"]+",\s*\d+,\s*\w+,\s*[\w:]+,\s*"([A-Z0-9_]+)"(?:,\s*[\w:]+)?\}\},')
 ENTRY_START = re.compile(r'^\s*\{"')  # first line of any mapping entry
 
 

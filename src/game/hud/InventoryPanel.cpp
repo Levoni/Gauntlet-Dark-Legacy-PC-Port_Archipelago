@@ -7,7 +7,8 @@
 #include "engine/core/Types.h"
 #include "engine/math/PortableMath.h"
 
-#include "game/level/LevelTriggers.h"
+#include "game/players/ProgressionView.h"
+#include "game/world/LevelTriggers.h"
 
 namespace gdl::game {
 namespace {
@@ -104,7 +105,7 @@ InventoryContents InventoryContents::of(const ClassProgress& progress) {
         contents.crystals[i] = progress.crystals[i + 1];
     }
     contents.legends = progress.relics.legends;
-    contents.shards = progress.relics.shards;
+    contents.shards = shardsSeen(progress.relics);
     return contents;
 }
 

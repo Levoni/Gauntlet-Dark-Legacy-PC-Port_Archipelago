@@ -8,23 +8,49 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <set>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
+
+#include "engine/archipelago/ProgressionItems.h"
+#include "engine/archipelago/ProgressionState.h"
 
 // Forward declaration
 struct AP_NetworkItem;
 
 namespace gdl::archipelago {
 
+/** LocationInfo::type values. Only chests take part in item swapping; the rest are table-only. */
+inline constexpr int32_t kLocationTypeChest = 1;
+inline constexpr int32_t kLocationTypeBarrel = 2;
+inline constexpr int32_t kLocationTypeRunestone = 3;
+inline constexpr int32_t kLocationTypeLegend = 4;
+
 /**
  * Structure to hold location information for Archipelago items.
  */
 struct LocationInfo {
-    std::string name;           // Location name (e.g., "Chest 1")
-    int64_t archipelagoId;      // Location ID in Archipelago
-    int64_t localGameInstanceId; // Local game instance ID (repeats across levels)
+    std::string name;           // "{realm} - {level} - Chest {n}" (e.g., "Town - Fields - Chest 1")
+    int64_t archipelagoId;      // Location ID in Archipelago (each level starts 500 after the last)
+    int64_t localGameInstanceId; // Level-specific ItemInstance index (repeats across levels)
     std::string level;          // Level the chest instance belongs to, e.g. "LEVELG1"; matched
                                 // case-insensitively
+    int32_t minPlayers = 0;     // Smallest party that sees the chest (> 10 encodes an exact size)
+    std::string realm;          // wdata file the level is stored in, without extension (e.g. "TOWN")
+    int32_t type = kLocationTypeChest; // one of the kLocationType* values above
+};
+
+/**
+ * How the Archipelago world classifies an item. The values are this project's priority numbers
+ * (0 = filler, 1 = useful, 2 = progression, 3 = trap) and match archipelago_items.json; they are
+ * not Archipelago's ItemClassification bit flags.
+ */
+enum class ItemPriority : int32_t {
+    Filler = 0,      // non-bad food, treasure, keys, potions
+    Useful = 1,      // power-ups, scroll and everything else that helps
+    Progression = 2, // runestones
+    Trap = 3,        // Death, bad or rotten food, time bomb
 };
 
 /**
@@ -36,6 +62,7 @@ struct ItemMapping {
     int32_t gameItemType;       // ItemInfo type: 1 = kPowerup, 4 = kPlacedEnemy (see engine/assets/WorldLayout.h)
     int32_t gameItemSubId;      // ItemInfo subtype within the type (e.g., kGold = 1, kRunestone = 10); 0 for placed enemies
     std::string recordName;     // In-game item record/model name used to load the figure
+    ItemPriority priority = ItemPriority::Filler; // Archipelago classification of the item
 };
 
 /**
@@ -97,6 +124,18 @@ public:
      */
     bool isConnected() const;
 
+    /** Where the connection is on its way to being usable; see connectState(). */
+    enum class ConnectState { Idle, Connecting, Ready, Refused };
+
+    /**
+     * The connection progress, for holding the title screen until slot data has arrived.
+     * Idle: the client is not initialized (no connection was started). Connecting: initialized
+     * and the status is Disconnected or Connected (slot data may not have arrived yet). Ready:
+     * the status is Authenticated (APCpp applies slot data before that). Refused: the server
+     * refused the connection. Game thread only.
+     */
+    ConnectState connectState() const;
+
     /**
      * Gets the current player ID.
      * @return Player ID, or -1 if not connected
@@ -134,6 +173,54 @@ public:
      * @return Map of item name to ItemMapping
      */
     static const std::map<std::string, ItemMapping>& getAllItemMappings();
+
+    /**
+     * The chest location of level levelName (compared case-insensitively) whose
+     * ItemInstance index is instanceId, or nullptr when that instance is not a location.
+     * The pointer stays valid for the lifetime of the program.
+     */
+    static const LocationInfo* findLocation(std::string_view levelName, int64_t instanceId);
+
+    /** The location with Archipelago id locationId (any kind), or nullptr. Valid for the life of
+     * the program. */
+    static const LocationInfo* findLocationById(int64_t locationId);
+
+    /** Slot data keys of the three progression toggles. Each value is a JSON boolean or an
+     * integer where non-zero means on. Anything else, or no value, means off. */
+    static constexpr std::string_view kLevelUnlockItemsKey = "level_unlock_items";
+    static constexpr std::string_view kRealmUnlockItemsKey = "realm_unlock_items";
+    static constexpr std::string_view kShardRandomizationKey = "shard_item_randomization";
+
+    /**
+     * The 69 progression items (shards, realm unlocks, level unlocks) keyed by name. They are not
+     * part of getAllItemMappings() (the chest-content items); getItemMapping() finds both.
+     */
+    static const std::map<std::string, ItemMapping>& getProgressionItemMappings();
+
+    /**
+     * What the seed turned on and what the player owns, as a copy. All off and empty when there
+     * is no active client or Archipelago mode was not selected. Cheap enough to call every
+     * frame. Game thread only (it reads the mode flag).
+     *
+     * While a connection is (re)starting, options and owned items are briefly reset and then
+     * refilled; the revision changes on both. Consumers must tolerate a revision change (the
+     * tower poll only ever opens things).
+     */
+    static ProgressionAccess progression();
+
+    /**
+     * A level was just beaten (realm id and place in the realm, as recordLevelBeaten gets
+     * them). Logs and returns the "beat level" location id when Archipelago mode is selected and
+     * the seed has that location; otherwise nullopt. Stores and sends nothing.
+     */
+    static std::optional<int64_t> notifyLevelBeaten(int32_t realmId, int32_t levelIndex);
+
+    /**
+     * A character's count of crystal gate `gate` just reached its threshold. Logs and returns
+     * the "crystal type complete" location id for gates 2 to 8 under the same conditions as
+     * notifyLevelBeaten; nullopt for gate 1 and anything else. Stores and sends nothing.
+     */
+    static std::optional<int64_t> notifyCrystalTypeComplete(int32_t gate);
 
     /** Marks this client as the active, session-wide instance returned by current(). */
     void markActive();
@@ -179,28 +266,47 @@ public:
      */
     std::string assignedItemName(int64_t locationId) const;
 
+    /** Slot data key under which the world lists the location ids that exist in the seed. */
+    static constexpr std::string_view kValidLocationsKey = "valid_locations";
+
     /**
-     * Scouts (non-hint) every known chest location so the server reports the item placed at
-     * each one; replies arrive asynchronously via onLocationInfo and fill the cache read by
-     * assignedItemName(). Sends a single AP_SendLocationScouts with create_as_hint = 0.
+     * Scouts (non-hint) the chest locations that exist in the seed (scoutableLocationIds()) so
+     * the server reports the item placed at each one; replies arrive asynchronously via
+     * onLocationInfo and fill the cache read by assignedItemName(). Sends a single
+     * AP_SendLocationScouts with create_as_hint = 0. Never scouts an id the seed did not report
+     * as valid: the server raises on unknown locations and drops the whole request.
      *
      * Prefer pollScouts(): calling this before the connection is Authenticated yields item names
      * the data package cannot resolve yet.
      * @return true only if AP_SendLocationScouts was called and did not throw; false when not
-     *         connected or the send failed
+     *         connected, when there is nothing valid to scout, or when the send failed
      */
     bool requestChestLocationScouts();
 
     /**
-     * Sends the chest scouts once per started client. Checks, in order, that the client is
+     * Sends the chest scouts once per connection. Checks, in order, that the client is
      * initialized and that AP_GetConnectionStatus() == Authenticated (APCpp only reaches that
-     * state after the data package is loaded, so item names in the replies resolve); otherwise
-     * does nothing. If the send fails (requestChestLocationScouts() returns false) the one-shot
-     * flag is reset so a later poll retries; after a successful send it never sends again until
-     * shutdown(). Must be called periodically (e.g. once per frame) from the game thread, e.g.
-     * alongside updateDebugInfo(); it is not thread-safe against shutdown().
+     * state after the data package is loaded and after slot data has been applied, so item
+     * names resolve and the valid locations are known); otherwise does nothing. When the seed
+     * reported no valid locations, logs one warning and sends nothing, so chests stay vanilla.
+     * If the send fails (requestChestLocationScouts() returns false) the one-shot flag is reset
+     * so a later poll retries. Every (re)connection resets the flag (see onItemClear), so a
+     * reconnect scouts again. Must be called periodically (e.g. once per frame) from the game
+     * thread, e.g. alongside updateDebugInfo(); it is not thread-safe against shutdown().
      */
     void pollScouts();
+
+    /**
+     * The location ids to scout: the seed's valid locations (slot data kValidLocationsKey)
+     * that are also known chest locations. Empty when the seed reported none. Thread-safe.
+     */
+    std::set<int64_t> scoutableLocationIds() const;
+
+    /** True once this connection's slot data provided a usable valid-location list. Thread-safe. */
+    bool validLocationsReceived() const;
+
+    /** True when the seed reported locationId as valid on this connection. Thread-safe. */
+    bool isValidLocation(int64_t locationId) const;
 
     /**
      * Gets the full cached assignment (item name and owning player) for a location.
@@ -249,8 +355,38 @@ public:
      */
     void setOwnSlotForTest(int slot) { m_ownSlotOverride = slot; }
 
+    /**
+     * TEST ONLY: makes connectState() return state instead of the real connection progress;
+     * std::nullopt restores the real value. Game thread only.
+     */
+    void setConnectStateForTest(std::optional<ConnectState> state) {
+        m_connectStateOverride = state;
+    }
+
     /** TEST ONLY: feeds items through the same handler as the APCpp location-info callback. */
     static void ingestLocationInfoForTest(const std::vector<AP_NetworkItem>& items);
+
+    /** TEST ONLY: feeds raw slot data JSON through the valid-locations slot data handler. */
+    static void ingestValidLocationsForTest(const std::string& json);
+
+    /** TEST ONLY: runs the handler APCpp calls at the start of every (re)connection. */
+    static void ingestItemClearForTest();
+
+    /** TEST ONLY: feeds one progression toggle (raw JSON text) through its slot data handler. */
+    static bool ingestSlotOptionForTest(std::string_view key, const std::string& json);
+
+    /** TEST ONLY: runs the handler APCpp calls for every item the player owns. */
+    static void ingestItemReceivedForTest(int64_t itemId);
+
+    /** TEST ONLY: calls observer with the id of each location a notify... call detects; an
+     * empty function removes it. Nothing is stored. */
+    static void setDetectionObserverForTest(std::function<void(int64_t)> observer);
+
+    /** TEST ONLY: whether pollScouts() considers this connection's scouts handled. */
+    bool scoutsRequestedForTest() const { return m_scoutsRequested.load(); }
+
+    /** TEST ONLY: marks this connection's scouts as handled, as a completed poll would. */
+    void markScoutsRequestedForTest() { m_scoutsRequested.store(true); }
 
 private:
     bool m_initialized = false;
@@ -258,23 +394,34 @@ private:
     bool m_debugMode = false;  // Track if we're in debug print mode
     bool m_debugInfoPrinted = false;  // Track if we've already printed info
     bool m_archipelagoModeSelected = false; // game thread only
-    std::atomic<bool> m_scoutsRequested{false}; // one-shot guard for pollScouts()
+    // One-shot guard for pollScouts(); reset on the network thread at every (re)connection.
+    std::atomic<bool> m_scoutsRequested{false};
+
+    // Location ids the seed reported in slot data; written on the network thread (slot data
+    // and item-clear callbacks), read on the game thread.
+    mutable std::mutex m_validMutex;
+    std::unordered_set<int64_t> m_validLocations;
+    bool m_validReceived = false; // guarded by m_validMutex
 
     // location id -> assigned item name; written on the network thread, read on the game thread
     mutable std::mutex m_assignmentsMutex;
     std::unordered_map<int64_t, LocationAssignment> m_locationAssignments;
+    ProgressionState m_progression;       // options and owned items; written on the network thread
     std::optional<int> m_ownSlotOverride; // TEST ONLY, game thread only
-    bool m_loggedUnknownSlot = false; // game thread only
+    std::optional<ConnectState> m_connectStateOverride; // TEST ONLY, game thread only
+    bool m_loggedUnknownSlot = false;                   // game thread only
 
     // Own slot for chest matching: -1 (unknown) unless Authenticated and the id is > 0.
     // getPlayerId() itself is unchanged (APCpp reads 0 before the Connected packet).
     int ownSlot() const;
-    // Resolves one location to the item to place, or nullptr (logs the reason at trace level).
-    const ItemMapping* resolveOverride(const LocationInfo& location, int ownSlot) const;
+    // Resolves one location to the item to place, or nullptr. When logSkips is set the reason is
+    // logged at trace level (only the apply pass sets it, so a level start logs once).
+    const ItemMapping* resolveOverride(const LocationInfo& location, int ownSlot,
+                                       bool logSkips) const;
     // Visits every location of levelName (case-insensitive) with its resolved item (nullptr when
     // vanilla or slot < 0); the one resolution shared by applyChestOverrides and
     // assignedRecordNames.
-    void forEachLevelLocation(std::string_view levelName, int slot,
+    void forEachLevelLocation(std::string_view levelName, int slot, bool logSkips,
                               const std::function<void(const std::string&, const LocationInfo&,
                                                        const ItemMapping*)>& visit) const;
 
@@ -282,8 +429,22 @@ private:
     void storeAssignments(const std::vector<AP_NetworkItem>& items);
     void clearAssignments();
 
+    // Replaces the valid-location set (received = true) or clears it (received = false).
+    void storeValidLocations(std::unordered_set<int64_t> ids, bool received);
+
     // APCpp callback handlers
     static void onItemClear();
+    static void onValidLocations(const std::string& json);
+    static void onLevelUnlockOption(const std::string& json);
+    static void onRealmUnlockOption(const std::string& json);
+    static void onShardOption(const std::string& json);
+    // The handler for a progression toggle's slot data key, or nullptr for an unknown key. The
+    // single key -> handler mapping, used by init() and ingestSlotOptionForTest().
+    static void (*optionHandler(std::string_view key))(const std::string&);
+    static void applyOption(ProgressionState::Option option, std::string_view key,
+                            const std::string& json);
+    // Logs and returns locationId when it is a known location the seed has; else nullopt.
+    std::optional<int64_t> detectLocation(int64_t locationId) const;
     static void onItemReceived(int64_t itemId, bool notifyPlayer);
     static void onLocationChecked(int64_t locationId);
     static void onLocationInfo(const std::vector<AP_NetworkItem>& items);

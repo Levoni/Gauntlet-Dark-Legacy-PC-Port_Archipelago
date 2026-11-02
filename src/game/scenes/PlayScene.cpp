@@ -1498,6 +1498,7 @@ PlayOutcome PlayScene::advanceNative(f64 deltaSeconds, const Inputs& inputs) {
         updatePromotion(ticks, seconds);
         return PlayOutcome::Running;
     }
+    refreshProgression();
     if (relicCeremonyOn()) {
         updateTowerRelics(ticks, seconds);
         return PlayOutcome::Running;

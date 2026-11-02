@@ -148,6 +148,12 @@ public:
      * L1NSNC<letter><n>_ACTIVE object hidden, fn_8005B5B8's MBTreeSetFlags 2); false, with a
      * note, when the level has no such object, as the temple's and underworld's have none. */
     bool shutPortalGlow(s32 world, s32 gate);
+    /** Lights the glow a shut portal had put out (the reverse of shutPortalGlow); false when
+     * the level has no such object. */
+    bool restorePortalGlow(s32 world, s32 gate);
+    /** Opens the gates the visitors now qualify for, mid-scene (what startTriggers does at the
+     * start): the crystal doors of the tower once a realm-unlock item arrives. */
+    void openMetTriggers(std::span<const TriggerVisitor> visitors);
     /** Fires the triggers the visitors stand in and carries the fields' fades on. */
     void updateTriggers(f32 seconds, std::span<const TriggerVisitor> visitors,
                         bool cameraHeld = false, std::span<const s32> occupiedFloors = {});

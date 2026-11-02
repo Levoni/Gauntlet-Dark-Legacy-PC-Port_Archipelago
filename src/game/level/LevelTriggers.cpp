@@ -8,12 +8,28 @@
 #include <unordered_set>
 #include <utility>
 
+#include "engine/archipelago/ArchipelagoClient.h"
 #include "engine/core/Types.h"
 #include "engine/io/NativeStateDigest.h"
 
 #include "game/level/NativeStateResources.h"
 
 namespace gdl::game {
+
+namespace {
+
+/** Whether a refused trigger should say what it wants: it asks for something, is off cooldown,
+ * and is not a realm crystal door that the seed's realm-unlock item (not crystals) opens. */
+bool shouldRefuse(const LevelTrigger& trigger) {
+    if ((trigger.flags & LevelTrigger::kRequirement) == 0 || trigger.refusalCooldown > 0.0f) {
+        return false;
+    }
+    const bool realmDoor =
+        trigger.needsCrystals() && trigger.id >= 1 && trigger.id <= archipelago::kRealmItemCount;
+    return !(realmDoor && archipelago::ArchipelagoClient::progression().realmUnlocks);
+}
+
+} // namespace
 
 bool LevelTriggers::registerNativeResources(NativeStateResources& resources) const {
     for (const auto& figure : m_sim.figures) {
@@ -799,6 +815,11 @@ bool LevelTriggers::crystalsMet(const TriggerVisitor& visitor, s32 realm) {
     if (realm < 0 || static_cast<usize>(realm) >= kRealmCount) {
         return false;
     }
+    // With the seed's realm option on, only the gate's realm-unlock item opens it.
+    const archipelago::ProgressionAccess items = archipelago::ArchipelagoClient::progression();
+    if (items.realmUnlocks && realm >= 1 && realm <= archipelago::kRealmItemCount) {
+        return items.realmOwned(realm);
+    }
     const s32 crystals = visitor.crystals[static_cast<usize>(realm)];
     return visitor.sumner || crystals < 0 || crystals >= crystalsNeeded(realm);
 }
@@ -1125,8 +1146,7 @@ void LevelTriggers::update(f32 seconds, std::span<const TriggerVisitor> visitors
         }
         if (qualified) {
             collectContacts(i, mask, contacts);
-        } else if ((trigger.flags & LevelTrigger::kRequirement) != 0 &&
-                   trigger.refusalCooldown <= 0.0f) {
+        } else if (shouldRefuse(trigger)) {
             // Told once what the spot wants, then not again for a while.
             m_sim.refusals.push_back(
                 TriggerRefusal{static_cast<s32>(i), trigger.id, trigger.needsCrystals()});

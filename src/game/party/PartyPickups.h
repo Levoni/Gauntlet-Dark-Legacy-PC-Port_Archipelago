@@ -100,6 +100,10 @@ public:
      * the tower. Pickups elsewhere retain their immediate notice. True if a scroll opened. */
     static bool announceTowerUnlock(std::span<PlayerRuntime> players, const Services& services);
 
+    /** A crystal pickup moved realm `realm`'s count: reports the Archipelago location of that
+     * crystal type the first time any character's count reaches the gate's threshold. */
+    static void noteCrystalGate(s32 realm, bool enough, bool alreadyEnough);
+
     /** What the narrator says of the party's runestones, in order (AudioNumRunesFound): the
      * first found, or the count and "runestones found"; nothing past twelve. */
     static std::vector<std::string> runeCountVoices(s32 count);

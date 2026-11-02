@@ -318,3 +318,25 @@ TEST_CASE("archipelago conversion survives a local checkpoint round trip",
     CHECK(fixture.chests.equalLocal(saved, after));
     fixture.checkInvariant();
 }
+TEST_CASE("shut chest contents name what it holds and its container", "[archipelago][chests]") {
+    Fixture fixture("chests-ap-names");
+    const auto before = fixture.chests.shutContentsNames(kTrapped);
+    REQUIRE(before.has_value());
+    CHECK(before->contents == "TIMEBOMB");
+    CHECK(before->container == "CHESTEXP");
+
+    REQUIRE(fixture.apply(kTrapped, kApple, kChestRecord));
+    const auto after = fixture.chests.shutContentsNames(kTrapped);
+    REQUIRE(after.has_value());
+    CHECK(after->contents == "APPLE");
+    CHECK(after->container == "CHEST");
+}
+TEST_CASE("shut chest contents are absent where no swappable chest is", "[archipelago][chests]") {
+    Fixture fixture("chests-ap-names-absent");
+    CHECK_FALSE(fixture.chests.shutContentsNames(kKey).has_value()); // a key, not a chest
+    CHECK_FALSE(fixture.chests.shutContentsNames(999).has_value());  // no such instance
+    fixture.setPlayers(1);
+    CHECK_FALSE(fixture.chests.shutContentsNames(kHidden).has_value()); // not shown to one
+    fixture.setPlayers(3);
+    CHECK(fixture.chests.shutContentsNames(kHidden).has_value());
+}

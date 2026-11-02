@@ -31,6 +31,19 @@
 #include "game/players/PowerupEffects.h"
 namespace gdl::game {
 namespace {
+/** Logs one Archipelago chest swap: the location, what it held and what it holds now. */
+void logArchipelagoSwap(std::string_view level, int64_t instance,
+                        const std::optional<Chests::ContentsNames>& vanilla,
+                        const archipelago::ItemMapping& item, std::string_view container) {
+    const auto* location = archipelago::ArchipelagoClient::findLocation(level, instance);
+    const std::string where =
+        location != nullptr ? location->name : std::format("{} chest {}", level, instance);
+    const Chests::ContentsNames before =
+        vanilla.value_or(Chests::ContentsNames{"unknown", "unknown"});
+    log::info("Archipelago: {} replaced {} ({}) with {} [{}] ({})", where, before.contents,
+              before.container, item.name, item.recordName, container);
+}
+
 constexpr std::string_view kChestSound = "S_CHEST";
 constexpr std::string_view kSafeRockBurst = "SAFEREXP"; ///< a level's own cover-breaking burst
 constexpr std::string_view kGenericBurst = "GENDEST";   ///< FX_GENDEST of the effects archive
@@ -279,12 +292,19 @@ void LevelFixtures::applyArchipelagoChests() {
                       item.recordName);
             return false;
         }
+        const std::string_view containerName = item.recordName == "TIMEBOMB" ? "CHESTEXP" : "CHEST";
         const s32 record = world.archipelagoRecord(item.recordName);
-        const s32 container = world.archipelagoRecord(item.recordName == "TIMEBOMB" ? "CHESTEXP"
-                                                                                    : "CHEST");
-        return record >= 0 && container >= 0 &&
-               m_chests.applyArchipelagoItem(device, world.layout(), scope, &world.collision(),
-                                             static_cast<s32>(instance), record, container);
+        const s32 container = world.archipelagoRecord(containerName);
+        const s32 chest = static_cast<s32>(instance);
+        // Read before the swap overwrites them.
+        const auto vanilla = m_chests.shutContentsNames(chest);
+        if (record < 0 || container < 0 ||
+            !m_chests.applyArchipelagoItem(device, world.layout(), scope, &world.collision(), chest,
+                                           record, container)) {
+            return false;
+        }
+        logArchipelagoSwap(world.ref().directoryName(), instance, vanilla, item, containerName);
+        return true;
     };
     client->applyChestOverrides(world.ref().directoryName(), convert);
 }

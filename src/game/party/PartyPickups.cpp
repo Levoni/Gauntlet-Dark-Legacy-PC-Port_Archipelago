@@ -5,6 +5,7 @@
 #include <format>
 #include <iterator>
 
+#include "engine/archipelago/ArchipelagoClient.h"
 #include "engine/core/Types.h"
 
 #include "game/characters/NameCheats.h"
@@ -266,6 +267,7 @@ void PartyPickups::collect(RenderDevice& device, std::span<PlayerRuntime> player
                 services.hud.pickups().addCard(players[pickup.collector].actor.player(),
                                                PickupHud::kCrystalCard);
             }
+            noteCrystalGate(pickup.realm, enough, alreadyEnough);
             // TowerCheckMessages owns both the scroll and its persisted acknowledgement
             // in the tower. The immediate pickup notice is only for collections elsewhere.
             if (enough && !alreadyEnough && !world.isTower()) {
@@ -502,11 +504,22 @@ std::vector<std::string> PartyPickups::runeCountVoices(s32 count) {
     return {std::format("{}{}", kRuneVoicePrefix, count), std::string(kRunesFoundVoice)};
 }
 
+void PartyPickups::noteCrystalGate(s32 realm, bool enough, bool alreadyEnough) {
+    if (enough && !alreadyEnough) {
+        archipelago::ArchipelagoClient::notifyCrystalTypeComplete(realm);
+    }
+}
+
 /** Congratulates the party once its crystals open a realm's gate: the scroll for the realm,
  * its announcing voice, and the save remembers so it is not said twice. */
 void PartyPickups::announceUnlock(s32 realm, std::span<PlayerRuntime> players,
                                   const Services& services) {
     if (realm <= 0 || static_cast<usize>(realm) >= kRealmCount) {
+        return;
+    }
+    // The realm's unlock item opens its door when the seed turns realm unlocks on, so there is
+    // no "gate opened" notice for reaching the crystal count.
+    if (archipelago::ArchipelagoClient::progression().realmUnlocks) {
         return;
     }
     const u32 bit = 1U << static_cast<u32>(realm);
@@ -568,7 +581,8 @@ bool PartyPickups::announceTowerUnlock(std::span<PlayerRuntime> players, const S
         }
         return true;
     }
-    for (usize realm = 1; realm < 8; ++realm) {
+    const bool realmDoors = archipelago::ArchipelagoClient::progression().realmUnlocks;
+    for (usize realm = 1; realm < 8 && !realmDoors; ++realm) {
         const s32 needed = LevelTriggers::crystalsNeeded(static_cast<s32>(realm));
         s32 best = 0;
         for (const auto& runtime : players) {

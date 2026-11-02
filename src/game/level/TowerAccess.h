@@ -5,6 +5,7 @@
 #include <string>
 #include <string_view>
 
+#include "engine/archipelago/ProgressionState.h"
 #include "engine/core/Types.h"
 
 #include "game/characters/CharacterSave.h"
@@ -23,6 +24,11 @@ namespace gdl::game {
  * party back from a realm may stand at, and whether the lifts down to the battlefield's
  * portals stand open (the battlefield's first level beaten). A shut portal wears the
  * EXIT_OFF figure and its glow (the tower's L1NSNC<letter><n>_ACTIVE object) is put out.
+ * In Archipelago mode the seed can replace the crystal gates, the shards and the
+ * level-before-beaten rule with owned items (see ArchipelagoClient::progression()); the
+ * runestone and shard requirements of the temple, underworld and battlefield, and the
+ * battlefield's thirteen-runestone gate, stay as they are. A world or level without an unlock
+ * item (the tower, secret levels, gates past a realm's levels) keeps the vanilla rules.
  */
 class TowerAccess {
     template <class Visitor>
@@ -84,7 +90,13 @@ public:
 
 private:
     void add(const ClassProgress& progress, bool sumner);
-    bool gateMet(s32 gate) const;
+    // The owned-item snapshot is passed down so one public query reads it once.
+    bool gateMet(s32 gate, const archipelago::ProgressionAccess& items) const;
+    bool worldOpen(s32 world, const archipelago::ProgressionAccess& items) const;
+    bool realmRequirementMet(s32 world, s32 gate,
+                             const archipelago::ProgressionAccess& items) const;
+    bool unlockedPortalOpen(s32 world, s32 gate, const archipelago::ProgressionAccess& items) const;
+    bool chainedPortalOpen(s32 world, s32 gate, const archipelago::ProgressionAccess& items) const;
 
     std::array<s32, kRealmCount> m_crystals{}; ///< the most any member holds, by gate
     std::array<u8, kWorldCount> m_beaten{};

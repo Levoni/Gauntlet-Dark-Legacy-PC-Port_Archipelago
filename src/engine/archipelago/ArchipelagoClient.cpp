@@ -4,9 +4,15 @@
 #include <algorithm>
 #include <atomic>
 #include <cctype>
+#include <functional>
 #include <map>
+#include <optional>
 #include <set>
 #include <string_view>
+#include <unordered_set>
+#include <utility>
+
+#include <nlohmann/json.hpp>
 
 #include "engine/assets/WorldLayout.h"
 #include "engine/core/Log.h"
@@ -31,14 +37,24 @@ constexpr int32_t kSubArmorPowerUp = 6;
 constexpr int32_t kSubSpeed = 7;
 constexpr int32_t kSubSpecialPowerUp = 9;
 constexpr int32_t kSubRunestone = ItemInfo::kRunestone;
+constexpr int32_t kSubLegend = 13; // legend (quest) items; the record's value is the realm
 constexpr int32_t kSubScroll = 14;
+constexpr int32_t kSubGargoyleKey = 16; // a piece for the tower's gargoyles; value is the kind
 constexpr int32_t kSubTimeBomb = 44;
+
+// Archipelago priorities, short names for the mapping table below.
+constexpr ItemPriority kFiller = ItemPriority::Filler;
+constexpr ItemPriority kUseful = ItemPriority::Useful;
+constexpr ItemPriority kProgression = ItemPriority::Progression;
+constexpr ItemPriority kTrap = ItemPriority::Trap;
 
 // Static instance for callback access
 std::atomic<ArchipelagoClient*> g_instance{nullptr};
 
 // The leaked session client once session() has run (game thread only).
 ArchipelagoClient* g_session = nullptr;
+
+std::function<void(int64_t)> g_detectionObserver; // TEST ONLY, game thread
 
 // ASCII case-insensitive string equality.
 bool equalsIgnoreCase(std::string_view a, std::string_view b) {
@@ -52,26 +68,84 @@ void clearIfActive(ArchipelagoClient* client) {
     g_instance.compare_exchange_strong(client, nullptr);
 }
 
-// Constant map of Archipelago locations with their IDs, local game instance IDs and level.
-// Instance ids repeat across levels; these 10 ids are all chests only in LEVELG1 (derived from
-// assets/unpacked/LEVELS/*/world.json), so every location belongs to LEVELG1.
-const std::map<std::string, LocationInfo> LOCATION_NAME_TO_ID = {
-    {"Chest 1", {"Chest 1", 1, 31, "LEVELG1"}},
-    {"Chest 2", {"Chest 2", 2, 34, "LEVELG1"}},
-    {"Chest 3", {"Chest 3", 3, 36, "LEVELG1"}},
-    {"Chest 4", {"Chest 4", 4, 42, "LEVELG1"}},
-    {"Chest 5", {"Chest 5", 5, 43, "LEVELG1"}},
-    {"Chest 6", {"Chest 6", 6, 44, "LEVELG1"}},
-    {"Chest 7", {"Chest 7", 7, 45, "LEVELG1"}},
-    {"Chest 8", {"Chest 8", 8, 459, "LEVELG1"}},
-    {"Chest 9", {"Chest 9", 9, 460, "LEVELG1"}},
-    {"Chest 10", {"Chest 10", 10, 462, "LEVELG1"}},
+// Adds entry to ids when it is an integer location id; other entries are ignored.
+void addLocationId(const nlohmann::json& entry, std::unordered_set<int64_t>& ids) {
+    if (entry.is_number_integer()) {
+        ids.insert(entry.get<int64_t>());
+    }
+}
+
+// Parses the valid-locations slot data: either an object of location name -> id (what the
+// world's get_valid_locations returns) or a plain array of ids. nullopt when the text is not
+// JSON or is neither form, so the seed counts as having reported no valid locations.
+std::optional<std::unordered_set<int64_t>> parseValidLocations(const std::string& json) {
+    const nlohmann::json root = nlohmann::json::parse(json, nullptr, false);
+    if (root.is_discarded() || !(root.is_object() || root.is_array())) {
+        return std::nullopt;
+    }
+    std::unordered_set<int64_t> ids;
+    for (const auto& entry : root) { // iterates the values of an object or an array
+        addLocationId(entry, ids);
+    }
+    return ids;
+}
+
+// One generated location row, held in static storage. The map below is filled from these in a
+// loop: a brace-initialized std::map would build every std::string pair as a stack temporary,
+// which overflows the stack in unoptimized builds once the table holds a few thousand rows.
+struct LocationRowInfo {
+    std::string_view name;
+    int64_t archipelagoId;
+    int64_t localGameInstanceId;
+    std::string_view level;
+    int32_t minPlayers;
+    std::string_view realm;
+    int32_t type;
 };
+struct LocationRow {
+    std::string_view key;
+    LocationRowInfo info;
+};
+
+// Every location of every level (chests, barrels, runestones, legend items): Archipelago name,
+// id, level-specific instance id, level code, minimum party size, realm and type. Generated from
+// assets/unpacked by scripts/gen_archipelago_locations.py; ids are level index * 500 + the
+// location's place in its level, so never reorder levels. Regenerate instead of editing by hand.
+constexpr LocationRow LOCATION_ROWS[] = {
+#include "engine/archipelago/ArchipelagoLocations.inc"
+};
+
+std::map<std::string, LocationInfo> buildLocationMap() {
+    std::map<std::string, LocationInfo> locations;
+    for (const auto& [key, row] : LOCATION_ROWS) {
+        locations.emplace(std::string(key),
+                          LocationInfo{std::string(row.name), row.archipelagoId,
+                                       row.localGameInstanceId, std::string(row.level),
+                                       row.minPlayers, std::string(row.realm), row.type});
+    }
+    return locations;
+}
+
+const std::map<std::string, LocationInfo> LOCATION_NAME_TO_ID = buildLocationMap();
+
+// A slot data toggle: a JSON boolean, or an integer where non-zero is on (Archipelago serializes
+// Toggle options as 0 or 1). nullopt when the text is neither.
+std::optional<bool> parseToggle(const std::string& json) {
+    const nlohmann::json root = nlohmann::json::parse(json, nullptr, false);
+    if (root.is_boolean()) {
+        return root.get<bool>();
+    }
+    if (root.is_number_integer()) {
+        return root.get<int64_t>() != 0;
+    }
+    return std::nullopt;
+}
 
 // Constant map of Archipelago items with their game equivalents, keyed by the item name the
 // server sends. Every entry is a real item record (ItemInfo.name) that can appear as chest
 // contents in the retail LEVELS/*/world.json (runestones are the one exception: they are
-// floor pickups, kept so the full set can be granted).
+// floor pickups, kept so the full set can be granted; legend items are likewise floor pickups
+// that only the test level's item table carries).
 //
 // This table is data derived from assets/unpacked/LEVELS/*/world.json; do not edit rows
 // without checking that source.
@@ -85,90 +159,120 @@ const std::map<std::string, LocationInfo> LOCATION_NAME_TO_ID = {
 // Only accessed through the static accessors getItemMapping() and getAllItemMappings().
 const std::map<std::string, ItemMapping> ITEM_NAME_TO_MAPPING = {
     // gold treasure (type 1, subtype 1)
-    {"Gold Bar", {"Gold Bar", 1000, kTypePowerup, kSubGold, "TREAS_BAR1"}},
-    {"Gold Bars", {"Gold Bars", 1001, kTypePowerup, kSubGold, "TREAS_BAR2"}},
-    {"Gems", {"Gems", 1002, kTypePowerup, kSubGold, "TREAS_GEMS"}},
-    {"Gold", {"Gold", 1003, kTypePowerup, kSubGold, "TREAS_GOLD"}},
-    {"Gold and Gems", {"Gold and Gems", 1004, kTypePowerup, kSubGold, "TREAS_GOLDGEM"}},
-    {"Gold and Silver", {"Gold and Silver", 1005, kTypePowerup, kSubGold, "TREAS_GOLDSIL"}},
-    {"Junk", {"Junk", 1006, kTypePowerup, kSubGold, "TREAS_JUNK"}},
-    {"Silver", {"Silver", 1007, kTypePowerup, kSubGold, "TREAS_SILVER"}},
+    {"Gold Bar", {"Gold Bar", 1000, kTypePowerup, kSubGold, "TREAS_BAR1", kFiller}},
+    {"Gold Bars", {"Gold Bars", 1001, kTypePowerup, kSubGold, "TREAS_BAR2", kFiller}},
+    {"Gems", {"Gems", 1002, kTypePowerup, kSubGold, "TREAS_GEMS", kFiller}},
+    {"Gold", {"Gold", 1003, kTypePowerup, kSubGold, "TREAS_GOLD", kFiller}},
+    {"Gold and Gems", {"Gold and Gems", 1004, kTypePowerup, kSubGold, "TREAS_GOLDGEM", kFiller}},
+    {"Gold and Silver", {"Gold and Silver", 1005, kTypePowerup, kSubGold, "TREAS_GOLDSIL", kFiller}},
+    {"Junk", {"Junk", 1006, kTypePowerup, kSubGold, "TREAS_JUNK", kFiller}},
+    {"Silver", {"Silver", 1007, kTypePowerup, kSubGold, "TREAS_SILVER", kFiller}},
     // keys (type 1, subtype 2)
-    {"Key", {"Key", 1008, kTypePowerup, kSubKey, "KEY"}},
-    {"Key Ring", {"Key Ring", 1009, kTypePowerup, kSubKey, "KEYRING"}},
+    {"Key", {"Key", 1008, kTypePowerup, kSubKey, "KEY", kFiller}},
+    {"Key Ring", {"Key Ring", 1009, kTypePowerup, kSubKey, "KEYRING", kFiller}},
     // food (type 1, subtype 3)
-    {"Apple", {"Apple", 1010, kTypePowerup, kSubFood, "APPLE"}},
-    {"Bad Meat", {"Bad Meat", 1011, kTypePowerup, kSubFood, "BADMEAT"}},
-    {"Banana", {"Banana", 1012, kTypePowerup, kSubFood, "BANANNA"}},
-    {"Cherry", {"Cherry", 1013, kTypePowerup, kSubFood, "CHERRY"}},
-    {"Chicken", {"Chicken", 1014, kTypePowerup, kSubFood, "CHICKEN"}},
-    {"Food Plate", {"Food Plate", 1015, kTypePowerup, kSubFood, "FOODPLATE"}},
-    {"Rotten Apple", {"Rotten Apple", 1016, kTypePowerup, kSubFood, "GAPPLE"}},
-    {"Ham", {"Ham", 1017, kTypePowerup, kSubFood, "HAM"}},
-    {"Melon", {"Melon", 1018, kTypePowerup, kSubFood, "MELLON"}},
-    {"Pineapple", {"Pineapple", 1019, kTypePowerup, kSubFood, "PINEAPPLE"}},
-    {"Ribs", {"Ribs", 1020, kTypePowerup, kSubFood, "RIBS"}},
-    {"Steak", {"Steak", 1021, kTypePowerup, kSubFood, "STEAK"}},
+    {"Apple", {"Apple", 1010, kTypePowerup, kSubFood, "APPLE", kFiller}},
+    {"Bad Meat", {"Bad Meat", 1011, kTypePowerup, kSubFood, "BADMEAT", kTrap}},
+    {"Banana", {"Banana", 1012, kTypePowerup, kSubFood, "BANANNA", kFiller}},
+    {"Cherry", {"Cherry", 1013, kTypePowerup, kSubFood, "CHERRY", kFiller}},
+    {"Chicken", {"Chicken", 1014, kTypePowerup, kSubFood, "CHICKEN", kFiller}},
+    {"Food Plate", {"Food Plate", 1015, kTypePowerup, kSubFood, "FOODPLATE", kFiller}},
+    {"Rotten Apple", {"Rotten Apple", 1016, kTypePowerup, kSubFood, "GAPPLE", kTrap}},
+    {"Ham", {"Ham", 1017, kTypePowerup, kSubFood, "HAM", kFiller}},
+    {"Melon", {"Melon", 1018, kTypePowerup, kSubFood, "MELLON", kFiller}},
+    {"Pineapple", {"Pineapple", 1019, kTypePowerup, kSubFood, "PINEAPPLE", kFiller}},
+    {"Ribs", {"Ribs", 1020, kTypePowerup, kSubFood, "RIBS", kFiller}},
+    {"Steak", {"Steak", 1021, kTypePowerup, kSubFood, "STEAK", kFiller}},
     // potions (type 1, subtype 4)
-    {"Blue Potion", {"Blue Potion", 1022, kTypePowerup, kSubPotion, "POT_BLU"}},
-    {"Green Potion", {"Green Potion", 1023, kTypePowerup, kSubPotion, "POT_GRE"}},
-    {"Red Potion", {"Red Potion", 1024, kTypePowerup, kSubPotion, "POT_RED"}},
-    {"Yellow Potion", {"Yellow Potion", 1025, kTypePowerup, kSubPotion, "POT_YEL"}},
+    {"Blue Potion", {"Blue Potion", 1022, kTypePowerup, kSubPotion, "POT_BLU", kFiller}},
+    {"Green Potion", {"Green Potion", 1023, kTypePowerup, kSubPotion, "POT_GRE", kFiller}},
+    {"Red Potion", {"Red Potion", 1024, kTypePowerup, kSubPotion, "POT_RED", kFiller}},
+    {"Yellow Potion", {"Yellow Potion", 1025, kTypePowerup, kSubPotion, "POT_YEL", kFiller}},
     // weapon power-ups (type 1, subtype 5)
-    {"Acid Power-Up", {"Acid Power-Up", 1026, kTypePowerup, kSubWeaponPowerUp, "ACIDICON"}},
-    {"Electric Power-Up", {"Electric Power-Up", 1027, kTypePowerup, kSubWeaponPowerUp, "ELECICON"}},
-    {"Fire Power-Up", {"Fire Power-Up", 1028, kTypePowerup, kSubWeaponPowerUp, "FIREICON"}},
-    {"Hammer Power-Up", {"Hammer Power-Up", 1029, kTypePowerup, kSubWeaponPowerUp, "HAMMER_ICON"}},
-    {"Lightning Power-Up", {"Lightning Power-Up", 1030, kTypePowerup, kSubWeaponPowerUp, "LIGHTICON"}},
-    {"Five-Way Shot Power-Up", {"Five-Way Shot Power-Up", 1031, kTypePowerup, kSubWeaponPowerUp, "MULTI5ICON"}},
-    {"Multi-Shot Power-Up", {"Multi-Shot Power-Up", 1032, kTypePowerup, kSubWeaponPowerUp, "MULTIICON"}},
-    {"Rapid Fire Power-Up", {"Rapid Fire Power-Up", 1033, kTypePowerup, kSubWeaponPowerUp, "RAPIDFIRE"}},
-    {"Reflect Shot Power-Up", {"Reflect Shot Power-Up", 1034, kTypePowerup, kSubWeaponPowerUp, "REFLECTICON"}},
-    {"Crossbow Power-Up", {"Crossbow Power-Up", 1035, kTypePowerup, kSubWeaponPowerUp, "XBOWICON"}},
+    {"Acid Power-Up", {"Acid Power-Up", 1026, kTypePowerup, kSubWeaponPowerUp, "ACIDICON", kUseful}},
+    {"Electric Power-Up", {"Electric Power-Up", 1027, kTypePowerup, kSubWeaponPowerUp, "ELECICON", kUseful}},
+    {"Fire Power-Up", {"Fire Power-Up", 1028, kTypePowerup, kSubWeaponPowerUp, "FIREICON", kUseful}},
+    {"Hammer Power-Up", {"Hammer Power-Up", 1029, kTypePowerup, kSubWeaponPowerUp, "HAMMER_ICON", kUseful}},
+    {"Lightning Power-Up", {"Lightning Power-Up", 1030, kTypePowerup, kSubWeaponPowerUp, "LIGHTICON", kUseful}},
+    {"Five-Way Shot Power-Up", {"Five-Way Shot Power-Up", 1031, kTypePowerup, kSubWeaponPowerUp, "MULTI5ICON", kUseful}},
+    {"Multi-Shot Power-Up", {"Multi-Shot Power-Up", 1032, kTypePowerup, kSubWeaponPowerUp, "MULTIICON", kUseful}},
+    {"Rapid Fire Power-Up", {"Rapid Fire Power-Up", 1033, kTypePowerup, kSubWeaponPowerUp, "RAPIDFIRE", kUseful}},
+    {"Reflect Shot Power-Up", {"Reflect Shot Power-Up", 1034, kTypePowerup, kSubWeaponPowerUp, "REFLECTICON", kUseful}},
+    {"Crossbow Power-Up", {"Crossbow Power-Up", 1035, kTypePowerup, kSubWeaponPowerUp, "XBOWICON", kUseful}},
     // armor power-ups (type 1, subtype 6)
-    {"Fire Shield", {"Fire Shield", 1036, kTypePowerup, kSubArmorPowerUp, "FW_SHLD_ICON"}},
-    {"Gas Mask", {"Gas Mask", 1037, kTypePowerup, kSubArmorPowerUp, "GASMASK"}},
-    {"Halo", {"Halo", 1038, kTypePowerup, kSubArmorPowerUp, "HALOICON"}},
-    {"Gold Invulnerability", {"Gold Invulnerability", 1039, kTypePowerup, kSubArmorPowerUp, "INVULGICON"}},
-    {"Invulnerability", {"Invulnerability", 1040, kTypePowerup, kSubArmorPowerUp, "INVULICON"}},
-    {"Lightning Shield", {"Lightning Shield", 1041, kTypePowerup, kSubArmorPowerUp, "L_SHLD_ICON"}},
-    {"Reflect Shield", {"Reflect Shield", 1042, kTypePowerup, kSubArmorPowerUp, "RF_SHLD_ICON"}},
+    {"Fire Shield", {"Fire Shield", 1036, kTypePowerup, kSubArmorPowerUp, "FW_SHLD_ICON", kUseful}},
+    {"Gas Mask", {"Gas Mask", 1037, kTypePowerup, kSubArmorPowerUp, "GASMASK", kUseful}},
+    {"Halo", {"Halo", 1038, kTypePowerup, kSubArmorPowerUp, "HALOICON", kUseful}},
+    {"Gold Invulnerability", {"Gold Invulnerability", 1039, kTypePowerup, kSubArmorPowerUp, "INVULGICON", kUseful}},
+    {"Invulnerability", {"Invulnerability", 1040, kTypePowerup, kSubArmorPowerUp, "INVULICON", kUseful}},
+    {"Lightning Shield", {"Lightning Shield", 1041, kTypePowerup, kSubArmorPowerUp, "L_SHLD_ICON", kUseful}},
+    {"Reflect Shield", {"Reflect Shield", 1042, kTypePowerup, kSubArmorPowerUp, "RF_SHLD_ICON", kUseful}},
     // speed power-up (type 1, subtype 7)
-    {"Speed Boost", {"Speed Boost", 1043, kTypePowerup, kSubSpeed, "BOOSTICON"}},
+    {"Speed Boost", {"Speed Boost", 1043, kTypePowerup, kSubSpeed, "BOOSTICON", kUseful}},
     // special power-ups (type 1, subtype 9)
-    {"Acid Breath", {"Acid Breath", 1044, kTypePowerup, kSubSpecialPowerUp, "BREATHEA_ICON"}},
-    {"Electric Breath", {"Electric Breath", 1045, kTypePowerup, kSubSpecialPowerUp, "BREATHEE_ICON"}},
-    {"Fire Breath", {"Fire Breath", 1046, kTypePowerup, kSubSpecialPowerUp, "BREATHEF_ICON"}},
-    {"Growth Potion", {"Growth Potion", 1047, kTypePowerup, kSubSpecialPowerUp, "GROWPOT"}},
-    {"Invisibility", {"Invisibility", 1048, kTypePowerup, kSubSpecialPowerUp, "INVISICON"}},
-    {"Levitation", {"Levitation", 1049, kTypePowerup, kSubSpecialPowerUp, "LEVITICON"}},
-    {"Phoenix", {"Phoenix", 1050, kTypePowerup, kSubSpecialPowerUp, "PHOENIX_ICON"}},
-    {"Pojo Egg", {"Pojo Egg", 1051, kTypePowerup, kSubSpecialPowerUp, "POJOEGG"}},
-    {"Shrink Potion", {"Shrink Potion", 1052, kTypePowerup, kSubSpecialPowerUp, "SHRINKPOT"}},
-    {"Time Stop", {"Time Stop", 1053, kTypePowerup, kSubSpecialPowerUp, "TIMEICON"}},
-    {"Turbo", {"Turbo", 1054, kTypePowerup, kSubSpecialPowerUp, "TURBOPUP"}},
-    {"X-Ray", {"X-Ray", 1055, kTypePowerup, kSubSpecialPowerUp, "XRAYICON"}},
+    {"Acid Breath", {"Acid Breath", 1044, kTypePowerup, kSubSpecialPowerUp, "BREATHEA_ICON", kUseful}},
+    {"Electric Breath", {"Electric Breath", 1045, kTypePowerup, kSubSpecialPowerUp, "BREATHEE_ICON", kUseful}},
+    {"Fire Breath", {"Fire Breath", 1046, kTypePowerup, kSubSpecialPowerUp, "BREATHEF_ICON", kUseful}},
+    {"Growth Potion", {"Growth Potion", 1047, kTypePowerup, kSubSpecialPowerUp, "GROWPOT", kUseful}},
+    {"Invisibility", {"Invisibility", 1048, kTypePowerup, kSubSpecialPowerUp, "INVISICON", kUseful}},
+    {"Levitation", {"Levitation", 1049, kTypePowerup, kSubSpecialPowerUp, "LEVITICON", kUseful}},
+    {"Phoenix", {"Phoenix", 1050, kTypePowerup, kSubSpecialPowerUp, "PHOENIX_ICON", kUseful}},
+    {"Pojo Egg", {"Pojo Egg", 1051, kTypePowerup, kSubSpecialPowerUp, "POJOEGG", kUseful}},
+    {"Shrink Potion", {"Shrink Potion", 1052, kTypePowerup, kSubSpecialPowerUp, "SHRINKPOT", kUseful}},
+    {"Time Stop", {"Time Stop", 1053, kTypePowerup, kSubSpecialPowerUp, "TIMEICON", kUseful}},
+    {"Turbo", {"Turbo", 1054, kTypePowerup, kSubSpecialPowerUp, "TURBOPUP", kUseful}},
+    {"X-Ray", {"X-Ray", 1055, kTypePowerup, kSubSpecialPowerUp, "XRAYICON", kUseful}},
     // runestones (type 1, subtype 10); the letter is the realm group, the digit the rune within it
-    {"Rune A1", {"Rune A1", 1056, kTypePowerup, kSubRunestone, "RUNEA1"}},
-    {"Rune A2", {"Rune A2", 1057, kTypePowerup, kSubRunestone, "RUNEA2"}},
-    {"Rune A3", {"Rune A3", 1058, kTypePowerup, kSubRunestone, "RUNEA3"}},
-    {"Rune B1", {"Rune B1", 1059, kTypePowerup, kSubRunestone, "RUNEB1"}},
-    {"Rune B2", {"Rune B2", 1060, kTypePowerup, kSubRunestone, "RUNEB2"}},
-    {"Rune B3", {"Rune B3", 1061, kTypePowerup, kSubRunestone, "RUNEB3"}},
-    {"Rune C1", {"Rune C1", 1062, kTypePowerup, kSubRunestone, "RUNEC1"}},
-    {"Rune C2", {"Rune C2", 1063, kTypePowerup, kSubRunestone, "RUNEC2"}},
-    {"Rune C3", {"Rune C3", 1064, kTypePowerup, kSubRunestone, "RUNEC3"}},
-    {"Rune D1", {"Rune D1", 1065, kTypePowerup, kSubRunestone, "RUNED1"}},
-    {"Rune D2", {"Rune D2", 1066, kTypePowerup, kSubRunestone, "RUNED2"}},
-    {"Rune D3", {"Rune D3", 1067, kTypePowerup, kSubRunestone, "RUNED3"}},
-    {"Rune E1", {"Rune E1", 1068, kTypePowerup, kSubRunestone, "RUNEE1"}},
+    {"Rune A1", {"Rune A1", 1056, kTypePowerup, kSubRunestone, "RUNEA1", kProgression}},
+    {"Rune A2", {"Rune A2", 1057, kTypePowerup, kSubRunestone, "RUNEA2", kProgression}},
+    {"Rune A3", {"Rune A3", 1058, kTypePowerup, kSubRunestone, "RUNEA3", kProgression}},
+    {"Rune B1", {"Rune B1", 1059, kTypePowerup, kSubRunestone, "RUNEB1", kProgression}},
+    {"Rune B2", {"Rune B2", 1060, kTypePowerup, kSubRunestone, "RUNEB2", kProgression}},
+    {"Rune B3", {"Rune B3", 1061, kTypePowerup, kSubRunestone, "RUNEB3", kProgression}},
+    {"Rune C1", {"Rune C1", 1062, kTypePowerup, kSubRunestone, "RUNEC1", kProgression}},
+    {"Rune C2", {"Rune C2", 1063, kTypePowerup, kSubRunestone, "RUNEC2", kProgression}},
+    {"Rune C3", {"Rune C3", 1064, kTypePowerup, kSubRunestone, "RUNEC3", kProgression}},
+    {"Rune D1", {"Rune D1", 1065, kTypePowerup, kSubRunestone, "RUNED1", kProgression}},
+    {"Rune D2", {"Rune D2", 1066, kTypePowerup, kSubRunestone, "RUNED2", kProgression}},
+    {"Rune D3", {"Rune D3", 1067, kTypePowerup, kSubRunestone, "RUNED3", kProgression}},
+    {"Rune E1", {"Rune E1", 1068, kTypePowerup, kSubRunestone, "RUNEE1", kProgression}},
     // scroll (type 1, subtype 14)
-    {"Scroll", {"Scroll", 1069, kTypePowerup, kSubScroll, "SCROLL"}},
+    {"Scroll", {"Scroll", 1069, kTypePowerup, kSubScroll, "SCROLL", kUseful}},
     // time bomb (type 1, subtype 44)
-    {"Time Bomb", {"Time Bomb", 1070, kTypePowerup, kSubTimeBomb, "TIMEBOMB"}},
+    {"Time Bomb", {"Time Bomb", 1070, kTypePowerup, kSubTimeBomb, "TIMEBOMB", kTrap}},
     // placed enemy released from a chest (type 4, subtype 0)
-    {"Death", {"Death", 1071, kTypePlacedEnemy, kSubDefault, "DEATH"}},
+    {"Death", {"Death", 1071, kTypePlacedEnemy, kSubDefault, "DEATH", kTrap}},
+    // legend items (type 1, subtype 13), one per realm that has one, in realm order; each
+    // weakens that realm's boss. Floor pickups like runestones, so their art comes from the
+    // realm's item archive (see ArchipelagoItemArt.cpp).
+    {"Legend Scimitar", {"Legend Scimitar", 1072, kTypePowerup, kSubLegend, "QUEST_SWORD", kUseful}},
+    {"Legend Ice Axe", {"Legend Ice Axe", 1073, kTypePowerup, kSubLegend, "QUEST_ICE", kUseful}},
+    {"Legend Lamp", {"Legend Lamp", 1074, kTypePowerup, kSubLegend, "QUEST_LAMP", kUseful}},
+    {"Legend Bellows", {"Legend Bellows", 1075, kTypePowerup, kSubLegend, "QUEST_BELLOWS", kUseful}},
+    {"Legend Savior", {"Legend Savior", 1076, kTypePowerup, kSubLegend, "QUEST_SOUL", kUseful}},
+    {"Legend Book", {"Legend Book", 1077, kTypePowerup, kSubLegend, "QUEST_BOOK", kUseful}},
+    {"Legend Parchment", {"Legend Parchment", 1078, kTypePowerup, kSubLegend, "QUEST_PARCH", kUseful}},
+    {"Legend Lantern", {"Legend Lantern", 1079, kTypePowerup, kSubLegend, "QUEST_SLAMP", kUseful}},
+    {"Legend Javelin", {"Legend Javelin", 1080, kTypePowerup, kSubLegend, "QUEST_JAV", kUseful}},
+    // gargoyle keys (type 1, subtype 16): one piece each toward the tower statue of that kind
+    // (the serpent wants 12, the eagle 20, the lion 28). Their art is in POWERUPS.
+    {"Serpent Gargoyle Key", {"Serpent Gargoyle Key", 1081, kTypePowerup, kSubGargoyleKey, "GARGSERP", kProgression}},
+    {"Eagle Gargoyle Key", {"Eagle Gargoyle Key", 1082, kTypePowerup, kSubGargoyleKey, "GARGEAGL", kProgression}},
+    {"Lion Gargoyle Key", {"Lion Gargoyle Key", 1083, kTypePowerup, kSubGargoyleKey, "GARGLION", kProgression}},
 };
+
+// The progression items, standing in as Apples until they get their own art. Kept apart from
+// ITEM_NAME_TO_MAPPING (the chest-content items) so that table and its tests stay as they are.
+std::map<std::string, ItemMapping> buildProgressionMappings() {
+    std::map<std::string, ItemMapping> mappings;
+    for (const ProgressionItem& item : progressionItems()) {
+        mappings.emplace(item.name, ItemMapping{item.name, item.id, kTypePowerup, kSubFood, "APPLE",
+                                                kProgression});
+    }
+    return mappings;
+}
+
+const std::map<std::string, ItemMapping> PROGRESSION_ITEM_MAPPINGS = buildProgressionMappings();
 
 } // namespace
 
@@ -194,6 +298,14 @@ bool ArchipelagoClient::init(const std::string& gameName, const std::string& ser
         AP_SetItemClearCallback(ArchipelagoClient::onItemClear);
         AP_SetItemRecvCallback(ArchipelagoClient::onItemReceived);
         AP_SetLocationCheckedCallback(ArchipelagoClient::onLocationChecked);
+        // The seed's valid locations; APCpp applies slot data before reaching Authenticated.
+        // Registered here because AP_Shutdown clears slot data callbacks.
+        AP_RegisterSlotDataRawCallback(std::string(kValidLocationsKey),
+                                       ArchipelagoClient::onValidLocations);
+        for (const std::string_view key :
+             {kLevelUnlockItemsKey, kRealmUnlockItemsKey, kShardRandomizationKey}) {
+            AP_RegisterSlotDataRawCallback(std::string(key), optionHandler(key));
+        }
 
         // Optional: Set up logging callback to route to engine logging
         AP_SetLoggingCallback([](std::string message) {
@@ -254,11 +366,42 @@ void ArchipelagoClient::shutdown() {
     // After AP_Shutdown() the network thread is stopped, so nothing can refill the cache.
     // Runs even when never initialized (no APCpp calls) so a reused client has no stale data.
     clearAssignments();
+    m_progression.reset();
 }
 
 void ArchipelagoClient::clearAssignments() {
-    const std::lock_guard<std::mutex> lock(m_assignmentsMutex);
-    m_locationAssignments.clear();
+    {
+        const std::lock_guard<std::mutex> lock(m_assignmentsMutex);
+        m_locationAssignments.clear();
+    }
+    storeValidLocations({}, false);
+}
+
+void ArchipelagoClient::storeValidLocations(std::unordered_set<int64_t> ids, bool received) {
+    const std::scoped_lock lock(m_validMutex);
+    m_validLocations = std::move(ids);
+    m_validReceived = received;
+}
+
+bool ArchipelagoClient::validLocationsReceived() const {
+    const std::scoped_lock lock(m_validMutex);
+    return m_validReceived;
+}
+
+bool ArchipelagoClient::isValidLocation(int64_t locationId) const {
+    const std::scoped_lock lock(m_validMutex);
+    return m_validLocations.contains(locationId);
+}
+
+std::set<int64_t> ArchipelagoClient::scoutableLocationIds() const {
+    std::set<int64_t> ids;
+    const std::scoped_lock lock(m_validMutex);
+    for (const auto& [name, info] : LOCATION_NAME_TO_ID) {
+        if (info.type == kLocationTypeChest && m_validLocations.contains(info.archipelagoId)) {
+            ids.insert(info.archipelagoId);
+        }
+    }
+    return ids;
 }
 
 bool ArchipelagoClient::isInitialized() const {
@@ -271,6 +414,20 @@ bool ArchipelagoClient::isConnected() const {
     }
     AP_ConnectionStatus status = AP_GetConnectionStatus();
     return status == AP_ConnectionStatus::Connected || status == AP_ConnectionStatus::Authenticated;
+}
+
+ArchipelagoClient::ConnectState ArchipelagoClient::connectState() const {
+    if (m_connectStateOverride) {
+        return *m_connectStateOverride;
+    }
+    if (!m_initialized) {
+        return ConnectState::Idle;
+    }
+    switch (AP_GetConnectionStatus()) {
+    case AP_ConnectionStatus::Authenticated: return ConnectState::Ready;
+    case AP_ConnectionStatus::ConnectionRefused: return ConnectState::Refused;
+    default: return ConnectState::Connecting;
+    }
 }
 
 int ArchipelagoClient::getPlayerId() const {
@@ -333,19 +490,23 @@ int ArchipelagoClient::ownSlot() const {
     return slot > 0 ? slot : -1; // slot 0 is not a real player slot
 }
 
-const ItemMapping* ArchipelagoClient::resolveOverride(const LocationInfo& location,
-                                                      int ownSlot) const {
+const ItemMapping* ArchipelagoClient::resolveOverride(const LocationInfo& location, int ownSlot,
+                                                      bool logSkips) const {
     const auto found = assignment(location.archipelagoId);
     if (!found) {
-        log::trace("Archipelago: {} kept vanilla (no assignment yet)", location.name);
+        if (logSkips) {
+            log::trace("Archipelago: {} kept vanilla (no assignment yet)", location.name);
+        }
         return nullptr;
     }
     if (found->player != ownSlot) {
-        log::trace("Archipelago: {} kept vanilla (other player's item)", location.name);
+        if (logSkips) {
+            log::trace("Archipelago: {} kept vanilla (other player's item)", location.name);
+        }
         return nullptr;
     }
     const ItemMapping* const mapping = getItemMapping(found->itemName);
-    if (mapping == nullptr) {
+    if (mapping == nullptr && logSkips) {
         log::trace("Archipelago: {} kept vanilla (unknown item name '{}')", location.name,
                    found->itemName);
     }
@@ -367,32 +528,33 @@ void ArchipelagoClient::applyChestOverrides(std::string_view levelName,
 
     int applied = 0;
     int vanilla = 0;
-    forEachLevelLocation(levelName, slot,
-                         [&](const std::string& name, const LocationInfo& location,
-                             const ItemMapping* item) {
-                             if (item != nullptr &&
-                                 applyOne(location.localGameInstanceId, *item)) {
-                                 ++applied;
-                                 return;
-                             }
-                             if (item != nullptr) {
-                                 log::trace("Archipelago: {} kept vanilla (chest not in level)",
-                                            name);
-                             }
-                             ++vanilla;
-                         });
+    forEachLevelLocation(
+        levelName, slot, true,
+        [&](const std::string& name, const LocationInfo& location, const ItemMapping* item) {
+            if (item != nullptr && applyOne(location.localGameInstanceId, *item)) {
+                ++applied;
+                return;
+            }
+            if (item != nullptr) {
+                log::trace("Archipelago: {} kept vanilla (chest not in level)", name);
+            }
+            ++vanilla;
+        });
     log::info("Archipelago: Chest overrides applied={} vanilla={}", applied, vanilla);
 }
 
 void ArchipelagoClient::forEachLevelLocation(
-    std::string_view levelName, int slot,
+    std::string_view levelName, int slot, bool logSkips,
     const std::function<void(const std::string&, const LocationInfo&, const ItemMapping*)>& visit)
     const {
     for (const auto& [name, location] : LOCATION_NAME_TO_ID) {
+        if (location.type != kLocationTypeChest) {
+            continue; // barrels are not item-swapped yet
+        }
         if (!equalsIgnoreCase(location.level, levelName)) {
             continue; // belongs to another level; not counted as vanilla
         }
-        visit(name, location, slot < 0 ? nullptr : resolveOverride(location, slot));
+        visit(name, location, slot < 0 ? nullptr : resolveOverride(location, slot, logSkips));
     }
 }
 
@@ -402,7 +564,8 @@ std::vector<std::string> ArchipelagoClient::assignedRecordNames(std::string_view
     if (!m_archipelagoModeSelected || levelName.empty() || slot < 0) {
         return names;
     }
-    forEachLevelLocation(levelName, slot,
+    // Silent: this pre-pass picks the art to load; applyChestOverrides logs the outcomes.
+    forEachLevelLocation(levelName, slot, false,
                          [&](const std::string&, const LocationInfo&, const ItemMapping* item) {
                              if (item != nullptr) {
                                  names.push_back(item->recordName);
@@ -436,9 +599,11 @@ bool ArchipelagoClient::requestChestLocationScouts() {
         return false;
     }
 
-    std::set<int64_t> locationIds;
-    for (const auto& [name, info] : LOCATION_NAME_TO_ID) {
-        locationIds.insert(info.archipelagoId);
+    // Only ids the seed reported: the server raises on an unknown location and drops the request.
+    const std::set<int64_t> locationIds = scoutableLocationIds();
+    if (locationIds.empty()) {
+        log::trace("Archipelago: No valid chest locations to scout");
+        return false;
     }
 
     try {
@@ -462,26 +627,47 @@ void ArchipelagoClient::pollScouts() {
     if (m_scoutsRequested.exchange(true)) {
         return;
     }
+    // Slot data is applied before Authenticated, so nothing more arrives on this connection;
+    // the flag stays set until a reconnect resets it.
+    if (scoutableLocationIds().empty()) {
+        log::warn("Archipelago: Seed reported no valid chest locations (slot data '{}'); chest "
+                  "items stay vanilla",
+                  kValidLocationsKey);
+        return;
+    }
     if (!requestChestLocationScouts()) {
         m_scoutsRequested.store(false); // not sent; retry on the next poll
     }
 }
 
 void ArchipelagoClient::onItemClear() {
-    if (g_instance.load() == nullptr) {
+    ArchipelagoClient* const self = g_instance.load();
+    if (self == nullptr) {
         return;
     }
 
     log::info("Archipelago: Item list cleared");
-    // TODO: Implement game-specific item clear logic
+    // APCpp calls this first on every Connected packet, before slot data: forget the previous
+    // connection's valid locations and let pollScouts() scout again once this one authenticates.
+    // Cached assignments are kept; a reconnect stays on the same seed and slot.
+    self->storeValidLocations({}, false);
+    self->m_scoutsRequested.store(false);
+    // Every connection starts from a clean slate: options come back with the slot data and
+    // the owned items are replayed one by one.
+    self->m_progression.reset();
 }
 
 void ArchipelagoClient::onItemReceived(int64_t itemId, bool notifyPlayer) {
-    if (g_instance.load() == nullptr) {
+    ArchipelagoClient* const self = g_instance.load();
+    if (self == nullptr) {
         return;
     }
-    log::info("Archipelago: Item received - ItemID: {}, Notify: {}", itemId, notifyPlayer);
-    // TODO: Implement game-specific item receive logic
+    if (self->m_progression.addItem(itemId)) {
+        log::info("Archipelago: Item received - ItemID: {}, Notify: {} (progression item owned)",
+                  itemId, notifyPlayer);
+    } else {
+        log::info("Archipelago: Item received - ItemID: {}, Notify: {}", itemId, notifyPlayer);
+    }
 }
 
 void ArchipelagoClient::onLocationChecked(int64_t locationId) {
@@ -490,6 +676,91 @@ void ArchipelagoClient::onLocationChecked(int64_t locationId) {
     }
     log::info("Archipelago: Location checked - LocationID: {}", locationId);
     // TODO: Implement game-specific location check logic
+}
+
+void ArchipelagoClient::onValidLocations(const std::string& json) {
+    ArchipelagoClient* const self = g_instance.load();
+    if (self == nullptr) {
+        return;
+    }
+    auto ids = parseValidLocations(json);
+    if (!ids) {
+        log::warn("Archipelago: Slot data '{}' is not a list of location ids; chest items stay "
+                  "vanilla",
+                  kValidLocationsKey);
+        self->storeValidLocations({}, false);
+        return;
+    }
+    log::info("Archipelago: Seed reported {} valid locations", ids->size());
+    self->storeValidLocations(std::move(*ids), true);
+}
+
+void ArchipelagoClient::ingestValidLocationsForTest(const std::string& json) {
+    onValidLocations(json);
+}
+
+void ArchipelagoClient::ingestItemClearForTest() {
+    onItemClear();
+}
+
+void ArchipelagoClient::applyOption(ProgressionState::Option option, std::string_view key,
+                                    const std::string& json) {
+    ArchipelagoClient* const self = g_instance.load();
+    if (self == nullptr) {
+        return;
+    }
+    const std::optional<bool> enabled = parseToggle(json);
+    if (!enabled) {
+        log::warn("Archipelago: Slot data '{}' is not a boolean or 0/1; treated as off", key);
+    }
+    const bool on = enabled.value_or(false);
+    self->m_progression.setOption(option, on);
+    log::info("Archipelago: Slot option '{}' is {}", key, on ? "on" : "off");
+}
+
+void ArchipelagoClient::onLevelUnlockOption(const std::string& json) {
+    applyOption(ProgressionState::Option::LevelUnlocks, kLevelUnlockItemsKey, json);
+}
+
+void ArchipelagoClient::onRealmUnlockOption(const std::string& json) {
+    applyOption(ProgressionState::Option::RealmUnlocks, kRealmUnlockItemsKey, json);
+}
+
+void ArchipelagoClient::onShardOption(const std::string& json) {
+    applyOption(ProgressionState::Option::Shards, kShardRandomizationKey, json);
+}
+
+// The one place that maps a progression toggle's slot data key to its handler.
+void (*ArchipelagoClient::optionHandler(std::string_view key))(const std::string&) {
+    struct Entry {
+        std::string_view key;
+        void (*handler)(const std::string&);
+    };
+    static constexpr Entry kTable[] = {
+        {kLevelUnlockItemsKey, &ArchipelagoClient::onLevelUnlockOption},
+        {kRealmUnlockItemsKey, &ArchipelagoClient::onRealmUnlockOption},
+        {kShardRandomizationKey, &ArchipelagoClient::onShardOption},
+    };
+    for (const Entry& entry : kTable) {
+        if (entry.key == key) {
+            return entry.handler;
+        }
+    }
+    return nullptr;
+}
+
+bool ArchipelagoClient::ingestSlotOptionForTest(std::string_view key, const std::string& json) {
+    void (*const handler)(const std::string&) = optionHandler(key);
+    if (handler == nullptr) {
+        log::error("Archipelago: Unknown slot option key '{}'", key);
+        return false;
+    }
+    handler(json);
+    return true;
+}
+
+void ArchipelagoClient::ingestItemReceivedForTest(int64_t itemId) {
+    onItemReceived(itemId, false);
 }
 
 void ArchipelagoClient::onLocationInfo(const std::vector<AP_NetworkItem>& items) {
@@ -517,15 +788,82 @@ void ArchipelagoClient::onLocationInfo(const std::vector<AP_NetworkItem>& items)
 }
 
 const ItemMapping* ArchipelagoClient::getItemMapping(const std::string& itemName) {
-    auto it = ITEM_NAME_TO_MAPPING.find(itemName);
+    const auto it = ITEM_NAME_TO_MAPPING.find(itemName);
     if (it != ITEM_NAME_TO_MAPPING.end()) {
         return &it->second;
     }
-    return nullptr;
+    const auto progression = PROGRESSION_ITEM_MAPPINGS.find(itemName);
+    return progression == PROGRESSION_ITEM_MAPPINGS.end() ? nullptr : &progression->second;
 }
 
 const std::map<std::string, ItemMapping>& ArchipelagoClient::getAllItemMappings() {
     return ITEM_NAME_TO_MAPPING;
+}
+
+const std::map<std::string, ItemMapping>& ArchipelagoClient::getProgressionItemMappings() {
+    return PROGRESSION_ITEM_MAPPINGS;
+}
+
+const LocationInfo* ArchipelagoClient::findLocationById(int64_t locationId) {
+    const auto found = std::ranges::find_if(LOCATION_NAME_TO_ID, [&](const auto& entry) {
+        return entry.second.archipelagoId == locationId;
+    });
+    return found == LOCATION_NAME_TO_ID.end() ? nullptr : &found->second;
+}
+
+ProgressionAccess ArchipelagoClient::progression() {
+    const ArchipelagoClient* const client = g_instance.load();
+    if (client == nullptr || !client->m_archipelagoModeSelected) {
+        return {};
+    }
+    return client->m_progression.access();
+}
+
+std::optional<int64_t> ArchipelagoClient::detectLocation(int64_t locationId) const {
+    const LocationInfo* const location = findLocationById(locationId);
+    if (location == nullptr) {
+        return std::nullopt;
+    }
+    if (!isValidLocation(locationId)) {
+        log::trace("Archipelago: {} is not in this seed; not detected", location->name);
+        return std::nullopt;
+    }
+    log::info("Archipelago: Location detected - {} (ID {})", location->name, locationId);
+    if (g_detectionObserver) {
+        g_detectionObserver(locationId);
+    }
+    return locationId;
+}
+
+void ArchipelagoClient::setDetectionObserverForTest(std::function<void(int64_t)> observer) {
+    g_detectionObserver = std::move(observer);
+}
+
+std::optional<int64_t> ArchipelagoClient::notifyLevelBeaten(int32_t realmId, int32_t levelIndex) {
+    const ArchipelagoClient* const client = g_instance.load();
+    const LevelUnlockRow* const row = findLevelRow(realmId, levelIndex);
+    if (client == nullptr || !client->m_archipelagoModeSelected || row == nullptr) {
+        return std::nullopt;
+    }
+    return client->detectLocation(row->beatLocationId);
+}
+
+std::optional<int64_t> ArchipelagoClient::notifyCrystalTypeComplete(int32_t gate) {
+    const ArchipelagoClient* const client = g_instance.load();
+    const int64_t locationId = crystalLocationId(gate);
+    if (client == nullptr || !client->m_archipelagoModeSelected || locationId == 0) {
+        return std::nullopt;
+    }
+    return client->detectLocation(locationId);
+}
+
+const LocationInfo* ArchipelagoClient::findLocation(std::string_view levelName,
+                                                    int64_t instanceId) {
+    const auto found = std::ranges::find_if(LOCATION_NAME_TO_ID, [&](const auto& entry) {
+        return entry.second.localGameInstanceId == instanceId &&
+               equalsIgnoreCase(entry.second.level, levelName);
+    });
+    return found == LOCATION_NAME_TO_ID.end() ? nullptr : &found->second;
 }
 
 void ArchipelagoClient::updateDebugInfo() {
@@ -574,6 +912,7 @@ void ArchipelagoClient::resetSessionForTest() {
     if (g_session != nullptr) {
         g_session->shutdown();
         g_session->setArchipelagoModeSelected(false);
+        g_session->setConnectStateForTest(std::nullopt);
         clearIfActive(g_session);
     }
 }

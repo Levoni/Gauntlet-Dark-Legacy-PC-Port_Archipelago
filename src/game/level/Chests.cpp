@@ -435,6 +435,20 @@ bool Chests::applyArchipelagoItem(RenderDevice& device, const WorldLayout& layou
     return true;
 }
 
+std::optional<Chests::ContentsNames> Chests::shutContentsNames(s32 instance) const {
+    const auto found = std::ranges::find_if(m_sim.chests, [&](const Chest& chest) {
+        return chest.instance == instance && chest.shown && !chest.gone && chest.state == kShut;
+    });
+    if (found == m_sim.chests.end() || !recordInRange(m_infos, found->info)) {
+        return std::nullopt;
+    }
+    const auto name = [&](s32 record) {
+        return recordInRange(m_infos, record) ? m_infos[static_cast<usize>(record)].name
+                                              : std::string("empty");
+    };
+    return ContentsNames{name(found->contents), name(found->info)};
+}
+
 void Chests::hold(usize chest, s32 item) {
     if (chest < m_sim.chests.size()) {
         m_sim.chests[chest].held = item;

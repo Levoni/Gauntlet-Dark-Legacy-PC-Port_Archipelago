@@ -6,10 +6,11 @@
 #include "engine/core/Types.h"
 #include "engine/io/NativeStateDigest.h"
 
-#include "game/characters/LevelRecord.h"
-#include "game/characters/Relics.h"
-#include "game/level/LevelCatalog.h"
-#include "game/level/TowerAccess.h"
+#include "game/players/LevelRecord.h"
+#include "game/players/ProgressionView.h"
+#include "game/players/Relics.h"
+#include "game/world/LevelCatalog.h"
+#include "game/world/TowerAccess.h"
 
 namespace gdl::game {
 
@@ -68,7 +69,7 @@ HintKnowledge HintKnowledge::ofParty(std::span<const ClassProgress> party) {
         // A guardian is beaten when its realm's shard is held (given by the tower's order).
         for (s32 at = 1; at < SumnerHints::kGuardianCount; ++at) {
             const s32 world = SumnerHints::kWorldOrder[static_cast<usize>(at)];
-            if (relics.hasShard(LevelRef::orderOf(world))) {
+            if (shardSeen(relics, LevelRef::orderOf(world))) {
                 knowledge.guardiansBeaten |= bitOf(world);
             }
         }

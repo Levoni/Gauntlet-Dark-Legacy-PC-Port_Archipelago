@@ -5,6 +5,8 @@
 #include <string>
 #include <string_view>
 
+#include "engine/archipelago/ArchipelagoClient.h"
+#include "engine/archipelago/ProgressionItems.h"
 #include "engine/core/Types.h"
 
 #include "game/characters/ClassData.h"
@@ -70,10 +72,15 @@ void TowerAccess::add(const ClassProgress& progress, bool sumner) {
 }
 
 /** Whether the party meets a crystal gate: a Sumner, a count marked complete, or the most
- * anyone holds reaching what the gate wants (towerLevelStatus, then the best). */
-bool TowerAccess::gateMet(s32 gate) const {
+ * anyone holds reaching what the gate wants (towerLevelStatus, then the best). With the
+ * seed's realm option on, only the gate's realm-unlock item opens it. */
+bool TowerAccess::gateMet(s32 gate, const archipelago::ProgressionAccess& items) const {
+    // The range check keeps out-of-range gates on the crystal rule (and shut).
     if (gate < 0 || static_cast<usize>(gate) >= m_crystals.size()) {
         return false;
+    }
+    if (items.realmUnlocks && gate >= 1 && gate <= archipelago::kRealmItemCount) {
+        return items.realmOwned(gate);
     }
     const auto index = static_cast<usize>(gate);
     if (m_anyone && (m_sumner || m_gatesDone[index])) {
@@ -83,36 +90,72 @@ bool TowerAccess::gateMet(s32 gate) const {
 }
 
 bool TowerAccess::worldOpen(s32 world) const {
+    return worldOpen(world, archipelago::ArchipelagoClient::progression());
+}
+
+bool TowerAccess::worldOpen(s32 world, const archipelago::ProgressionAccess& items) const {
+    // With shard randomization on, the owned shard items stand in for the earned shards.
+    const u16 shards = items.shards ? items.shardMask : m_shards;
     switch (world) {
     case kTowerWorld: return true;
-    case kTempleWorld: return holds(m_shards, kTempleShards);
+    case kTempleWorld: return holds(shards, kTempleShards);
     case kUnderworldWorld:
-        return holds(m_shards, kUnderworldShards) && holds(m_runes, kUnderworldRunes);
-    case kBattlefieldWorld: return holds(m_shards, kBattlefieldShards);
+        return holds(shards, kUnderworldShards) && holds(m_runes, kUnderworldRunes);
+    case kBattlefieldWorld: return holds(shards, kBattlefieldShards);
     default: break;
     }
-    return worldInRange(world) && gateMet(kWorldGates[static_cast<usize>(world)]);
+    return worldInRange(world) && gateMet(kWorldGates[static_cast<usize>(world)], items);
+}
+
+/** The per-realm rule both portal paths share: the temple's and underworld's want their
+ * world open, the battlefield's too (its fourth level also wants all thirteen runestones). */
+bool TowerAccess::realmRequirementMet(s32 world, s32 gate,
+                                      const archipelago::ProgressionAccess& items) const {
+    switch (world) {
+    case kTempleWorld:
+    case kUnderworldWorld: return worldOpen(world, items);
+    case kBattlefieldWorld:
+        return worldOpen(world, items) && (gate != kGarmGate || holds(m_runes, kGarmRunes));
+    default: return true;
+    }
+}
+
+/** The level-unlock rule: the item, and what the realm still wants (its shards and
+ * runestones). */
+bool TowerAccess::unlockedPortalOpen(s32 world, s32 gate,
+                                     const archipelago::ProgressionAccess& items) const {
+    return items.levelOwned(world, gate) && realmRequirementMet(world, gate, items);
+}
+
+/** The vanilla rule: a realm's first portal always stands; each after it wants the level
+ * before beaten. The temple's and underworld's want their world open instead, and the
+ * battlefield's want it open and, for the fourth, all thirteen runestones. */
+bool TowerAccess::chainedPortalOpen(s32 world, s32 gate,
+                                    const archipelago::ProgressionAccess& items) const {
+    const bool previousBeaten =
+        gate == 0 || (gate - 1 < 8 && (m_beaten[static_cast<usize>(world)] &
+                                       (1U << static_cast<u32>(gate - 1))) != 0);
+    switch (world) {
+    case kTempleWorld:
+    case kUnderworldWorld: return worldOpen(world, items);
+    case kBattlefieldWorld:
+        if (!worldOpen(world, items)) {
+            return false;
+        }
+        return gate == kGarmGate ? holds(m_runes, kGarmRunes) : previousBeaten;
+    default: return previousBeaten;
+    }
 }
 
 bool TowerAccess::portalOpen(s32 world, s32 gate) const {
     if (!worldInRange(world) || gate < 0) {
         return false;
     }
-    // A realm's first portal always stands; each after it wants the level before beaten.
-    const auto previousBeaten = [&] {
-        return gate == 0 ||
-               (m_beaten[static_cast<usize>(world)] & (1U << static_cast<u32>(gate - 1))) != 0;
-    };
-    switch (world) {
-    case kTempleWorld:
-    case kUnderworldWorld: return worldOpen(world);
-    case kBattlefieldWorld:
-        if (!worldOpen(world)) {
-            return false;
-        }
-        return gate == kGarmGate ? holds(m_runes, kGarmRunes) : previousBeaten();
-    default: return previousBeaten();
+    const archipelago::ProgressionAccess items = archipelago::ArchipelagoClient::progression();
+    if (items.levelUnlocks && archipelago::findLevelRow(world, gate) != nullptr) {
+        return unlockedPortalOpen(world, gate, items);
     }
+    return chainedPortalOpen(world, gate, items);
 }
 
 bool TowerAccess::liftsOpen() const {

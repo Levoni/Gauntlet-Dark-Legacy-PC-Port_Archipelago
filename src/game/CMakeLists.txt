@@ -179,10 +179,12 @@ add_library(game STATIC
     characters/Inventory.h
     characters/Inventory.cpp
     players/MikeyDecoy.cpp
-    characters/Relics.h
-    characters/Relics.cpp
-    characters/LevelRecord.h
-    characters/LevelRecord.cpp
+    players/Relics.h
+    players/Relics.cpp
+    players/ProgressionView.h
+    players/ProgressionView.cpp
+    players/LevelRecord.h
+    players/LevelRecord.cpp
     players/ItemPickup.h
     players/ItemPickup.cpp
     players/PickupVoices.cpp

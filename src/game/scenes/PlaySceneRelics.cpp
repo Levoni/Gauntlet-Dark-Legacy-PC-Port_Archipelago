@@ -1,7 +1,13 @@
 #include <algorithm>
+#include <span>
+#include <vector>
 
-#include "game/party/PlayerPowerups.h"
-#include "game/scenes/PlayScene.h"
+#include "engine/archipelago/ArchipelagoClient.h"
+
+#include "game/players/CharacterSave.h"
+#include "game/players/ProgressionView.h"
+#include "game/screens/PlayScene.h"
+#include "game/screens/PlayerPowerups.h"
 
 namespace gdl::game {
 bool PlayScene::relicCeremonyOn() const {
@@ -9,10 +15,11 @@ bool PlayScene::relicCeremonyOn() const {
            m_sim.welcome.intro() != Intro::Crystal && m_sim.welcome.intro() != Intro::Scroll;
 }
 void PlayScene::beginTowerRelics() {
+    grantOwnedShards();
     std::vector<Relics> collection;
     Vec3 centre{0};
     for (const auto& runtime : m_players) {
-        collection.push_back(runtime.actor.save().progress().relics);
+        collection.push_back(relicsSeen(runtime.actor.save().progress().relics));
         centre += runtime.actor.position();
     }
     if (!m_players.empty()) {
@@ -54,6 +61,42 @@ void PlayScene::revealTowerRoutes() {
             }
         }
     }
+}
+bool PlayScene::grantOwnedShards() {
+    bool granted = false;
+    for (PlayerRuntime& runtime : m_players) {
+        if (!runtime.departed) {
+            granted = addOwnedShards(runtime.actor.save().progress().relics) || granted;
+        }
+    }
+    return granted;
+}
+void PlayScene::refreshProgression() {
+    const archipelago::ProgressionAccess items = archipelago::ArchipelagoClient::progression();
+    if (items.revision == m_progressionRevision) {
+        return;
+    }
+    m_progressionRevision = items.revision;
+    grantOwnedShards(); // a shard received now plays its ceremony on the next return
+    if (!m_world->isTower() || m_device == nullptr) {
+        return;
+    }
+    std::vector<CharacterSave> saves;
+    for (const PlayerRuntime& runtime : m_players) {
+        if (!runtime.departed) {
+            saves.push_back(runtime.actor.save());
+        }
+    }
+    m_sim.towerAccess = TowerAccess{std::span<const CharacterSave>{saves}};
+    const std::vector<ExitPortals::ShutGate> opened =
+        m_portals.reopen(*m_device, m_world->itemScope(), m_sim.towerAccess);
+    for (const ExitPortals::ShutGate& gate : opened) {
+        m_world->restorePortalGlow(gate.world, gate.gate);
+    }
+    if (!opened.empty()) {
+        revealTowerRoutes();
+    }
+    m_world->openMetTriggers(visitors());
 }
 void PlayScene::updateTowerRelics(s32 ticks, f32 seconds) {
     const bool entering = std::ranges::any_of(m_players, [](const PlayerRuntime& runtime) {

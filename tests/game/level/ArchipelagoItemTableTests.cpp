@@ -86,17 +86,23 @@ TEST_CASE("an unknown record name is not found", "[archipelago]") {
     CHECK(findArchipelagoItem("NOPE") == -1);
 }
 
-TEST_CASE("only the runestones need art beyond POWERUPS", "[archipelago]") {
+TEST_CASE("only the runestones and legend items need art beyond POWERUPS", "[archipelago]") {
     usize runes = 0;
+    usize legends = 0;
     for (const ItemInfo& info : archipelagoItemInfos()) {
         CAPTURE(info.name);
         const bool rune = info.type == 1 && info.subtype == 10;
-        CHECK(archipelagoArtArchive(info.name).empty() != rune);
+        const bool legend = info.type == 1 && info.subtype == 13;
+        CHECK(archipelagoArtArchive(info.name).empty() != (rune || legend));
         runes += rune ? 1U : 0U;
+        legends += legend ? 1U : 0U;
     }
     CHECK(runes == 13);
+    CHECK(legends == 9);
     CHECK(archipelagoArtArchive("RUNEB1") == "ITEMS/LEVELB");
     CHECK(archipelagoArtArchive("RUNEE1") == "ITEMS/LEVELH");
+    CHECK(archipelagoArtArchive("QUEST_SWORD") == "ITEMS/LEVELD");
+    CHECK(archipelagoArtArchive("QUEST_JAV") == "ITEMS/LEVELB");
     CHECK(archipelagoArtArchive("APPLE").empty());
     CHECK(archipelagoArtArchive("").empty());
 }

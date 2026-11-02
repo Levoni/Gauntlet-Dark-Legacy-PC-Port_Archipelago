@@ -458,6 +458,17 @@ bool LevelWorld::shutPortalGlow(s32 world, s32 gate) {
     return false;
 }
 
+bool LevelWorld::restorePortalGlow(s32 world, s32 gate) {
+    return setObjectVisible(TowerAccess::glowObjectName(world, gate), true);
+}
+
+void LevelWorld::openMetTriggers(std::span<const TriggerVisitor> visitors) {
+    m_triggers.openMet(visitors, m_worldAnimator, m_scene, &m_collision);
+    m_worldAnimator.apply(m_scene);
+    syncCollision();
+    m_sim.particles.syncNodes(m_scene);
+}
+
 void LevelWorld::startTriggers(std::span<const TriggerVisitor> visitors,
                                const TowerAccess* access) {
     // The province uses crystal gate index 1, not its realm id (7). Retail omits

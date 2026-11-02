@@ -1,0 +1,1083 @@
+{
+  "game": "Gauntlet Dark Legacy",
+  "source": "src/engine/archipelago/ArchipelagoClient.cpp ITEM_NAME_TO_MAPPING",
+  "priorities": {
+    "0": "filler",
+    "1": "useful",
+    "2": "progression",
+    "3": "trap"
+  },
+  "items": [
+    {
+      "name": "Gold Bar",
+      "id": 1000,
+      "priority": 0,
+      "category": "Treasure",
+      "recordName": "TREAS_BAR1"
+    },
+    {
+      "name": "Gold Bars",
+      "id": 1001,
+      "priority": 0,
+      "category": "Treasure",
+      "recordName": "TREAS_BAR2"
+    },
+    {
+      "name": "Gems",
+      "id": 1002,
+      "priority": 0,
+      "category": "Treasure",
+      "recordName": "TREAS_GEMS"
+    },
+    {
+      "name": "Gold",
+      "id": 1003,
+      "priority": 0,
+      "category": "Treasure",
+      "recordName": "TREAS_GOLD"
+    },
+    {
+      "name": "Gold and Gems",
+      "id": 1004,
+      "priority": 0,
+      "category": "Treasure",
+      "recordName": "TREAS_GOLDGEM"
+    },
+    {
+      "name": "Gold and Silver",
+      "id": 1005,
+      "priority": 0,
+      "category": "Treasure",
+      "recordName": "TREAS_GOLDSIL"
+    },
+    {
+      "name": "Junk",
+      "id": 1006,
+      "priority": 0,
+      "category": "Treasure",
+      "recordName": "TREAS_JUNK"
+    },
+    {
+      "name": "Silver",
+      "id": 1007,
+      "priority": 0,
+      "category": "Treasure",
+      "recordName": "TREAS_SILVER"
+    },
+    {
+      "name": "Key",
+      "id": 1008,
+      "priority": 0,
+      "category": "Key",
+      "recordName": "KEY"
+    },
+    {
+      "name": "Key Ring",
+      "id": 1009,
+      "priority": 0,
+      "category": "Key",
+      "recordName": "KEYRING"
+    },
+    {
+      "name": "Apple",
+      "id": 1010,
+      "priority": 0,
+      "category": "Food",
+      "recordName": "APPLE"
+    },
+    {
+      "name": "Bad Meat",
+      "id": 1011,
+      "priority": 3,
+      "category": "Food",
+      "recordName": "BADMEAT"
+    },
+    {
+      "name": "Banana",
+      "id": 1012,
+      "priority": 0,
+      "category": "Food",
+      "recordName": "BANANNA"
+    },
+    {
+      "name": "Cherry",
+      "id": 1013,
+      "priority": 0,
+      "category": "Food",
+      "recordName": "CHERRY"
+    },
+    {
+      "name": "Chicken",
+      "id": 1014,
+      "priority": 0,
+      "category": "Food",
+      "recordName": "CHICKEN"
+    },
+    {
+      "name": "Food Plate",
+      "id": 1015,
+      "priority": 0,
+      "category": "Food",
+      "recordName": "FOODPLATE"
+    },
+    {
+      "name": "Rotten Apple",
+      "id": 1016,
+      "priority": 3,
+      "category": "Food",
+      "recordName": "GAPPLE"
+    },
+    {
+      "name": "Ham",
+      "id": 1017,
+      "priority": 0,
+      "category": "Food",
+      "recordName": "HAM"
+    },
+    {
+      "name": "Melon",
+      "id": 1018,
+      "priority": 0,
+      "category": "Food",
+      "recordName": "MELLON"
+    },
+    {
+      "name": "Pineapple",
+      "id": 1019,
+      "priority": 0,
+      "category": "Food",
+      "recordName": "PINEAPPLE"
+    },
+    {
+      "name": "Ribs",
+      "id": 1020,
+      "priority": 0,
+      "category": "Food",
+      "recordName": "RIBS"
+    },
+    {
+      "name": "Steak",
+      "id": 1021,
+      "priority": 0,
+      "category": "Food",
+      "recordName": "STEAK"
+    },
+    {
+      "name": "Blue Potion",
+      "id": 1022,
+      "priority": 0,
+      "category": "Potion",
+      "recordName": "POT_BLU"
+    },
+    {
+      "name": "Green Potion",
+      "id": 1023,
+      "priority": 0,
+      "category": "Potion",
+      "recordName": "POT_GRE"
+    },
+    {
+      "name": "Red Potion",
+      "id": 1024,
+      "priority": 0,
+      "category": "Potion",
+      "recordName": "POT_RED"
+    },
+    {
+      "name": "Yellow Potion",
+      "id": 1025,
+      "priority": 0,
+      "category": "Potion",
+      "recordName": "POT_YEL"
+    },
+    {
+      "name": "Acid Power-Up",
+      "id": 1026,
+      "priority": 1,
+      "category": "Weapon Power-Up",
+      "recordName": "ACIDICON"
+    },
+    {
+      "name": "Electric Power-Up",
+      "id": 1027,
+      "priority": 1,
+      "category": "Weapon Power-Up",
+      "recordName": "ELECICON"
+    },
+    {
+      "name": "Fire Power-Up",
+      "id": 1028,
+      "priority": 1,
+      "category": "Weapon Power-Up",
+      "recordName": "FIREICON"
+    },
+    {
+      "name": "Hammer Power-Up",
+      "id": 1029,
+      "priority": 1,
+      "category": "Weapon Power-Up",
+      "recordName": "HAMMER_ICON"
+    },
+    {
+      "name": "Lightning Power-Up",
+      "id": 1030,
+      "priority": 1,
+      "category": "Weapon Power-Up",
+      "recordName": "LIGHTICON"
+    },
+    {
+      "name": "Five-Way Shot Power-Up",
+      "id": 1031,
+      "priority": 1,
+      "category": "Weapon Power-Up",
+      "recordName": "MULTI5ICON"
+    },
+    {
+      "name": "Multi-Shot Power-Up",
+      "id": 1032,
+      "priority": 1,
+      "category": "Weapon Power-Up",
+      "recordName": "MULTIICON"
+    },
+    {
+      "name": "Rapid Fire Power-Up",
+      "id": 1033,
+      "priority": 1,
+      "category": "Weapon Power-Up",
+      "recordName": "RAPIDFIRE"
+    },
+    {
+      "name": "Reflect Shot Power-Up",
+      "id": 1034,
+      "priority": 1,
+      "category": "Weapon Power-Up",
+      "recordName": "REFLECTICON"
+    },
+    {
+      "name": "Crossbow Power-Up",
+      "id": 1035,
+      "priority": 1,
+      "category": "Weapon Power-Up",
+      "recordName": "XBOWICON"
+    },
+    {
+      "name": "Fire Shield",
+      "id": 1036,
+      "priority": 1,
+      "category": "Armor Power-Up",
+      "recordName": "FW_SHLD_ICON"
+    },
+    {
+      "name": "Gas Mask",
+      "id": 1037,
+      "priority": 1,
+      "category": "Armor Power-Up",
+      "recordName": "GASMASK"
+    },
+    {
+      "name": "Halo",
+      "id": 1038,
+      "priority": 1,
+      "category": "Armor Power-Up",
+      "recordName": "HALOICON"
+    },
+    {
+      "name": "Gold Invulnerability",
+      "id": 1039,
+      "priority": 1,
+      "category": "Armor Power-Up",
+      "recordName": "INVULGICON"
+    },
+    {
+      "name": "Invulnerability",
+      "id": 1040,
+      "priority": 1,
+      "category": "Armor Power-Up",
+      "recordName": "INVULICON"
+    },
+    {
+      "name": "Lightning Shield",
+      "id": 1041,
+      "priority": 1,
+      "category": "Armor Power-Up",
+      "recordName": "L_SHLD_ICON"
+    },
+    {
+      "name": "Reflect Shield",
+      "id": 1042,
+      "priority": 1,
+      "category": "Armor Power-Up",
+      "recordName": "RF_SHLD_ICON"
+    },
+    {
+      "name": "Speed Boost",
+      "id": 1043,
+      "priority": 1,
+      "category": "Speed Power-Up",
+      "recordName": "BOOSTICON"
+    },
+    {
+      "name": "Acid Breath",
+      "id": 1044,
+      "priority": 1,
+      "category": "Special Power-Up",
+      "recordName": "BREATHEA_ICON"
+    },
+    {
+      "name": "Electric Breath",
+      "id": 1045,
+      "priority": 1,
+      "category": "Special Power-Up",
+      "recordName": "BREATHEE_ICON"
+    },
+    {
+      "name": "Fire Breath",
+      "id": 1046,
+      "priority": 1,
+      "category": "Special Power-Up",
+      "recordName": "BREATHEF_ICON"
+    },
+    {
+      "name": "Growth Potion",
+      "id": 1047,
+      "priority": 1,
+      "category": "Special Power-Up",
+      "recordName": "GROWPOT"
+    },
+    {
+      "name": "Invisibility",
+      "id": 1048,
+      "priority": 1,
+      "category": "Special Power-Up",
+      "recordName": "INVISICON"
+    },
+    {
+      "name": "Levitation",
+      "id": 1049,
+      "priority": 1,
+      "category": "Special Power-Up",
+      "recordName": "LEVITICON"
+    },
+    {
+      "name": "Phoenix",
+      "id": 1050,
+      "priority": 1,
+      "category": "Special Power-Up",
+      "recordName": "PHOENIX_ICON"
+    },
+    {
+      "name": "Pojo Egg",
+      "id": 1051,
+      "priority": 1,
+      "category": "Special Power-Up",
+      "recordName": "POJOEGG"
+    },
+    {
+      "name": "Shrink Potion",
+      "id": 1052,
+      "priority": 1,
+      "category": "Special Power-Up",
+      "recordName": "SHRINKPOT"
+    },
+    {
+      "name": "Time Stop",
+      "id": 1053,
+      "priority": 1,
+      "category": "Special Power-Up",
+      "recordName": "TIMEICON"
+    },
+    {
+      "name": "Turbo",
+      "id": 1054,
+      "priority": 1,
+      "category": "Special Power-Up",
+      "recordName": "TURBOPUP"
+    },
+    {
+      "name": "X-Ray",
+      "id": 1055,
+      "priority": 1,
+      "category": "Special Power-Up",
+      "recordName": "XRAYICON"
+    },
+    {
+      "name": "Rune A1",
+      "id": 1056,
+      "priority": 2,
+      "category": "Runestone",
+      "recordName": "RUNEA1"
+    },
+    {
+      "name": "Rune A2",
+      "id": 1057,
+      "priority": 2,
+      "category": "Runestone",
+      "recordName": "RUNEA2"
+    },
+    {
+      "name": "Rune A3",
+      "id": 1058,
+      "priority": 2,
+      "category": "Runestone",
+      "recordName": "RUNEA3"
+    },
+    {
+      "name": "Rune B1",
+      "id": 1059,
+      "priority": 2,
+      "category": "Runestone",
+      "recordName": "RUNEB1"
+    },
+    {
+      "name": "Rune B2",
+      "id": 1060,
+      "priority": 2,
+      "category": "Runestone",
+      "recordName": "RUNEB2"
+    },
+    {
+      "name": "Rune B3",
+      "id": 1061,
+      "priority": 2,
+      "category": "Runestone",
+      "recordName": "RUNEB3"
+    },
+    {
+      "name": "Rune C1",
+      "id": 1062,
+      "priority": 2,
+      "category": "Runestone",
+      "recordName": "RUNEC1"
+    },
+    {
+      "name": "Rune C2",
+      "id": 1063,
+      "priority": 2,
+      "category": "Runestone",
+      "recordName": "RUNEC2"
+    },
+    {
+      "name": "Rune C3",
+      "id": 1064,
+      "priority": 2,
+      "category": "Runestone",
+      "recordName": "RUNEC3"
+    },
+    {
+      "name": "Rune D1",
+      "id": 1065,
+      "priority": 2,
+      "category": "Runestone",
+      "recordName": "RUNED1"
+    },
+    {
+      "name": "Rune D2",
+      "id": 1066,
+      "priority": 2,
+      "category": "Runestone",
+      "recordName": "RUNED2"
+    },
+    {
+      "name": "Rune D3",
+      "id": 1067,
+      "priority": 2,
+      "category": "Runestone",
+      "recordName": "RUNED3"
+    },
+    {
+      "name": "Rune E1",
+      "id": 1068,
+      "priority": 2,
+      "category": "Runestone",
+      "recordName": "RUNEE1"
+    },
+    {
+      "name": "Scroll",
+      "id": 1069,
+      "priority": 1,
+      "category": "Scroll",
+      "recordName": "SCROLL"
+    },
+    {
+      "name": "Time Bomb",
+      "id": 1070,
+      "priority": 3,
+      "category": "Trap",
+      "recordName": "TIMEBOMB"
+    },
+    {
+      "name": "Death",
+      "id": 1071,
+      "priority": 3,
+      "category": "Enemy",
+      "recordName": "DEATH"
+    },
+    {
+      "name": "Legend Scimitar",
+      "id": 1072,
+      "priority": 1,
+      "category": "Legend Item",
+      "recordName": "QUEST_SWORD"
+    },
+    {
+      "name": "Legend Ice Axe",
+      "id": 1073,
+      "priority": 1,
+      "category": "Legend Item",
+      "recordName": "QUEST_ICE"
+    },
+    {
+      "name": "Legend Lamp",
+      "id": 1074,
+      "priority": 1,
+      "category": "Legend Item",
+      "recordName": "QUEST_LAMP"
+    },
+    {
+      "name": "Legend Bellows",
+      "id": 1075,
+      "priority": 1,
+      "category": "Legend Item",
+      "recordName": "QUEST_BELLOWS"
+    },
+    {
+      "name": "Legend Savior",
+      "id": 1076,
+      "priority": 1,
+      "category": "Legend Item",
+      "recordName": "QUEST_SOUL"
+    },
+    {
+      "name": "Legend Book",
+      "id": 1077,
+      "priority": 1,
+      "category": "Legend Item",
+      "recordName": "QUEST_BOOK"
+    },
+    {
+      "name": "Legend Parchment",
+      "id": 1078,
+      "priority": 1,
+      "category": "Legend Item",
+      "recordName": "QUEST_PARCH"
+    },
+    {
+      "name": "Legend Lantern",
+      "id": 1079,
+      "priority": 1,
+      "category": "Legend Item",
+      "recordName": "QUEST_SLAMP"
+    },
+    {
+      "name": "Legend Javelin",
+      "id": 1080,
+      "priority": 1,
+      "category": "Legend Item",
+      "recordName": "QUEST_JAV"
+    },
+    {
+      "name": "Serpent Gargoyle Key",
+      "id": 1081,
+      "priority": 2,
+      "category": "Gargoyle Key",
+      "recordName": "GARGSERP"
+    },
+    {
+      "name": "Eagle Gargoyle Key",
+      "id": 1082,
+      "priority": 2,
+      "category": "Gargoyle Key",
+      "recordName": "GARGEAGL"
+    },
+    {
+      "name": "Lion Gargoyle Key",
+      "id": 1083,
+      "priority": 2,
+      "category": "Gargoyle Key",
+      "recordName": "GARGLION"
+    },
+    {
+      "name": "Mirror Shard - Town",
+      "id": 1084,
+      "priority": 2,
+      "category": "Mirror Shard",
+      "recordName": "APPLE"
+    },
+    {
+      "name": "Mirror Shard - Mountain",
+      "id": 1085,
+      "priority": 2,
+      "category": "Mirror Shard",
+      "recordName": "APPLE"
+    },
+    {
+      "name": "Mirror Shard - Castle",
+      "id": 1086,
+      "priority": 2,
+      "category": "Mirror Shard",
+      "recordName": "APPLE"
+    },
+    {
+      "name": "Mirror Shard - Sky",
+      "id": 1087,
+      "priority": 2,
+      "category": "Mirror Shard",
+      "recordName": "APPLE"
+    },
+    {
+      "name": "Mirror Shard - Forest",
+      "id": 1088,
+      "priority": 2,
+      "category": "Mirror Shard",
+      "recordName": "APPLE"
+    },
+    {
+      "name": "Mirror Shard - Desert",
+      "id": 1089,
+      "priority": 2,
+      "category": "Mirror Shard",
+      "recordName": "APPLE"
+    },
+    {
+      "name": "Mirror Shard - Ice",
+      "id": 1090,
+      "priority": 2,
+      "category": "Mirror Shard",
+      "recordName": "APPLE"
+    },
+    {
+      "name": "Mirror Shard - Dream",
+      "id": 1091,
+      "priority": 2,
+      "category": "Mirror Shard",
+      "recordName": "APPLE"
+    },
+    {
+      "name": "Mirror Shard - Temple",
+      "id": 1092,
+      "priority": 2,
+      "category": "Mirror Shard",
+      "recordName": "APPLE"
+    },
+    {
+      "name": "Mirror Shard - Underworld",
+      "id": 1093,
+      "priority": 2,
+      "category": "Mirror Shard",
+      "recordName": "APPLE"
+    },
+    {
+      "name": "Town Realm Unlock",
+      "id": 1094,
+      "priority": 2,
+      "category": "Realm Unlock",
+      "recordName": "APPLE"
+    },
+    {
+      "name": "Mountain Realm Unlock",
+      "id": 1095,
+      "priority": 2,
+      "category": "Realm Unlock",
+      "recordName": "APPLE"
+    },
+    {
+      "name": "Castle Realm Unlock",
+      "id": 1096,
+      "priority": 2,
+      "category": "Realm Unlock",
+      "recordName": "APPLE"
+    },
+    {
+      "name": "Sky Realm Unlock",
+      "id": 1097,
+      "priority": 2,
+      "category": "Realm Unlock",
+      "recordName": "APPLE"
+    },
+    {
+      "name": "Forest Realm Unlock",
+      "id": 1098,
+      "priority": 2,
+      "category": "Realm Unlock",
+      "recordName": "APPLE"
+    },
+    {
+      "name": "Desert Realm Unlock",
+      "id": 1099,
+      "priority": 2,
+      "category": "Realm Unlock",
+      "recordName": "APPLE"
+    },
+    {
+      "name": "Ice Realm Unlock",
+      "id": 1100,
+      "priority": 2,
+      "category": "Realm Unlock",
+      "recordName": "APPLE"
+    },
+    {
+      "name": "Dream Realm Unlock",
+      "id": 1101,
+      "priority": 2,
+      "category": "Realm Unlock",
+      "recordName": "APPLE"
+    },
+    {
+      "name": "Town - Fields Unlock",
+      "id": 1102,
+      "priority": 2,
+      "category": "Level Unlock",
+      "recordName": "APPLE"
+    },
+    {
+      "name": "Town - Town Unlock",
+      "id": 1103,
+      "priority": 2,
+      "category": "Level Unlock",
+      "recordName": "APPLE"
+    },
+    {
+      "name": "Town - Cemetary Unlock",
+      "id": 1104,
+      "priority": 2,
+      "category": "Level Unlock",
+      "recordName": "APPLE"
+    },
+    {
+      "name": "Town - Mausoleum Unlock",
+      "id": 1105,
+      "priority": 2,
+      "category": "Level Unlock",
+      "recordName": "APPLE"
+    },
+    {
+      "name": "Town - Lich Unlock",
+      "id": 1106,
+      "priority": 2,
+      "category": "Level Unlock",
+      "recordName": "APPLE"
+    },
+    {
+      "name": "Mountain - Valley Unlock",
+      "id": 1107,
+      "priority": 2,
+      "category": "Level Unlock",
+      "recordName": "APPLE"
+    },
+    {
+      "name": "Mountain - Peak Unlock",
+      "id": 1108,
+      "priority": 2,
+      "category": "Level Unlock",
+      "recordName": "APPLE"
+    },
+    {
+      "name": "Mountain - Cliff Unlock",
+      "id": 1109,
+      "priority": 2,
+      "category": "Level Unlock",
+      "recordName": "APPLE"
+    },
+    {
+      "name": "Mountain - Cave Unlock",
+      "id": 1110,
+      "priority": 2,
+      "category": "Level Unlock",
+      "recordName": "APPLE"
+    },
+    {
+      "name": "Mountain - Cavern Unlock",
+      "id": 1111,
+      "priority": 2,
+      "category": "Level Unlock",
+      "recordName": "APPLE"
+    },
+    {
+      "name": "Mountain - Dragon Unlock",
+      "id": 1112,
+      "priority": 2,
+      "category": "Level Unlock",
+      "recordName": "APPLE"
+    },
+    {
+      "name": "Castle - Courtyard Unlock",
+      "id": 1113,
+      "priority": 2,
+      "category": "Level Unlock",
+      "recordName": "APPLE"
+    },
+    {
+      "name": "Castle - Dungeon Unlock",
+      "id": 1114,
+      "priority": 2,
+      "category": "Level Unlock",
+      "recordName": "APPLE"
+    },
+    {
+      "name": "Castle - Barracks Unlock",
+      "id": 1115,
+      "priority": 2,
+      "category": "Level Unlock",
+      "recordName": "APPLE"
+    },
+    {
+      "name": "Castle - Armory Unlock",
+      "id": 1116,
+      "priority": 2,
+      "category": "Level Unlock",
+      "recordName": "APPLE"
+    },
+    {
+      "name": "Castle - Treasury Unlock",
+      "id": 1117,
+      "priority": 2,
+      "category": "Level Unlock",
+      "recordName": "APPLE"
+    },
+    {
+      "name": "Castle - Chimera Unlock",
+      "id": 1118,
+      "priority": 2,
+      "category": "Level Unlock",
+      "recordName": "APPLE"
+    },
+    {
+      "name": "Sky - Spire Unlock",
+      "id": 1119,
+      "priority": 2,
+      "category": "Level Unlock",
+      "recordName": "APPLE"
+    },
+    {
+      "name": "Sky - Docks Unlock",
+      "id": 1120,
+      "priority": 2,
+      "category": "Level Unlock",
+      "recordName": "APPLE"
+    },
+    {
+      "name": "Sky - Shipyard Unlock",
+      "id": 1121,
+      "priority": 2,
+      "category": "Level Unlock",
+      "recordName": "APPLE"
+    },
+    {
+      "name": "Sky - Mothership Unlock",
+      "id": 1122,
+      "priority": 2,
+      "category": "Level Unlock",
+      "recordName": "APPLE"
+    },
+    {
+      "name": "Sky - Fiend Unlock",
+      "id": 1123,
+      "priority": 2,
+      "category": "Level Unlock",
+      "recordName": "APPLE"
+    },
+    {
+      "name": "Forest - Swamp Unlock",
+      "id": 1124,
+      "priority": 2,
+      "category": "Level Unlock",
+      "recordName": "APPLE"
+    },
+    {
+      "name": "Forest - Roots Unlock",
+      "id": 1125,
+      "priority": 2,
+      "category": "Level Unlock",
+      "recordName": "APPLE"
+    },
+    {
+      "name": "Forest - Tree Unlock",
+      "id": 1126,
+      "priority": 2,
+      "category": "Level Unlock",
+      "recordName": "APPLE"
+    },
+    {
+      "name": "Forest - Branches Unlock",
+      "id": 1127,
+      "priority": 2,
+      "category": "Level Unlock",
+      "recordName": "APPLE"
+    },
+    {
+      "name": "Forest - Spider Unlock",
+      "id": 1128,
+      "priority": 2,
+      "category": "Level Unlock",
+      "recordName": "APPLE"
+    },
+    {
+      "name": "Desert - Ruins Unlock",
+      "id": 1129,
+      "priority": 2,
+      "category": "Level Unlock",
+      "recordName": "APPLE"
+    },
+    {
+      "name": "Desert - Temple Unlock",
+      "id": 1130,
+      "priority": 2,
+      "category": "Level Unlock",
+      "recordName": "APPLE"
+    },
+    {
+      "name": "Desert - Pyramid Unlock",
+      "id": 1131,
+      "priority": 2,
+      "category": "Level Unlock",
+      "recordName": "APPLE"
+    },
+    {
+      "name": "Desert - Tombs Unlock",
+      "id": 1132,
+      "priority": 2,
+      "category": "Level Unlock",
+      "recordName": "APPLE"
+    },
+    {
+      "name": "Desert - Genie Unlock",
+      "id": 1133,
+      "priority": 2,
+      "category": "Level Unlock",
+      "recordName": "APPLE"
+    },
+    {
+      "name": "Ice - Docks Unlock",
+      "id": 1134,
+      "priority": 2,
+      "category": "Level Unlock",
+      "recordName": "APPLE"
+    },
+    {
+      "name": "Ice - Camp Unlock",
+      "id": 1135,
+      "priority": 2,
+      "category": "Level Unlock",
+      "recordName": "APPLE"
+    },
+    {
+      "name": "Ice - Mine Unlock",
+      "id": 1136,
+      "priority": 2,
+      "category": "Level Unlock",
+      "recordName": "APPLE"
+    },
+    {
+      "name": "Ice - Fissure Unlock",
+      "id": 1137,
+      "priority": 2,
+      "category": "Level Unlock",
+      "recordName": "APPLE"
+    },
+    {
+      "name": "Ice - Yeti Unlock",
+      "id": 1138,
+      "priority": 2,
+      "category": "Level Unlock",
+      "recordName": "APPLE"
+    },
+    {
+      "name": "Dream - Carnival Unlock",
+      "id": 1139,
+      "priority": 2,
+      "category": "Level Unlock",
+      "recordName": "APPLE"
+    },
+    {
+      "name": "Dream - Grounds Unlock",
+      "id": 1140,
+      "priority": 2,
+      "category": "Level Unlock",
+      "recordName": "APPLE"
+    },
+    {
+      "name": "Dream - House Unlock",
+      "id": 1141,
+      "priority": 2,
+      "category": "Level Unlock",
+      "recordName": "APPLE"
+    },
+    {
+      "name": "Dream - Nightmare Unlock",
+      "id": 1142,
+      "priority": 2,
+      "category": "Level Unlock",
+      "recordName": "APPLE"
+    },
+    {
+      "name": "Dream - Illusion Unlock",
+      "id": 1143,
+      "priority": 2,
+      "category": "Level Unlock",
+      "recordName": "APPLE"
+    },
+    {
+      "name": "Dream - Wraith Unlock",
+      "id": 1144,
+      "priority": 2,
+      "category": "Level Unlock",
+      "recordName": "APPLE"
+    },
+    {
+      "name": "Temple - Temple Unlock",
+      "id": 1145,
+      "priority": 2,
+      "category": "Level Unlock",
+      "recordName": "APPLE"
+    },
+    {
+      "name": "Temple - Altar Unlock",
+      "id": 1146,
+      "priority": 2,
+      "category": "Level Unlock",
+      "recordName": "APPLE"
+    },
+    {
+      "name": "Underworld - Gates Unlock",
+      "id": 1147,
+      "priority": 2,
+      "category": "Level Unlock",
+      "recordName": "APPLE"
+    },
+    {
+      "name": "Underworld - Throne Unlock",
+      "id": 1148,
+      "priority": 2,
+      "category": "Level Unlock",
+      "recordName": "APPLE"
+    },
+    {
+      "name": "Battlefield - Trenches Unlock",
+      "id": 1149,
+      "priority": 2,
+      "category": "Level Unlock",
+      "recordName": "APPLE"
+    },
+    {
+      "name": "Battlefield - Towers Unlock",
+      "id": 1150,
+      "priority": 2,
+      "category": "Level Unlock",
+      "recordName": "APPLE"
+    },
+    {
+      "name": "Battlefield - Fortress Unlock",
+      "id": 1151,
+      "priority": 2,
+      "category": "Level Unlock",
+      "recordName": "APPLE"
+    },
+    {
+      "name": "Battlefield - Citadel Unlock",
+      "id": 1152,
+      "priority": 2,
+      "category": "Level Unlock",
+      "recordName": "APPLE"
+    }
+  ]
+}

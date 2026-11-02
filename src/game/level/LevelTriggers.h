@@ -259,7 +259,9 @@ public:
     /** The crystals a realm's gate wants; none for realms without one. */
     static s32 crystalsNeeded(s32 realm);
     /** Whether one visitor meets a realm's crystal gate: Sumner, a completed (negative) count
-     * or enough crystals. A gate opens for the party when anyone meets it. */
+     * or enough crystals. A gate opens for the party when anyone meets it. With the seed's realm
+     * option on, only the realm's unlock item opens the gate (no Sumner, crystals or finished
+     * count). */
     static bool crystalsMet(const TriggerVisitor& visitor, s32 realm);
     /** Whether the target of a trigger has been opened. */
     bool opened(s32 object) const;

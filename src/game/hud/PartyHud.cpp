@@ -14,6 +14,9 @@
 #include "game/party/PartyNames.h"
 #include "game/players/PickupVoices.h"
 #include "game/players/PowerupEffects.h"
+#include "game/players/Progression.h"
+#include "game/players/ProgressionView.h"
+#include "game/screens/PartyNames.h"
 namespace gdl::game {
 namespace {
 constexpr std::string_view kScrollTexture = "SCROLL_A";
@@ -237,7 +240,7 @@ StatusBoxView PartyHud::status(s32 player, std::span<const PlayerRuntime> player
     view.potions = static_cast<s32>(save.progress().inventory.potions.size());
     view.potionKind = save.progress().inventory.nextPotion();
     view.runes = save.progress().relics.runes;
-    view.bossKeys = save.progress().relics.shards;
+    view.bossKeys = shardsSeen(save.progress().relics);
     const Inventory& inventory = save.progress().inventory;
     const s32 usage = selector != nullptr ? selector->usageSlot(inventory)
                                           : PowerupSelector{}.usageSlot(inventory);

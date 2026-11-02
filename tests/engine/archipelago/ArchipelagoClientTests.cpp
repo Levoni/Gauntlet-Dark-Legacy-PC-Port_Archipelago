@@ -2,6 +2,7 @@
 
 #include <Archipelago.h>
 #include <algorithm>
+#include <array>
 #include <cstdint>
 #include <set>
 #include <string>
@@ -21,7 +22,10 @@ namespace {
 constexpr int32_t kSubKey = 2;
 constexpr int32_t kSubTimeBomb = 44;
 constexpr int32_t kPlacedEnemySub = 0;
-constexpr std::size_t kExpectedItemCount = 72;
+constexpr std::size_t kExpectedItemCount = 84;
+constexpr int32_t kSubLegend = 13;
+constexpr int kExpectedLegends = 9;
+constexpr int32_t kSubGargoyleKey = 16;
 constexpr int kExpectedRunestones = 13;
 } // namespace
 
@@ -195,6 +199,41 @@ TEST_CASE("runestone entries are runestone powerups for all thirteen runes", "[a
     CHECK(runes == kExpectedRunestones);
 }
 
+TEST_CASE("legend items are useful legend powerups for nine realms", "[archipelago]") {
+    const auto* sword = ArchipelagoClient::getItemMapping("Legend Scimitar");
+    REQUIRE(sword != nullptr);
+    CHECK(sword->gameItemType == ItemInfo::kPowerup);
+    CHECK(sword->gameItemSubId == kSubLegend);
+    CHECK(sword->recordName == "QUEST_SWORD");
+    CHECK(sword->priority == gdl::archipelago::ItemPriority::Useful);
+
+    int legends = 0;
+    for (const auto& [name, mapping] : ArchipelagoClient::getAllItemMappings()) {
+        if (mapping.recordName.starts_with("QUEST_")) {
+            ++legends;
+            INFO("item " << name);
+            CHECK(mapping.gameItemType == ItemInfo::kPowerup);
+            CHECK(mapping.gameItemSubId == kSubLegend);
+            CHECK(mapping.priority == gdl::archipelago::ItemPriority::Useful);
+        }
+    }
+    CHECK(legends == kExpectedLegends);
+}
+
+TEST_CASE("gargoyle keys are progression powerups for the three statue kinds", "[archipelago]") {
+    const std::set<std::string> expected{"GARGSERP", "GARGEAGL", "GARGLION"};
+    std::set<std::string> found;
+    for (const auto& [name, mapping] : ArchipelagoClient::getAllItemMappings()) {
+        if (mapping.gameItemSubId == kSubGargoyleKey) {
+            INFO("item " << name);
+            CHECK(mapping.gameItemType == ItemInfo::kPowerup);
+            CHECK(mapping.priority == gdl::archipelago::ItemPriority::Progression);
+            found.insert(mapping.recordName);
+        }
+    }
+    CHECK(found == expected);
+}
+
 TEST_CASE("item table has the expected number of entries", "[archipelago]") {
     CHECK(ArchipelagoClient::getAllItemMappings().size() == kExpectedItemCount);
 }
@@ -202,6 +241,55 @@ TEST_CASE("item table has the expected number of entries", "[archipelago]") {
 TEST_CASE("unknown item names have no mapping", "[archipelago]") {
     CHECK(ArchipelagoClient::getItemMapping("Not An Item") == nullptr);
     CHECK(ArchipelagoClient::getItemMapping("") == nullptr);
+}
+
+TEST_CASE("item priorities follow the classification rules", "[archipelago]") {
+    using gdl::archipelago::ItemPriority;
+    const std::set<std::string_view> traps{"BADMEAT", "GAPPLE", "TIMEBOMB", "DEATH"};
+    // Treasure (gold subtype), keys, food and potions are filler unless bad.
+    const std::set<int32_t> fillerSubtypes{ItemInfo::kGold, kSubKey, 3, 4};
+    std::array<int, 4> counts{};
+    for (const auto& [name, mapping] : ArchipelagoClient::getAllItemMappings()) {
+        INFO("item " << name);
+        ItemPriority expected = ItemPriority::Useful;
+        if (traps.contains(mapping.recordName)) {
+            expected = ItemPriority::Trap;
+        } else if (mapping.gameItemSubId == ItemInfo::kRunestone ||
+                   mapping.gameItemSubId == kSubGargoyleKey) {
+            expected = ItemPriority::Progression;
+        } else if (fillerSubtypes.contains(mapping.gameItemSubId)) {
+            expected = ItemPriority::Filler;
+        }
+        CHECK(mapping.priority == expected);
+        ++counts[static_cast<std::size_t>(mapping.priority)];
+    }
+    CHECK(counts == std::array<int, 4>{24, 40, 16, 4}); // filler, useful, progression, trap
+}
+
+TEST_CASE("item priority spot checks", "[archipelago]") {
+    using gdl::archipelago::ItemPriority;
+    const auto priority = [](const char* name) {
+        const auto* mapping = ArchipelagoClient::getItemMapping(name);
+        REQUIRE(mapping != nullptr);
+        return mapping->priority;
+    };
+    CHECK(priority("Apple") == ItemPriority::Filler);
+    CHECK(priority("Gold") == ItemPriority::Filler);
+    CHECK(priority("Junk") == ItemPriority::Filler);
+    CHECK(priority("Key Ring") == ItemPriority::Filler);
+    CHECK(priority("Red Potion") == ItemPriority::Filler);
+    CHECK(priority("Hammer Power-Up") == ItemPriority::Useful);
+    CHECK(priority("Shrink Potion") == ItemPriority::Useful); // a special power-up, not a potion
+    CHECK(priority("Scroll") == ItemPriority::Useful);
+    CHECK(priority("Rune E1") == ItemPriority::Progression);
+    CHECK(priority("Bad Meat") == ItemPriority::Trap);
+    CHECK(priority("Rotten Apple") == ItemPriority::Trap);
+    CHECK(priority("Time Bomb") == ItemPriority::Trap);
+    CHECK(priority("Death") == ItemPriority::Trap);
+    CHECK(static_cast<int32_t>(ItemPriority::Filler) == 0);
+    CHECK(static_cast<int32_t>(ItemPriority::Useful) == 1);
+    CHECK(static_cast<int32_t>(ItemPriority::Progression) == 2);
+    CHECK(static_cast<int32_t>(ItemPriority::Trap) == 3);
 }
 
 TEST_CASE("assignedItemName is empty until an assignment is cached", "[archipelago]") {
@@ -354,10 +442,10 @@ TEST_CASE("applyChestOverrides applies own-slot assignments to the mapped chests
     auto calls = runOverrides(client);
     REQUIRE(calls.size() == 2);
     std::ranges::sort(calls, {}, &Applied::instanceId);
-    CHECK(calls[0].instanceId == 31);
+    CHECK(calls[0].instanceId == 30); // "Town - Fields - Chest 1"
     CHECK(calls[0].item.recordName == "APPLE");
     CHECK(calls[0].item.gameItemType == 1);
-    CHECK(calls[1].instanceId == 34);
+    CHECK(calls[1].instanceId == 31); // "Town - Fields - Chest 2"
     CHECK(calls[1].item.recordName == "DEATH");
     CHECK(calls[1].item.gameItemType == 4);
 }
@@ -466,4 +554,156 @@ TEST_CASE("location info caches the owning player", "[archipelago]") {
     CHECK(stored->itemName == "Key");
     CHECK(stored->player == kPlayer);
     CHECK_FALSE(client.assignment(6).has_value());
+}
+
+// --- valid locations (slot data) -------------------------------------------------------------
+
+TEST_CASE("no valid locations are known before slot data arrives", "[archipelago]") {
+    ArchipelagoClient client;
+    CHECK_FALSE(client.validLocationsReceived());
+    CHECK(client.scoutableLocationIds().empty());
+    CHECK_FALSE(client.isValidLocation(1));
+}
+
+TEST_CASE("valid locations parse from the world's name -> id object", "[archipelago]") {
+    ArchipelagoClient client;
+    client.markActive();
+    ArchipelagoClient::ingestValidLocationsForTest(
+        R"({"Town - Fields - Chest 2": 2, "Town - Fields - Chest 5": 5})");
+    CHECK(client.validLocationsReceived());
+    CHECK(client.isValidLocation(2));
+    CHECK(client.isValidLocation(5));
+    CHECK_FALSE(client.isValidLocation(1));
+    CHECK(client.scoutableLocationIds() == std::set<int64_t>{2, 5});
+}
+
+TEST_CASE("valid locations also parse from a plain id array", "[archipelago]") {
+    ArchipelagoClient client;
+    client.markActive();
+    ArchipelagoClient::ingestValidLocationsForTest("[2, 501]");
+    CHECK(client.validLocationsReceived());
+    CHECK(client.scoutableLocationIds() == std::set<int64_t>{2, 501});
+}
+
+TEST_CASE("scoutable ids exclude valid ids that are not known chests", "[archipelago]") {
+    ArchipelagoClient client;
+    client.markActive();
+    // 499 is not a chest location in the client's table; 3 is.
+    ArchipelagoClient::ingestValidLocationsForTest("[3, 499]");
+    CHECK(client.isValidLocation(499));
+    CHECK(client.scoutableLocationIds() == std::set<int64_t>{3});
+}
+
+TEST_CASE("non-integer valid-location entries are ignored", "[archipelago]") {
+    ArchipelagoClient client;
+    client.markActive();
+    ArchipelagoClient::ingestValidLocationsForTest(R"({"a": 2, "b": "3", "c": 4.5, "d": null})");
+    CHECK(client.validLocationsReceived());
+    CHECK(client.scoutableLocationIds() == std::set<int64_t>{2});
+}
+
+TEST_CASE("malformed or wrong-shaped valid locations leave nothing to scout", "[archipelago]") {
+    ArchipelagoClient client;
+    client.markActive();
+    for (const char* json : {"not json", "{", "7", R"("text")", "null"}) {
+        INFO("json " << json);
+        ArchipelagoClient::ingestValidLocationsForTest("[2]");
+        ArchipelagoClient::ingestValidLocationsForTest(json);
+        CHECK_FALSE(client.validLocationsReceived());
+        CHECK(client.scoutableLocationIds().empty());
+    }
+}
+
+TEST_CASE("an empty valid-location list is received but scouts nothing", "[archipelago]") {
+    ArchipelagoClient client;
+    client.markActive();
+    ArchipelagoClient::ingestValidLocationsForTest("{}");
+    CHECK(client.validLocationsReceived());
+    CHECK(client.scoutableLocationIds().empty());
+}
+
+TEST_CASE("valid locations with no active client are ignored", "[archipelago]") {
+    ArchipelagoClient::ingestValidLocationsForTest("[2]"); // must not crash
+    ArchipelagoClient client;
+    CHECK_FALSE(client.validLocationsReceived());
+}
+
+TEST_CASE("a new valid-location list replaces the previous one", "[archipelago]") {
+    ArchipelagoClient client;
+    client.markActive();
+    ArchipelagoClient::ingestValidLocationsForTest("[2, 3]");
+    ArchipelagoClient::ingestValidLocationsForTest("[4]");
+    CHECK(client.scoutableLocationIds() == std::set<int64_t>{4});
+}
+
+TEST_CASE("requestChestLocationScouts does not scout while not connected even with valid ids",
+          "[archipelago]") {
+    ArchipelagoClient client;
+    client.markActive();
+    ArchipelagoClient::ingestValidLocationsForTest("[2]");
+    CHECK_FALSE(client.requestChestLocationScouts());
+}
+
+TEST_CASE("shutdown clears the valid locations", "[archipelago]") {
+    ArchipelagoClient client;
+    client.markActive();
+    ArchipelagoClient::ingestValidLocationsForTest("[2]");
+    client.shutdown(); // never initialized: must not call into APCpp
+    CHECK_FALSE(client.validLocationsReceived());
+    CHECK(client.scoutableLocationIds().empty());
+}
+
+// --- reconnect --------------------------------------------------------------------------------
+
+TEST_CASE("a (re)connection forgets valid locations and allows scouting again", "[archipelago]") {
+    ArchipelagoClient client;
+    client.markActive();
+    ArchipelagoClient::ingestValidLocationsForTest("[2]");
+    client.markScoutsRequestedForTest(); // the previous connection already scouted
+    client.cacheAssignmentForTest(2, "Apple");
+
+    ArchipelagoClient::ingestItemClearForTest();
+
+    CHECK_FALSE(client.scoutsRequestedForTest());
+    CHECK_FALSE(client.validLocationsReceived());
+    CHECK(client.scoutableLocationIds().empty());
+    CHECK(client.assignedItemName(2) == "Apple"); // same seed: assignments are kept
+
+    // The new connection's slot data arrives next and is used for the next scout.
+    ArchipelagoClient::ingestValidLocationsForTest("[2, 3]");
+    CHECK(client.scoutableLocationIds() == std::set<int64_t>{2, 3});
+}
+
+TEST_CASE("item clear with no active client is ignored", "[archipelago]") {
+    ArchipelagoClient client;
+    client.markScoutsRequestedForTest();
+    ArchipelagoClient::ingestItemClearForTest(); // no active client: must not crash or reset
+    CHECK(client.scoutsRequestedForTest());
+}
+
+// --- location lookup ----------------------------------------------------------------------------
+
+TEST_CASE("findLocation maps a level's chest instance to its location", "[archipelago]") {
+    // "Town - Fields - Chest 2" is instance 31 of LEVELG1 (ArchipelagoLocations.inc).
+    const auto* location = ArchipelagoClient::findLocation("LEVELG1", 31);
+    REQUIRE(location != nullptr);
+    CHECK(location->name == "Town - Fields - Chest 2");
+    CHECK(location->archipelagoId == 2);
+    CHECK(ArchipelagoClient::findLocation("levelg1", 31) == location); // case-insensitive
+}
+
+TEST_CASE("findLocation keeps instance ids apart by level", "[archipelago]") {
+    // Instance 43 is Fields' chest 14 and Town's chest 1.
+    const auto* fields = ArchipelagoClient::findLocation("LEVELG1", 43);
+    const auto* town = ArchipelagoClient::findLocation("LEVELG2", 43);
+    REQUIRE(fields != nullptr);
+    REQUIRE(town != nullptr);
+    CHECK(fields->name == "Town - Fields - Chest 14");
+    CHECK(town->name == "Town - Town - Chest 1");
+}
+
+TEST_CASE("findLocation returns null for unknown instances and levels", "[archipelago]") {
+    CHECK(ArchipelagoClient::findLocation("LEVELG1", 0) == nullptr);
+    CHECK(ArchipelagoClient::findLocation("NOLEVEL", 31) == nullptr);
+    CHECK(ArchipelagoClient::findLocation("", 31) == nullptr);
 }

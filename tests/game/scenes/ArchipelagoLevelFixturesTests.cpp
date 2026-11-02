@@ -14,11 +14,11 @@ using namespace gdl;
 using namespace gdl::game;
 using gdl::archipelago::ArchipelagoClient;
 
-constexpr s32 kChestInstance = 31; // "Chest 1" of the production location table
+constexpr s32 kChestInstance = 30; // "Town - Fields - Chest 1" (location 1) of the production table
 constexpr s32 kChestSubtype = 46;
 constexpr s32 kTrappedSubtype = 44;
 
-/** A level of thirty-one keys and then a chest, so the chest has instance id 31. */
+/** A level of thirty keys and then a chest, so the chest has instance id 30. */
 std::filesystem::path chestLevel(std::string_view name) {
     const auto directory = test::sampleLevel(name);
     std::string instances;

@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <format>
 
+#include "engine/archipelago/ArchipelagoClient.h"
 #include "engine/core/Types.h"
 #include "engine/io/NativeStateDigest.h"
 
@@ -10,6 +11,8 @@
 #include "game/bosses/SkorneRelics.h"
 #include "game/party/PlayerFigure.h"
 #include "game/players/PowerupEffects.h"
+#include "game/players/ProgressionView.h"
+#include "game/world/PlayerFigure.h"
 
 namespace gdl::game {
 bool BossSequence::appendNativeDigest(NativeStateDigest& digest) const {
@@ -247,13 +250,14 @@ void BossSequence::fallen(const Vec3& where, const Bosses& bosses,
         m_legend->reset();
     }
     const s32 order = LevelRef::orderOf(r.world.ref().realmId);
+    const bool shardsFromItems = archipelago::ArchipelagoClient::progression().shards;
     u16 found = 0;
     for (PlayerRuntime& runtime : players) {
         if (runtime.departed) {
             continue;
         }
         PlayerActor& actor = runtime.actor;
-        if (runtime.life == PlayerLife::Standing) {
+        if (runtime.life == PlayerLife::Standing && !shardsFromItems) {
             actor.save().progress().relics.addShard(order);
         }
         // The narrator counts runes held by everyone still joined, including the fallen

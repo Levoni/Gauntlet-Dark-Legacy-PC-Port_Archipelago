@@ -13,8 +13,18 @@ struct RuneArt {
     std::string_view archive;
 };
 
-// Verified against the retail ITEMS/*/ANIM.PS2 tree names: the runestones are not in POWERUPS.
-constexpr std::array<RuneArt, 13> kRuneArt{{
+// Verified against the retail ITEMS/*/ANIM.PS2 tree names: neither the runestones nor the
+// legend items are in POWERUPS. Each legend item is in its own realm's archive (and in LEVELT).
+constexpr std::array<RuneArt, 22> kRuneArt{{
+    {"QUEST_SWORD", "ITEMS/LEVELD"},
+    {"QUEST_ICE", "ITEMS/LEVELA"},
+    {"QUEST_LAMP", "ITEMS/LEVELI"},
+    {"QUEST_BELLOWS", "ITEMS/LEVELC"},
+    {"QUEST_SOUL", "ITEMS/LEVELE"},
+    {"QUEST_BOOK", "ITEMS/LEVELK"},
+    {"QUEST_PARCH", "ITEMS/LEVELG"},
+    {"QUEST_SLAMP", "ITEMS/LEVELJ"},
+    {"QUEST_JAV", "ITEMS/LEVELB"},
     {"RUNEA1", "ITEMS/LEVELA"},
     {"RUNEA2", "ITEMS/LEVELK"},
     {"RUNEA3", "ITEMS/LEVELK"},

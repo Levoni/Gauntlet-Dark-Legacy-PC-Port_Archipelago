@@ -3,7 +3,8 @@
 #include <algorithm>
 #include <cmath>
 
-#include "game/level/LevelCatalog.h"
+#include "game/players/ProgressionView.h"
+#include "game/world/LevelCatalog.h"
 
 namespace gdl::game {
 
@@ -21,7 +22,7 @@ bool RuneMeter::eligible(s32 rune, s32 realm, std::span<const PartyMember> party
             return false;
         }
         earned |= realm == kBattlefield ? progress.levels.hasBeaten(kBattlefield, 2)
-                                        : progress.relics.hasShard(LevelRef::orderOf(kTemple));
+                                        : shardSeen(progress.relics, LevelRef::orderOf(kTemple));
     }
     return earned;
 }

@@ -111,6 +111,11 @@ public:
     void consume(usize index) { m_portals[index].consumed = true; }
     /** The gates of the portals bound shut, whose glows the tower puts out. */
     std::vector<ShutGate> shutGates() const;
+    /** Opens every portal that is shut but that `access` now lets through, as bind would have
+     * left it (its figure back, its sequences running). Returns the gates opened, whose glows
+     * the tower lights. Snapshots of the shut state taken earlier no longer restore. */
+    std::vector<ShutGate> reopen(RenderDevice& device, const AssetScope& scope,
+                                 const TowerAccess& access);
     void setAlpha(std::string_view tag, f32 alpha);
     /** Carries exits with their supporting floors, including during route-reveal cameras. */
     void syncFloors();

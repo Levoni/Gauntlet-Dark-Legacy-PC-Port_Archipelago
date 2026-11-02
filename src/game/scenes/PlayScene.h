@@ -587,6 +587,7 @@ public:
 private:
     friend class SimulationObserver; // test-only read access, no restoration interface
     u64 m_openGeneration = 0;
+    u32 m_progressionRevision = ~0U; ///< last owned-items revision seen; ~0 forces the first poll
     Simulation m_sim;
     struct OutputFrame {
         u64 epoch = 0;
@@ -680,6 +681,12 @@ private:
     void upgradeFigure(usize player);
     void beginTowerRelics();
     void revealTowerRoutes();
+    /** Adds the shards the seed's shard items grant to every joined character as newly earned;
+     * true if any character gained one. */
+    bool grantOwnedShards();
+    /** Once a frame: when the owned items or options changed, grants shards and, in the tower,
+     * re-evaluates the portals, glows and crystal doors so an unlock takes effect at once. */
+    void refreshProgression();
     void updateTowerRelics(s32 ticks, f32 seconds);
     bool relicCeremonyOn() const;
     static constexpr f32 kLevelUpHealth = 100.0f;

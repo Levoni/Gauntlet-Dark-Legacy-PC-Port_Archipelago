@@ -281,6 +281,8 @@ add_executable(tests
     engine/assets/TextureBindingsTests.cpp
     engine/assets/AssetScopeTests.cpp
     engine/archipelago/ArchipelagoClientTests.cpp
+    engine/archipelago/ProgressionStateTests.cpp
+    engine/archipelago/ArchipelagoProgressionTests.cpp
     engine/assets/ObjectMaterialTests.cpp
     engine/world/AssetAuditTests.cpp
     engine/assets/NativeDataAuditTests.cpp
@@ -439,9 +441,10 @@ add_executable(tests
     game/menu/MenuInputTests.cpp
     game/menu/MainMenuFactoryTests.cpp
     game/menu/OptionMenuTests.cpp
-    game/scenes/TitleSceneTests.cpp
-    game/scenes/IdleScreenTests.cpp
-    game/scenes/AttractSceneTests.cpp
+    game/screens/TitleSceneTests.cpp
+    game/screens/TitleSceneArchipelagoTests.cpp
+    game/screens/IdleScreenTests.cpp
+    game/screens/AttractSceneTests.cpp
     game/config/GameConfigTests.cpp
     game/characters/ClassDataTests.cpp
     game/characters/NativeClassDataTests.cpp
@@ -455,11 +458,14 @@ add_executable(tests
     game/characters/AutoSaveTests.cpp
     game/characters/NameCheatsTests.cpp
     game/characters/PartyTests.cpp
+    game/players/PartyArchipelagoTests.cpp
     game/players/TurboMeterTests.cpp
     game/players/TurboMoveTests.cpp
     game/characters/InventoryTests.cpp
     game/players/MikeyDecoyTests.cpp
     game/characters/RelicsTests.cpp
+    game/players/ProgressionViewTests.cpp
+    game/players/ProgressionConsumersTests.cpp
     game/players/ItemPickupTests.cpp
     game/players/PowerupEffectsTests.cpp
     game/players/EnemyShrinkTests.cpp
@@ -487,20 +493,22 @@ add_executable(tests
     game/players/ItemAttackTests.cpp
     game/players/KnockbackTests.cpp
     game/players/PlayerImpactTests.cpp
-    game/level/LevelWorldTests.cpp
-    game/level/LevelCatalogTests.cpp
-    game/level/LevelItemArchivesTests.cpp
-    game/level/TowerAccessTests.cpp
-    game/characters/LevelRecordTests.cpp
-    game/level/ExitPortalsTests.cpp
-    game/level/LevelTransportersTests.cpp
-    game/scenes/PlaySceneTransportTests.cpp
-    game/scenes/PlaySceneSwitchTests.cpp
-    game/level/SwitchCutsceneTests.cpp
-    game/level/LevelFixturesFloorsTests.cpp
-    game/level/RubbleTests.cpp
-    game/level/SafeRocksTests.cpp
-    game/characters/LevelWatchTests.cpp
+    game/world/LevelWorldTests.cpp
+    game/world/LevelCatalogTests.cpp
+    game/world/LevelItemArchivesTests.cpp
+    game/world/TowerAccessTests.cpp
+    game/world/TowerAccessProgressionTests.cpp
+    game/players/LevelRecordTests.cpp
+    game/world/ExitPortalsTests.cpp
+    game/world/ExitPortalsReopenTests.cpp
+    game/world/LevelTransportersTests.cpp
+    game/screens/PlaySceneTransportTests.cpp
+    game/screens/PlaySceneSwitchTests.cpp
+    game/screens/SwitchCutsceneTests.cpp
+    game/world/LevelFixturesTests.cpp
+    game/world/RubbleTests.cpp
+    game/world/SafeRocksTests.cpp
+    game/players/LevelWatchTests.cpp
     game/enemies/EnemyKindsTests.cpp
     game/enemies/EnemyAnimatorTests.cpp
     game/enemies/EnemyFeedbackTests.cpp
@@ -536,6 +544,8 @@ add_executable(tests
     game/party/MoveStrikesTests.cpp
     game/hud/HelpMessagesTests.cpp
     game/level/LevelTriggersTests.cpp
+    game/world/LevelTriggersProgressionTests.cpp
+    game/world/LevelTriggersRefusalArchipelagoTests.cpp
     game/level/LevelTriggersCheckpointTests.cpp
     game/level/HazardSurfacesTests.cpp
     game/level/RotatorsTests.cpp
@@ -563,6 +573,7 @@ add_executable(tests
     game/tower/TowerRelicsTests.cpp
     game/tower/TowerCompletionTests.cpp
     game/bosses/LegendPresentationTests.cpp
+    game/screens/PlaySceneProgressionTests.cpp
     game/scenes/PlaySceneTests.cpp
     game/scenes/PlaySceneG4Tests.cpp
     game/scenes/MultiplayerJourneyTests.cpp
@@ -584,6 +595,8 @@ add_executable(tests
     game/tower/TowerWelcomeTests.cpp
     game/party/PartyPickupsTests.cpp
     game/level/LevelFixturesTests.cpp
+    game/screens/PartyPickupsArchipelagoTests.cpp
+    game/screens/PartyPickupsAnnounceArchipelagoTests.cpp
     game/enemies/LevelOpponentsTests.cpp
     game/party/PlayerHealthTests.cpp
     game/party/PlayerAttacksTests.cpp

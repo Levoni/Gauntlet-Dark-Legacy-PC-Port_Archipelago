@@ -63,6 +63,11 @@ public:
     bool quitConfirmOpen() const { return menuOpen() && m_quitConfirm; }
     bool optionsOpen() const { return m_optionsMenu.isOpen(); }
     bool loading() const { return m_loadingTimer > 0; }
+    /**
+     * TEST ONLY: enters the loading countdown as choosing Archipelago does, without calling
+     * selectArchipelago() (which would open a real network connection).
+     */
+    void beginLoadingForTest();
     bool burning() const { return m_fire.active(); }
     s32 idleTicks() const { return m_idle; }
     s32 time() const { return m_time; }
@@ -82,6 +87,10 @@ private:
     void loadFireFrames(RenderDevice& device);
     const Texture* staticTexture(std::string_view name, u32 frame = 0);
     void drawGlowText(s32 x, s32 y, std::string_view label);
+    enum class LoadHold : u8 { None, Wait, Cancel };
+    static LoadHold archipelagoHold(const MenuInput& input);
+    TitleOutcome stepLoading(s32 ticks, const MenuInput& input);
+    void cancelLoading();
     void openTitleMenu(bool startMenu = false);
     void openQuitConfirm();
     void openOptionsMenu();

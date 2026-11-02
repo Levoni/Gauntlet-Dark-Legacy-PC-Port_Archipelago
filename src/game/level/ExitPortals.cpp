@@ -310,6 +310,33 @@ std::vector<ExitPortals::ShutGate> ExitPortals::shutGates() const {
     return gates;
 }
 
+std::vector<ExitPortals::ShutGate>
+ExitPortals::reopen(RenderDevice& device, const AssetScope& scope, const TowerAccess& access) {
+    std::vector<ShutGate> opened;
+    ItemArchive* const art = scope.archiveForTree(kFigure);
+    for (Portal& portal : m_portals) {
+        if (!portal.shut || !portal.destination.has_value() ||
+            !access.portalOpen(portal.destination->realmId, gateOf(portal.tag))) {
+            continue;
+        }
+        portal.shut = false;
+        if (m_tree != nullptr && art != nullptr &&
+            portal.model.bind(*m_tree, art->models, art->textures, device)) {
+            portal.archive = art;
+            portal.pose.rest(*m_tree);
+        }
+        advance(portal, 0);
+        portal.ticksLeft = 0;
+        opened.push_back(
+            ShutGate{.world = portal.destination->realmId, .gate = gateOf(portal.tag)});
+    }
+    if (!opened.empty()) {
+        // A snapshot taken while these were shut would restore `shut` but not the figure.
+        m_checkpointBinding = std::make_shared<const u8>(0);
+    }
+    return opened;
+}
+
 /** Starts a portal's sequence; it may not move on until the sequence has played (the waiting
  * one holds its own time). */
 void ExitPortals::advance(Portal& portal, s32 action) {

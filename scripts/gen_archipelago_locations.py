@@ -1,0 +1,292 @@
+#!/usr/bin/env python3
+"""Bake the Archipelago location table, level table and progression item list.
+
+Outputs:
+  src/engine/archipelago/ArchipelagoLocations.inc   every location, as ArchipelagoClient.cpp reads it
+  src/engine/archipelago/ArchipelagoLevels.inc      the randomizable levels in id-slot order
+  Doc/10-29-2026_archipelago-chest-item-swap/archipelago_locations.json   game-agnostic copy
+  Doc/10-29-2026_archipelago-chest-item-swap/archipelago_items.json       progression items appended
+
+Every chest, barrel, runestone and legend item of every level is one location. A chest is an
+itemInstances record of assets/unpacked/LEVELS/LEVEL<name>/world.json whose itemInfos record has
+type 2 (container) and subtype != 43 (barrel), exactly the rule Chests::bind uses; a barrel is the
+same record type with subtype 43. A runestone is a type-1 (powerup) record with subtype 10 and a
+legend item a type-1 record with subtype 13 (its value is the boss realm). Level titles and order
+come from assets/unpacked/wdata/<REALM>.json (the unpacked game data), not from any derived
+inventory file.
+
+Two more kinds are not world.json instances:
+  beat level      one per randomizable level, id = the level's last existing id + 1 (or the
+                  first id of its block when it has none).
+  crystal type    one per crystal gate 2 to 8, placed in the realm that holds the most crystals
+                  of that type across its levels (the tower and Test levels do not count), ids
+                  starting LEVEL_STRIDE above the first id of the last randomizable level.
+                  Gate 1 (the Town's 15 crystals, found only in the tower) has no location.
+
+The Test, Secret and Tower realms are never randomized: they produce no rows, but their level
+slots still count so no other id moves.
+
+Row layout (matches ArchipelagoClient.h LocationInfo):
+    name            "<realm name> - <level title> - <Chest n|Barrel n|Runestone|Legend|Beat
+                    Level>" or "<realm name> - Crystal Type <n> Complete".
+    archipelagoId   level k (0-based, in REALM_ORDER) starts at k * 500 + 1. Within a level the ids
+                    run in order: chests, barrels, the runestone, the legend, the beat level.
+    instanceId      the location's index in the level's itemInstances; -1 for the two new kinds.
+    level           the level's folder name, e.g. "LEVELG1"; empty for crystal locations.
+    realm           the wdata file the level is listed in, without extension, e.g. "TOWN".
+    minPlayers      the instance's minPlayers; 0 for the two new kinds.
+    type            1 chest, 2 barrel, 3 runestone, 4 legend item, 5 beat level, 6 crystal type.
+
+Usage: python scripts/gen_archipelago_locations.py
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+UNPACKED = ROOT / "assets" / "unpacked"
+OUTPUT = ROOT / "src" / "engine" / "archipelago" / "ArchipelagoLocations.inc"
+LEVELS_OUTPUT = ROOT / "src" / "engine" / "archipelago" / "ArchipelagoLevels.inc"
+DOC_DIR = ROOT / "Doc" / "10-29-2026_archipelago-chest-item-swap"
+# Game-agnostic copies for the Archipelago world: no instance ids and no level codes.
+JSON_OUTPUT = DOC_DIR / "archipelago_locations.json"
+ITEMS_JSON_OUTPUT = DOC_DIR / "archipelago_items.json"
+
+# Realm order is part of the id scheme: never reorder, only append.
+REALM_ORDER = ("TOWN", "MOUNT", "CASTLE", "SKY", "FOREST", "DESERT", "ICE", "DREAM", "TEMPLE",
+               "HELL", "BATTLE", "SECRET", "TOWER", "TEST")
+# Human-readable realm names (the game's own: HELL is the Underworld, BATTLE the Battlefield).
+REALM_NAMES = {"TOWN": "Town", "MOUNT": "Mountain", "CASTLE": "Castle", "SKY": "Sky",
+               "FOREST": "Forest", "DESERT": "Desert", "ICE": "Ice", "DREAM": "Dream",
+               "TEMPLE": "Temple", "HELL": "Underworld", "BATTLE": "Battlefield",
+               "SECRET": "Secret", "TOWER": "Tower", "TEST": "Test"}
+EXCLUDED_REALMS = ("SECRET", "TOWER", "TEST")
+LEVEL_STRIDE = 500
+CONTAINER_TYPE = 2
+BARREL_SUBTYPE = 43
+POWERUP_TYPE = 1
+RUNESTONE_SUBTYPE = 10
+LEGEND_SUBTYPE = 13
+CRYSTAL_SUBTYPE = 15
+TYPE_CHEST = 1
+TYPE_BARREL = 2
+TYPE_RUNESTONE = 3
+TYPE_LEGEND = 4
+TYPE_BEAT = 5
+TYPE_CRYSTALS = 6
+# Id order within a level, and the wording of each kind.
+KIND_ORDER = (TYPE_CHEST, TYPE_BARREL, TYPE_RUNESTONE, TYPE_LEGEND)
+KIND_WORDS = {TYPE_CHEST: "Chest", TYPE_BARREL: "Barrel", TYPE_RUNESTONE: "Runestone",
+              TYPE_LEGEND: "Legend"}
+KIND_PLURALS = {TYPE_CHEST: "chests", TYPE_BARREL: "barrels", TYPE_RUNESTONE: "runestone(s)",
+                TYPE_LEGEND: "legend(s)"}
+NUMBERED_KINDS = (TYPE_CHEST, TYPE_BARREL)
+# PlacedItems::kCrystalRealms: a crystal record's value -> the crystal gate it counts toward.
+CRYSTAL_GATE_BY_VALUE = (4, 2, 6, 5, 1, 7, 8, 3, 10, 5, 2, 5, 10, 15)
+CRYSTAL_GATES = tuple(range(2, 9))
+# Progression items (ids append after the chest items, which end at 1083).
+FIRST_PROGRESSION_ITEM_ID = 1084
+PROGRESSION_RECORD = "APPLE"
+PROGRESSION_PRIORITY = 2  # progression
+SHARD_REALMS = ("Town", "Mountain", "Castle", "Sky", "Forest", "Desert", "Ice", "Dream", "Temple",
+                "Underworld")  # the tower's order, bit 1 to 10
+GATE_REALMS = ("Town", "Mountain", "Castle", "Sky", "Forest", "Desert", "Ice", "Dream")  # gate 1 to 8
+LEVEL_UNLOCK_BASE_ID = FIRST_PROGRESSION_ITEM_ID + len(SHARD_REALMS) + len(GATE_REALMS)
+EXPECTED_LEVELS = 51
+
+
+def levels_in_order() -> list[tuple[str, int, int, str, str]]:
+    """(realm file, realm id, place in realm, level name such as "G1", on-screen title) in id order."""
+    result: list[tuple[str, int, int, str, str]] = []
+    for realm in REALM_ORDER:
+        data = json.loads((UNPACKED / "wdata" / f"{realm}.json").read_text(encoding="utf-8"))
+        for index, lv in enumerate(data["levels"]):
+            result.append((realm, int(data["realm"]), index, lv["name"], lv["title"]))
+    return result
+
+
+def is_kind(item_type: int, subtype: int, kind: int) -> bool:
+    """Whether an itemInfos record (type, subtype) is a location of `kind` (TYPE_*)."""
+    if kind == TYPE_CHEST:
+        return item_type == CONTAINER_TYPE and subtype != BARREL_SUBTYPE
+    if kind == TYPE_BARREL:
+        return item_type == CONTAINER_TYPE and subtype == BARREL_SUBTYPE
+    if kind == TYPE_RUNESTONE:
+        return item_type == POWERUP_TYPE and subtype == RUNESTONE_SUBTYPE
+    if kind == TYPE_LEGEND:
+        return item_type == POWERUP_TYPE and subtype == LEGEND_SUBTYPE
+    raise ValueError(f"unknown location kind {kind}")
+
+
+def load_world(level: str) -> dict:
+    return json.loads((UNPACKED / "LEVELS" / f"LEVEL{level}" / "world.json")
+                      .read_text(encoding="utf-8"))
+
+
+def instances_of(world: dict, kind: int) -> list[tuple[int, int]]:
+    """(instance index, minPlayers) of every location of `kind` (TYPE_*) in a loaded world.json."""
+    infos = world["itemInfos"]
+    found = []
+    for index, instance in enumerate(world["itemInstances"]):
+        info = instance.get("info", -1)
+        if not 0 <= info < len(infos):
+            continue
+        if is_kind(infos[info]["type"], infos[info]["subtype"], kind):
+            found.append((index, int(instance.get("minPlayers", 0))))
+    return found
+
+
+def crystal_counts(world: dict) -> dict[int, int]:
+    """How many crystals of each gate a loaded world.json places (PlacedItems::Item::realm's rule)."""
+    infos = world["itemInfos"]
+    counts: dict[int, int] = {}
+    for instance in world["itemInstances"]:
+        info = instance.get("info", -1)
+        if not 0 <= info < len(infos):
+            continue
+        record = infos[info]
+        value = int(record.get("value", -1))
+        if (record["type"] == POWERUP_TYPE and record["subtype"] == CRYSTAL_SUBTYPE
+                and 0 <= value < len(CRYSTAL_GATE_BY_VALUE)):
+            gate = CRYSTAL_GATE_BY_VALUE[value]
+            counts[gate] = counts.get(gate, 0) + 1
+    return counts
+
+
+def crystal_realm(gate: int, totals: dict[str, int]) -> str:
+    """The realm holding the most crystals of `gate`; it must be unique."""
+    if not totals:
+        sys.exit(f"no realm holds crystals of gate {gate}")
+    best = max(totals.values())
+    winners = [realm for realm, count in totals.items() if count == best]
+    if len(winners) != 1:
+        sys.exit(f"gate {gate}: realms {winners} tie with {best} crystals")
+    return winners[0]
+
+
+def add_location(rows: list[str], entries: list[dict], names: set[str], *, name: str,
+                 location_id: int, instance: int, level_code: str, min_players: int, realm: str,
+                 title: str, kind: int, number_key: str | None = None,
+                 number: int = 0) -> None:
+    """Appends one location to the .inc rows and the JSON entries, refusing duplicate names."""
+    for text in (name, level_code, realm):
+        if '"' in text or '\\' in text:
+            sys.exit(f"cannot write {text!r} into a C string literal")
+    if name in names:
+        sys.exit(f"duplicate location name {name}")
+    names.add(name)
+    entry = {"name": name, "id": location_id, "realm": REALM_NAMES[realm], "level": title}
+    if number_key is not None:
+        entry[number_key] = number
+    entry.update({"minPlayers": min_players, "type": kind})
+    entries.append(entry)
+    rows.append(f'    {{"{name}", {{"{name}", {location_id}, {instance}, "{level_code}", '
+                f'{min_players}, "{realm}", {kind}}}}},')
+
+
+def progression_items(level_rows: list[dict]) -> list[dict]:
+    """One item per shard realm, per gate realm and per randomizable level, in id order."""
+    names = [(f"Mirror Shard - {realm}", "Mirror Shard") for realm in SHARD_REALMS]
+    names += [(f"{realm} Realm Unlock", "Realm Unlock") for realm in GATE_REALMS]
+    names += [(row["unlockName"], "Level Unlock") for row in level_rows]
+    return [{"name": name, "id": FIRST_PROGRESSION_ITEM_ID + offset,
+             "priority": PROGRESSION_PRIORITY, "category": category,
+             "recordName": PROGRESSION_RECORD}
+            for offset, (name, category) in enumerate(names)]
+
+
+def write_items_json(level_rows: list[dict]) -> None:
+    """Keeps the chest items and replaces everything from id 1084 with the progression items."""
+    data = json.loads(ITEMS_JSON_OUTPUT.read_text(encoding="utf-8"))
+    kept = [item for item in data["items"] if item["id"] < FIRST_PROGRESSION_ITEM_ID]
+    data["items"] = kept + progression_items(level_rows)
+    ITEMS_JSON_OUTPUT.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8",
+                                 newline="\n")
+
+
+def main() -> None:
+    rows: list[str] = []
+    entries: list[dict] = []
+    level_rows: list[dict] = []
+    names: set[str] = set()
+    totals: dict[int, dict[str, int]] = {gate: {} for gate in CRYSTAL_GATES}
+    last_start = 0
+    for slot, (realm, realm_id, index, level, title) in enumerate(levels_in_order()):
+        if realm in EXCLUDED_REALMS:
+            continue  # the slot still counts, so the ids of the levels after it never move
+        world = load_world(level)
+        groups = [(kind, instances_of(world, kind)) for kind in KIND_ORDER]
+        total = sum(len(found) for _, found in groups)
+        if total >= LEVEL_STRIDE:
+            sys.exit(f"{level} has {total} locations; the id stride is {LEVEL_STRIDE}")
+        start = slot * LEVEL_STRIDE + 1
+        last_start = start
+        counts = ", ".join(f"{len(found)} {KIND_PLURALS[kind]}" for kind, found in groups)
+        rows.append(f"    // {level} {title}: {counts}, beat level {start + total}, "
+                    f"ids from {start}")
+        offset = 0  # each group continues right after the previous one
+        for kind, found in groups:
+            word = KIND_WORDS[kind]
+            for number, (instance, min_players) in enumerate(found, start=1):
+                suffix = f" {number}" if kind in NUMBERED_KINDS else ""
+                if not suffix and number > 1:
+                    sys.exit(f"{level} has more than one {word.lower()}")
+                add_location(rows, entries, names,
+                             name=f"{REALM_NAMES[realm]} - {title} - {word}{suffix}",
+                             location_id=start + offset + number - 1, instance=instance,
+                             level_code=f"LEVEL{level}", min_players=min_players, realm=realm,
+                             title=title, kind=kind,
+                             number_key=word.lower() if suffix else None, number=number)
+            offset += len(found)
+        beat_id = start + total
+        add_location(rows, entries, names,
+                     name=f"{REALM_NAMES[realm]} - {title} - Beat Level",
+                     location_id=beat_id, instance=-1, level_code=f"LEVEL{level}",
+                     min_players=0, realm=realm, title=title, kind=TYPE_BEAT)
+        level_rows.append({"realmId": realm_id, "index": index, "level": f"LEVEL{level}",
+                           "unlockName": f"{REALM_NAMES[realm]} - {title} Unlock",
+                           "beatId": beat_id,
+                           "unlockId": LEVEL_UNLOCK_BASE_ID + len(level_rows)})
+        for gate, count in crystal_counts(world).items():
+            if gate in totals:
+                totals[gate][realm] = totals[gate].get(realm, 0) + count
+    if len(level_rows) != EXPECTED_LEVELS:
+        sys.exit(f"expected {EXPECTED_LEVELS} randomizable levels, found {len(level_rows)}")
+    crystal_base = last_start + LEVEL_STRIDE
+    for gate in CRYSTAL_GATES:
+        realm = crystal_realm(gate, totals[gate])
+        add_location(rows, entries, names,
+                     name=f"{REALM_NAMES[realm]} - Crystal Type {gate} Complete",
+                     location_id=crystal_base + gate - CRYSTAL_GATES[0], instance=-1,
+                     level_code="", min_players=0, realm=realm, title="",
+                     kind=TYPE_CRYSTALS)
+    OUTPUT.write_text(
+        "// Generated by scripts/gen_archipelago_locations.py from assets/unpacked - do not edit "
+        "by hand.\n// Row: {name, {name, archipelagoId, localGameInstanceId, level, minPlayers, "
+        "realm, type}}; type 1 = chest, 2 = barrel, 3 = runestone, 4 = legend, 5 = beat level, "
+        "6 = crystal type.\n"
+        "// clang-format off\n" + "\n".join(rows) + "\n// clang-format on\n",
+        encoding="utf-8", newline="\n")
+    level_lines = [f'    {{{r["realmId"]}, {r["index"]}, "{r["level"]}", "{r["unlockName"]}", '
+                   f'{r["beatId"]}, {r["unlockId"]}}},' for r in level_rows]
+    LEVELS_OUTPUT.write_text(
+        "// Generated by scripts/gen_archipelago_locations.py from assets/unpacked - do not edit "
+        "by hand.\n// Row: {realmId, index in realm, level, unlock item name, beat-level "
+        "location id, unlock item id}, in id-slot order.\n"
+        "// clang-format off\n" + "\n".join(level_lines) + "\n// clang-format on\n",
+        encoding="utf-8", newline="\n")
+    JSON_OUTPUT.write_text(
+        json.dumps({"game": "Gauntlet Dark Legacy",
+                    "source": "scripts/gen_archipelago_locations.py",
+                    "locations": entries}, indent=2) + "\n",
+        encoding="utf-8", newline="\n")
+    write_items_json(level_rows)
+    print(f"wrote {len(names)} locations and {len(level_rows)} levels to "
+          f"{OUTPUT.relative_to(ROOT)}")
+
+
+if __name__ == "__main__":
+    main()

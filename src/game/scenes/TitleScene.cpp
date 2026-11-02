@@ -331,10 +331,7 @@ TitleOutcome TitleScene::step(s32 ticks, const MenuInput& rawInput) {
     const MenuInput input = burning ? MenuInput{} : mapMenuPointer(rawInput, m_pointerTransform);
 
     if (m_loadingTimer > 0) {
-        m_loadingTimer = std::max(0, m_loadingTimer - ticks);
-        m_glowOpacity = static_cast<u8>(std::min(kFullAlpha, m_loadingTimer * kLoadingFadeSlope));
-        m_glowHidden = m_glowOpacity < kGlowHideThreshold;
-        return m_loadingTimer == 0 ? TitleOutcome::StartGame : TitleOutcome::Running;
+        return stepLoading(ticks, input);
     }
 
     if (m_optionsMenu.isOpen()) {
@@ -423,6 +420,52 @@ TitleOutcome TitleScene::step(s32 ticks, const MenuInput& rawInput) {
         m_glowOpacity = static_cast<u8>(std::max(0, m_idle) * kFullAlpha / kIdleFadeTicks);
     }
     return m_idle <= 0 ? TitleOutcome::TimedOut : TitleOutcome::Running;
+}
+
+/**
+ * Whether the loading countdown must wait for, or give up on, the Archipelago connection.
+ * Only an Archipelago game is ever held; Local and Netplay clear the mode before loading.
+ */
+TitleScene::LoadHold TitleScene::archipelagoHold(const MenuInput& input) {
+    const auto* const client = archipelago::ArchipelagoClient::current();
+    if (client == nullptr || !client->archipelagoModeSelected()) {
+        return LoadHold::None;
+    }
+    switch (client->connectState()) {
+    case archipelago::ArchipelagoClient::ConnectState::Ready: return LoadHold::None;
+    case archipelago::ArchipelagoClient::ConnectState::Connecting:
+        return input.back || input.pointerBack ? LoadHold::Cancel : LoadHold::Wait;
+    default: return LoadHold::Cancel; // Refused, or Idle because init/start failed
+    }
+}
+
+/** Counts the loading screen down; starts the game once any Archipelago hold is released. */
+TitleOutcome TitleScene::stepLoading(s32 ticks, const MenuInput& input) {
+    const LoadHold hold = archipelagoHold(input);
+    if (hold == LoadHold::Cancel) {
+        cancelLoading();
+        return TitleOutcome::Running;
+    }
+    // Waiting for slot data keeps the loading screen up: the timer never reaches 0.
+    m_loadingTimer = std::max(hold == LoadHold::Wait ? 1 : 0, m_loadingTimer - ticks);
+    m_glowOpacity = static_cast<u8>(std::min(kFullAlpha, m_loadingTimer * kLoadingFadeSlope));
+    m_glowHidden = m_glowOpacity < kGlowHideThreshold;
+    return m_loadingTimer == 0 ? TitleOutcome::StartGame : TitleOutcome::Running;
+}
+
+/** Abandons an Archipelago start and returns to the Local / Netplay / Archipelago menu. */
+void TitleScene::cancelLoading() {
+    log::warn("Archipelago: connection refused or cancelled; returning to the title menu");
+    m_loadingTimer = 0;
+    clearArchipelagoMode();
+    m_glowHidden = false;
+    m_idle = kIdleTicks;
+    openTitleMenu(true);
+}
+
+void TitleScene::beginLoadingForTest() {
+    m_titleMenu.close();
+    m_loadingTimer = kLoadingTicks;
 }
 
 void TitleScene::openTitleMenu(bool startMenu) {

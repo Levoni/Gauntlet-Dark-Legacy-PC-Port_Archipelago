@@ -4,6 +4,7 @@
 #include <memory>
 #include <optional>
 #include <span>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -163,6 +164,14 @@ public:
     bool applyArchipelagoItem(RenderDevice& device, const WorldLayout& layout,
                               const AssetScope& scope, const WorldCollision* collision,
                               s32 instance, s32 record, s32 containerRecord);
+    /** Record names of what a shut chest holds and the container it is. */
+    struct ContentsNames {
+        std::string contents;  ///< the held record (a choice list until opened), or "empty"
+        std::string container; ///< the chest's own record
+    };
+    /** What the shut, shown chest whose ItemInstance index is `instance` holds now, or
+     * nullopt when there is no such chest (the same chests applyArchipelagoItem accepts). */
+    std::optional<ContentsNames> shutContentsNames(s32 instance) const;
     /** What came out of an opened chest lies in it as dropped item number `item`. */
     void hold(usize chest, s32 item);
     /** The open chest `visitor` is against that still holds something (touching it is how

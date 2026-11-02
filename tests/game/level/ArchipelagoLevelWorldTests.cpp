@@ -105,9 +105,10 @@ TEST_CASE("every placeable Archipelago pickup has art in G1's pickup scope",
             runes.push_back(name);
         }
     }
-    REQUIRE(runes.size() == 13);
+    REQUIRE(runes.size() == 22); // 13 runestones and 9 legend items
     const std::vector<std::string> firstTen(runes.begin(), runes.begin() + 10);
-    const std::vector<std::string> rest(runes.begin() + 10, runes.end());
+    const std::vector<std::string> second(runes.begin() + 10, runes.begin() + 20);
+    const std::vector<std::string> rest(runes.begin() + 20, runes.end());
 
     // Chests and Death are not pickups; a Time Bomb only ever sits in a trapped chest.
     const auto placeable = [](const ItemInfo& info) {
@@ -116,8 +117,8 @@ TEST_CASE("every placeable Archipelago pickup has art in G1's pickup scope",
     std::vector<std::string> unreachable;
     usize checked = 0;
     // Records served by POWERUPS need no assignment; the runes are assigned one chest each
-    // (G1 has ten chests, hence two batches), after which the whole table must be reachable.
-    for (const auto* batch : {&firstTen, &rest}) {
+    // (G1 has ten chests, hence three batches), after which the whole table must be reachable.
+    for (const auto* batch : {&firstTen, &second, &rest}) {
         RealG1 g1(root, batch);
         const AssetScope scope(g1.world.placedItems().archives());
         for (const ItemInfo& info : archipelagoItemInfos()) {
