@@ -1,6 +1,6 @@
 {
   "game": "Gauntlet Dark Legacy",
-  "source": "scripts/gen_archipelago_locations.py",
+  "source": "tools/archipelago/gen_archipelago_locations.py",
   "locations": [
     {
       "name": "Town - Fields - Chest 1",

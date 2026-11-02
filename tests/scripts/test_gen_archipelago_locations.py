@@ -4,13 +4,13 @@ import pathlib
 import sys
 import unittest
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "scripts"))
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tools" / "archipelago"))
 
 import gen_archipelago_locations as gen  # noqa: E402
 
-DOC = pathlib.Path(__file__).resolve().parents[2] / "Doc" / "10-29-2026_archipelago-chest-item-swap"
-LOCATIONS = json.loads((DOC / "archipelago_locations.json").read_text(encoding="utf-8"))["locations"]
-ITEMS = json.loads((DOC / "archipelago_items.json").read_text(encoding="utf-8"))["items"]
+EXPORTS = pathlib.Path(__file__).resolve().parents[2] / "assets" / "archipelago"
+LOCATIONS = json.loads((EXPORTS / "archipelago_locations.json").read_text(encoding="utf-8"))["locations"]
+ITEMS = json.loads((EXPORTS / "archipelago_items.json").read_text(encoding="utf-8"))["items"]
 
 LEGACY_TYPES = (1, 2, 3, 4)  # chest, barrel, runestone, legend
 BEAT = 5

@@ -1,6 +1,6 @@
 # Spec: Archipelago Randomizer Replaces Chest Contents on Level Load
 
-> **Update 2026-10-31:** Test, Secret and Tower levels no longer have Archipelago locations. Two location kinds were added: beat level (type 5) and crystal type complete (type 6), plus 69 progression items (IDs 1084 to 1152). See `Doc/10-31-2026_archipelago-progression-items-locations/Spec.md`.
+> **Update 2026-10-31:** Test, Secret and Tower levels no longer have Archipelago locations. Two location kinds were added: beat level (type 5) and crystal type complete (type 6), plus 69 progression items (IDs 1084 to 1152). See `Doc/10-31-2026_archipelago-progression-items-locations/Spec.md`. The exported item and location lists are now in `assets/archipelago/` and the generators in `tools/archipelago/`.
 
 ## 1. Overview
 
@@ -209,7 +209,7 @@ Lifecycle and ownership:
 ### Decisions made during implementation (supersede the recommendations above)
 - **Session client:** `ArchipelagoClient::session()` is a process-wide instance that is never destroyed. It is shut down explicitly on app exit, including the error-exit path. `current()` is the global accessor.
 - **Item mapping:** keys are human-readable item names. Every entry was verified against the chest contents in `assets/unpacked/LEVELS/*/world.json`. There are 72 entries: 58 chest items, Key Ring, Death and 13 runestones. IDs are sequential from 1000, append-only.
-- **Item table:** a baked Archipelago item table is generated from LEVELT2 by `scripts/gen_archipelago_items.py`. It is appended to the level's item table at load when Archipelago mode is on, so existing record indices never change. When a name appears more than once, the first record wins.
+- **Item table:** a baked Archipelago item table is generated from LEVELT2 by `tools/archipelago/gen_archipelago_items.py`. It is appended to the level's item table at load when Archipelago mode is on, so existing record indices never change. When a name appears more than once, the first record wins.
 - **Chest type:** follows contents. A Time Bomb makes it a trapped chest (CHESTEXP). Anything else makes it a normal chest (CHEST). Gold, silver and trapped chests are converted to match.
 - **Locations:** each location names its level. The current 10 locations are LEVELG1, the only level where all 10 instance ids are chests. This is an assumption to confirm.
 - **Matching:** items are matched by exact record name, never by type/subtype. Only items owned by this player's slot are applied, and slot 0 or an unknown slot counts as not ours.

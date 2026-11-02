@@ -109,7 +109,7 @@ struct LocationRow {
 
 // Every location of every level (chests, barrels, runestones, legend items): Archipelago name,
 // id, level-specific instance id, level code, minimum party size, realm and type. Generated from
-// assets/unpacked by scripts/gen_archipelago_locations.py; ids are level index * 500 + the
+// assets/unpacked by tools/archipelago/gen_archipelago_locations.py; ids are level index * 500 + the
 // location's place in its level, so never reorder levels. Regenerate instead of editing by hand.
 constexpr LocationRow LOCATION_ROWS[] = {
 #include "engine/archipelago/ArchipelagoLocations.inc"
