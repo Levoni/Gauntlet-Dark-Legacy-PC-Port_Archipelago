@@ -7,11 +7,13 @@ Outputs:
   assets/archipelago/archipelago_locations.json                          game-agnostic copy
   assets/archipelago/archipelago_items.json                              progression items appended
 
-Every chest, barrel, runestone and legend item of every level is one location. A chest is an
+Every chest, barrel, runestone, legend item and gargoyle key of every level is one location. A chest is an
 itemInstances record of assets/unpacked/LEVELS/LEVEL<name>/world.json whose itemInfos record has
 type 2 (container) and subtype != 43 (barrel), exactly the rule Chests::bind uses; a barrel is the
 same record type with subtype 43. A runestone is a type-1 (powerup) record with subtype 10 and a
-legend item a type-1 record with subtype 13 (its value is the boss realm). Level titles and order
+legend item a type-1 record with subtype 13 (its value is the boss realm). A gargoyle key is a
+type-1 record with subtype 16 (its value is the statue: 0 serpent, 1 eagle, 2 lion). Level titles
+and order
 come from assets/unpacked/wdata/<REALM>.json (the unpacked game data), not from any derived
 inventory file.
 
@@ -28,14 +30,18 @@ slots still count so no other id moves.
 
 Row layout (matches ArchipelagoClient.h LocationInfo):
     name            "<realm name> - <level title> - <Chest n|Barrel n|Runestone|Legend|Beat
-                    Level>" or "<realm name> - Crystal Type <n> Complete".
+                    Level|Gargoyle Key n>" or "<realm name> - Crystal Type <n> Complete".
     archipelagoId   level k (0-based, in REALM_ORDER) starts at k * 500 + 1. Within a level the ids
-                    run in order: chests, barrels, the runestone, the legend, the beat level.
-    instanceId      the location's index in the level's itemInstances; -1 for the two new kinds.
+                    run in order: chests, barrels, the runestone, the legend, the beat level,
+                    then the gargoyle keys. Gargoyle keys were added after the beat-level ids
+                    were fixed, so they follow the beat level; no earlier id moved.
+    instanceId      the location's index in the level's itemInstances; -1 for beat level and
+                    crystal type.
     level           the level's folder name, e.g. "LEVELG1"; empty for crystal locations.
     realm           the wdata file the level is listed in, without extension, e.g. "TOWN".
-    minPlayers      the instance's minPlayers; 0 for the two new kinds.
-    type            1 chest, 2 barrel, 3 runestone, 4 legend item, 5 beat level, 6 crystal type.
+    minPlayers      the instance's minPlayers; 0 for beat level and crystal type.
+    type            1 chest, 2 barrel, 3 runestone, 4 legend item, 5 beat level, 6 crystal type,
+                    7 gargoyle key (the JSON copy also names its statue in "gargoyle").
 
 Usage: python tools/archipelago/gen_archipelago_locations.py
 """
@@ -71,12 +77,16 @@ POWERUP_TYPE = 1
 RUNESTONE_SUBTYPE = 10
 LEGEND_SUBTYPE = 13
 CRYSTAL_SUBTYPE = 15
+GARGOYLE_SUBTYPE = 16
 TYPE_CHEST = 1
 TYPE_BARREL = 2
 TYPE_RUNESTONE = 3
 TYPE_LEGEND = 4
 TYPE_BEAT = 5
 TYPE_CRYSTALS = 6
+TYPE_GARGOYLE = 7
+# A gargoyle key record's value -> the statue it counts toward (Relics::gargoylePieces order).
+GARGOYLE_KINDS = ("Serpent", "Eagle", "Lion")
 # Id order within a level, and the wording of each kind.
 KIND_ORDER = (TYPE_CHEST, TYPE_BARREL, TYPE_RUNESTONE, TYPE_LEGEND)
 KIND_WORDS = {TYPE_CHEST: "Chest", TYPE_BARREL: "Barrel", TYPE_RUNESTONE: "Runestone",
@@ -139,6 +149,24 @@ def instances_of(world: dict, kind: int) -> list[tuple[int, int]]:
     return found
 
 
+def gargoyle_keys(world: dict) -> list[tuple[int, int, str]]:
+    """(instance index, minPlayers, statue) of every gargoyle key a loaded world.json places."""
+    infos = world["itemInfos"]
+    found = []
+    for index, instance in enumerate(world["itemInstances"]):
+        info = instance.get("info", -1)
+        if not 0 <= info < len(infos):
+            continue
+        record = infos[info]
+        if record["type"] != POWERUP_TYPE or record["subtype"] != GARGOYLE_SUBTYPE:
+            continue
+        value = int(record.get("value", -1))
+        if not 0 <= value < len(GARGOYLE_KINDS):
+            sys.exit(f"gargoyle key {record['name']} has unknown statue value {value}")
+        found.append((index, int(instance.get("minPlayers", 0)), GARGOYLE_KINDS[value]))
+    return found
+
+
 def crystal_counts(world: dict) -> dict[int, int]:
     """How many crystals of each gate a loaded world.json places (PlacedItems::Item::realm's rule)."""
     infos = world["itemInfos"]
@@ -170,7 +198,7 @@ def crystal_realm(gate: int, totals: dict[str, int]) -> str:
 def add_location(rows: list[str], entries: list[dict], names: set[str], *, name: str,
                  location_id: int, instance: int, level_code: str, min_players: int, realm: str,
                  title: str, kind: int, number_key: str | None = None,
-                 number: int = 0) -> None:
+                 number: int = 0, extra: dict | None = None) -> None:
     """Appends one location to the .inc rows and the JSON entries, refusing duplicate names."""
     for text in (name, level_code, realm):
         if '"' in text or '\\' in text:
@@ -181,6 +209,8 @@ def add_location(rows: list[str], entries: list[dict], names: set[str], *, name:
     entry = {"name": name, "id": location_id, "realm": REALM_NAMES[realm], "level": title}
     if number_key is not None:
         entry[number_key] = number
+    if extra:
+        entry.update(extra)
     entry.update({"minPlayers": min_players, "type": kind})
     entries.append(entry)
     rows.append(f'    {{"{name}", {{"{name}", {location_id}, {instance}, "{level_code}", '
@@ -220,13 +250,15 @@ def main() -> None:
         world = load_world(level)
         groups = [(kind, instances_of(world, kind)) for kind in KIND_ORDER]
         total = sum(len(found) for _, found in groups)
-        if total >= LEVEL_STRIDE:
-            sys.exit(f"{level} has {total} locations; the id stride is {LEVEL_STRIDE}")
+        keys = gargoyle_keys(world)
+        used = total + 1 + len(keys)  # + 1: the beat level
+        if used > LEVEL_STRIDE:
+            sys.exit(f"{level} has {used} locations; the id stride is {LEVEL_STRIDE}")
         start = slot * LEVEL_STRIDE + 1
         last_start = start
         counts = ", ".join(f"{len(found)} {KIND_PLURALS[kind]}" for kind, found in groups)
         rows.append(f"    // {level} {title}: {counts}, beat level {start + total}, "
-                    f"ids from {start}")
+                    f"{len(keys)} gargoyle key(s), ids from {start}")
         offset = 0  # each group continues right after the previous one
         for kind, found in groups:
             word = KIND_WORDS[kind]
@@ -246,6 +278,13 @@ def main() -> None:
                      name=f"{REALM_NAMES[realm]} - {title} - Beat Level",
                      location_id=beat_id, instance=-1, level_code=f"LEVEL{level}",
                      min_players=0, realm=realm, title=title, kind=TYPE_BEAT)
+        for number, (instance, min_players, statue) in enumerate(keys, start=1):
+            add_location(rows, entries, names,
+                         name=f"{REALM_NAMES[realm]} - {title} - Gargoyle Key {number}",
+                         location_id=beat_id + number, instance=instance,
+                         level_code=f"LEVEL{level}", min_players=min_players, realm=realm,
+                         title=title, kind=TYPE_GARGOYLE, number_key="gargoyleKey",
+                         number=number, extra={"gargoyle": statue})
         level_rows.append({"realmId": realm_id, "index": index, "level": f"LEVEL{level}",
                            "unlockName": f"{REALM_NAMES[realm]} - {title} Unlock",
                            "beatId": beat_id,
@@ -267,7 +306,7 @@ def main() -> None:
         "// Generated by tools/archipelago/gen_archipelago_locations.py from assets/unpacked - do not edit "
         "by hand.\n// Row: {name, {name, archipelagoId, localGameInstanceId, level, minPlayers, "
         "realm, type}}; type 1 = chest, 2 = barrel, 3 = runestone, 4 = legend, 5 = beat level, "
-        "6 = crystal type.\n"
+        "6 = crystal type, 7 = gargoyle key.\n"
         "// clang-format off\n" + "\n".join(rows) + "\n// clang-format on\n",
         encoding="utf-8", newline="\n")
     level_lines = [f'    {{{r["realmId"]}, {r["index"]}, "{r["level"]}", "{r["unlockName"]}", '

@@ -21,11 +21,13 @@ struct AP_NetworkItem;
 
 namespace gdl::archipelago {
 
-/** LocationInfo::type values. Only chests take part in item swapping; the rest are table-only. */
+/** LocationInfo::type values. Only chests take part in item swapping; the rest are table-only.
+ * Types 5 (beat level) and 6 (crystal type) are in ProgressionItems.h. */
 inline constexpr int32_t kLocationTypeChest = 1;
 inline constexpr int32_t kLocationTypeBarrel = 2;
 inline constexpr int32_t kLocationTypeRunestone = 3;
 inline constexpr int32_t kLocationTypeLegend = 4;
+inline constexpr int32_t kLocationTypeGargoyleKey = 7; ///< a gargoyle key floor pickup
 
 /**
  * Structure to hold location information for Archipelago items.

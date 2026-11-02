@@ -2725,6 +2725,8 @@ Brings the earlier chest-swap documents in line (Test and Secret levels are gone
 
 > **Paths moved after implementation:** the generators now live in `tools/archipelago/` (`gen_archipelago_locations.py`, `gen_archipelago_items.py`; run them as `python tools/archipelago/<name>.py`), and the exported lists in `assets/archipelago/` (`archipelago_items.json`, `archipelago_locations.json`). The listings in this plan show the original `scripts/` and `Doc/10-29-2026_archipelago-chest-item-swap/` paths.
 
+> **Follow-up 2026-11-02:** gargoyle keys were added as location type 7 (23 rows, after each level's beat-level id). The location list now has 3017 entries. The Python tests also check that the exported chest items match `ITEM_NAME_TO_MAPPING` and that the level unlock items match `ArchipelagoLevels.inc`.
+
 ## Execution log (2026-10-31, subagent-driven)
 
 Tasks 1 to 9 were implemented by fresh subagents, each followed by a spec-compliance review and a code-quality review with fixes. Nothing was committed (the developer has not asked for commits).

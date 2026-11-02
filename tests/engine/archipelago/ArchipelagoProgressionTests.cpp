@@ -162,6 +162,24 @@ TEST_CASE("finishing a level is detected when the seed has its location",
     CHECK_FALSE(ArchipelagoClient::notifyLevelBeaten(7, 9).has_value());
 }
 
+TEST_CASE("gargoyle keys are locations that follow their level's beat level",
+          "[archipelago][progression]") {
+    const auto* fields = ArchipelagoClient::findLocationById(64); // beat level 63 + 1
+    REQUIRE(fields != nullptr);
+    CHECK(fields->name == "Town - Fields - Gargoyle Key 1");
+    CHECK(fields->type == gdl::archipelago::kLocationTypeGargoyleKey);
+    CHECK(fields->level == "LEVELG1");
+    CHECK(fields->localGameInstanceId >= 0); // a real world.json instance
+    CHECK(ArchipelagoClient::findLocation("LEVELG1", fields->localGameInstanceId) == fields);
+    // Dream - Illusion places two lion keys after its beat level (20567).
+    CHECK(ArchipelagoClient::findLocationById(20568)->name == "Dream - Illusion - Gargoyle Key 1");
+    CHECK(ArchipelagoClient::findLocationById(20569)->name == "Dream - Illusion - Gargoyle Key 2");
+    // Adding them moved no earlier location.
+    CHECK(ArchipelagoClient::findLocationById(63)->name == "Town - Fields - Beat Level");
+    CHECK(ArchipelagoClient::findLocationById(62)->type !=
+          gdl::archipelago::kLocationTypeGargoyleKey);
+}
+
 TEST_CASE("detection works with every item option off", "[archipelago][progression]") {
     ModeClient mode;
     REQUIRE(allOff(ArchipelagoClient::progression()));

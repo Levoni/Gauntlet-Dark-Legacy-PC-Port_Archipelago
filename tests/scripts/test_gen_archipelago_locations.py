@@ -1,6 +1,7 @@
 """The committed Archipelago location and item lists keep their old ids and gain the new ones."""
 import json
 import pathlib
+import re
 import sys
 import unittest
 
@@ -12,9 +13,18 @@ EXPORTS = pathlib.Path(__file__).resolve().parents[2] / "assets" / "archipelago"
 LOCATIONS = json.loads((EXPORTS / "archipelago_locations.json").read_text(encoding="utf-8"))["locations"]
 ITEMS = json.loads((EXPORTS / "archipelago_items.json").read_text(encoding="utf-8"))["items"]
 
+SRC = pathlib.Path(__file__).resolve().parents[2] / "src" / "engine" / "archipelago"
+CLIENT_CPP = SRC / "ArchipelagoClient.cpp"
+LEVELS_INC = SRC / "ArchipelagoLevels.inc"
+# {"Gold Bar", {"Gold Bar", 1000, kTypePowerup, kSubGold, "TREAS_BAR1", kFiller}},
+CLIENT_ROW = re.compile(r'\{"[^"]+", \{"([^"]+)", (\d+), \w+, \w+, "([^"]+)", (\w+)\}\}')
+# {7, 0, "LEVELG1", "Town - Fields Unlock", 63, 1102},
+LEVEL_ROW = re.compile(r'\{\d+, \d+, "[^"]+", "([^"]+)", \d+, (\d+)\}')
+
 LEGACY_TYPES = (1, 2, 3, 4)  # chest, barrel, runestone, legend
 BEAT = 5
 CRYSTALS = 6
+GARGOYLE = 7
 CRYSTAL_REALMS = {2: "Town", 3: "Mountain", 4: "Castle", 5: "Sky", 6: "Forest", 7: "Desert",
                   8: "Ice"}
 
@@ -61,6 +71,25 @@ class LocationListTests(unittest.TestCase):
             self.assertEqual(entry["realm"], CRYSTAL_REALMS[gate])
         self.assertFalse([e for e in LOCATIONS if "Crystal Type 1 " in e["name"]])
 
+    def test_gargoyle_keys_follow_their_levels_beat_level(self):
+        keys = of_type(GARGOYLE)
+        # 23 floor keys in the randomizable levels (the test level's three are excluded).
+        self.assertEqual(len(keys), 23)
+        counts = {}
+        for entry in keys:
+            counts[entry["gargoyle"]] = counts.get(entry["gargoyle"], 0) + 1
+        self.assertEqual(counts, {"Serpent": 5, "Eagle": 6, "Lion": 12})
+        beats = {(e["realm"], e["level"]): e["id"] for e in of_type(BEAT)}
+        for entry in keys:
+            beat = beats[(entry["realm"], entry["level"])]
+            self.assertEqual(entry["id"], beat + entry["gargoyleKey"], entry["name"])
+            self.assertEqual(entry["name"],
+                             f'{entry["realm"]} - {entry["level"]} - Gargoyle Key '
+                             f'{entry["gargoyleKey"]}')
+        by_name = {entry["name"]: entry["id"] for entry in keys}
+        self.assertEqual(by_name["Town - Fields - Gargoyle Key 1"], 64)
+        self.assertEqual(by_name["Dream - Illusion - Gargoyle Key 2"], 20569)
+
     def test_location_ids_are_unique(self):
         ids = [entry["id"] for entry in LOCATIONS]
         self.assertEqual(len(ids), len(set(ids)))
@@ -85,6 +114,16 @@ class GeneratorTests(unittest.TestCase):
         self.assertTrue(gen.is_kind(1, 13, gen.TYPE_LEGEND))
         with self.assertRaises(ValueError):
             gen.is_kind(2, 5, 99)
+
+    def test_gargoyle_keys_are_read_with_their_statue(self):
+        world = {"itemInfos": [{"type": 1, "subtype": 16, "name": "GARGLION", "value": 2},
+                               {"type": 1, "subtype": 3, "name": "APPLE", "value": 25},
+                               {"type": 1, "subtype": 16, "name": "GARGODD", "value": 7}],
+                 "itemInstances": [{"info": 1}, {"info": 0, "minPlayers": 2}, {"info": 9}]}
+        self.assertEqual(gen.gargoyle_keys(world), [(1, 2, "Lion")])
+        world["itemInstances"].append({"info": 2})
+        with self.assertRaises(SystemExit):  # an unknown statue value is refused, not guessed
+            gen.gargoyle_keys(world)
 
     def test_crystal_realm_requires_a_unique_winner(self):
         with self.assertRaises(SystemExit):
@@ -116,6 +155,26 @@ class ItemListTests(unittest.TestCase):
     def test_the_original_items_are_untouched(self):
         old = [item for item in ITEMS if item["id"] < 1084]
         self.assertEqual([item["id"] for item in old], list(range(1000, 1084)))
+
+    def test_chest_items_match_the_client_table(self):
+        # The generator copies the chest items through unchanged, so check them against the
+        # client's ITEM_NAME_TO_MAPPING to catch drift between the C++ table and the export.
+        source = CLIENT_CPP.read_text(encoding="utf-8")
+        start = source.index("ITEM_NAME_TO_MAPPING = {")
+        block = source[start:source.index("\n};", start)]
+        priorities = {"kFiller": 0, "kUseful": 1, "kProgression": 2, "kTrap": 3}
+        table = {int(m[2]): (m[1], priorities[m[4]], m[3]) for m in CLIENT_ROW.finditer(block)}
+        self.assertEqual(len(table), 84)
+        exported = {item["id"]: (item["name"], item["priority"], item["recordName"])
+                    for item in ITEMS if item["id"] < 1084}
+        self.assertEqual(exported, table)
+
+    def test_level_unlock_items_match_the_level_table(self):
+        rows = LEVEL_ROW.findall(LEVELS_INC.read_text(encoding="utf-8"))
+        self.assertEqual(len(rows), 51)
+        by_id = {item["id"]: item["name"] for item in ITEMS}
+        for name, item_id in rows:
+            self.assertEqual(by_id[int(item_id)], name)
 
 
 if __name__ == "__main__":

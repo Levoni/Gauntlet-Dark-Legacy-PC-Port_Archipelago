@@ -134,6 +134,9 @@ The shard family's ninth and tenth items belong to the Temple and Underworld bos
 |-|-|-|-|-|
 | Beat level | `<Realm> - <Level> - Beat Level` | New value 5 | none | the level |
 | Crystal type complete | `<Realm> - Crystal Type <n> Complete` | New value 6 | none | none |
+| Gargoyle key | `<Realm> - <Level> - Gargoyle Key <n>` | New value 7 | the key's instance | the level |
+
+Gargoyle keys (added 2026-11-02) are the 23 serpent, eagle and lion key pickups placed in the randomizable levels; the Test level's keys are excluded. Each takes the IDs right after its level's beat-level location (for example Town - Fields: beat level 63, gargoyle key 64), so no earlier ID moved. The exported list also names the statue (`"gargoyle": "Serpent" | "Eagle" | "Lion"`). Like runestones and legend items, they are table-only: they are not item-swapped or detected yet.
 
 Types 5 and 6 are not chest locations, so they are never scouted for item swapping unless a later feature chooses to.
 
