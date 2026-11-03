@@ -274,6 +274,7 @@ void LevelFixtures::bind(const Resources& resources) {
                  level != nullptr ? level->tuning.trapTimeScale(resources.difficultyGain) : 1.0f,
                  trapDamageScale());
     m_barrels.bind(device, world.layout(), scope, &world.collision());
+    applyArchipelagoBarrels();
     m_safeRocks.bind(device, world.layout(), world.items());
     m_scenery.bind(device, world.layout(), scope, &world.collision());
 }
@@ -307,6 +308,37 @@ void LevelFixtures::applyArchipelagoChests() {
         return true;
     };
     client->applyChestOverrides(world.ref().directoryName(), convert);
+}
+void LevelFixtures::applyArchipelagoBarrels() {
+    auto* client = archipelago::ArchipelagoClient::current();
+    if (client == nullptr || !client->archipelagoModeSelected() || !m_resources.has_value()) {
+        return;
+    }
+    LevelWorld& world = m_resources->world;
+    const auto convert = [&](int64_t instance, const archipelago::ItemMapping& item) {
+        // A Time Bomb cannot lie on the floor: a Rotten Apple stands in for it (as floor pickups
+        // do).
+        const std::string_view recordName =
+            item.recordName == "TIMEBOMB" ? "GAPPLE" : std::string_view{item.recordName};
+        if (!world.archipelagoArtReachable(recordName)) {
+            log::warn("Level: barrel {} stays vanilla; the art for {} is unavailable", instance,
+                      recordName);
+            return false;
+        }
+        const s32 record = world.archipelagoRecord(recordName);
+        if (record < 0) {
+            return false;
+        }
+        // A scroll opens at its first page; every other pickup takes no count.
+        const s32 count = recordName == "SCROLL" ? 1 : 0;
+        if (!m_barrels.applyArchipelagoItem(static_cast<s32>(instance), record, count)) {
+            return false;
+        }
+        log::info("Archipelago: {} barrel {} now holds {} [{}]", world.ref().directoryName(),
+                  instance, item.name, recordName);
+        return true;
+    };
+    client->applyBarrelOverrides(world.ref().directoryName(), convert);
 }
 void LevelFixtures::clear() {
     m_checkpointBinding = std::make_shared<const u8>(0);
