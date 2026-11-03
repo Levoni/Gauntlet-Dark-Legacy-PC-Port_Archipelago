@@ -663,6 +663,28 @@ TEST_CASE("legend randomization option treats junk as off", "[archipelago]") {
     CHECK_FALSE(client.legendRandomization());
 }
 
+TEST_CASE("legend locations are scoutable only when randomized and valid", "[archipelago]") {
+    ArchipelagoClient client;
+    client.markActive();
+    // 1077 is the Cemetary legend (type 4); 2 is a chest.
+    ArchipelagoClient::ingestValidLocationsForTest("[2, 1077]");
+
+    // Legend off: 1077 is excluded, the chest remains.
+    CHECK(client.scoutableLocationIds() == std::set<int64_t>{2});
+
+    // Legend on: 1077 joins the set.
+    CHECK(client.ingestSlotOptionForTest("legend_randomization", "1"));
+    CHECK(client.scoutableLocationIds() == std::set<int64_t>{2, 1077});
+}
+
+TEST_CASE("legend locations not in valid list stay out of scouting", "[archipelago]") {
+    ArchipelagoClient client;
+    client.markActive();
+    CHECK(client.ingestSlotOptionForTest("legend_randomization", "1"));
+    ArchipelagoClient::ingestValidLocationsForTest("[2]"); // legend 1077 not listed
+    CHECK(client.scoutableLocationIds() == std::set<int64_t>{2});
+}
+
 TEST_CASE("requestChestLocationScouts does not scout while not connected even with valid ids",
           "[archipelago]") {
     ArchipelagoClient client;

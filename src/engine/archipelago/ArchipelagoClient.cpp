@@ -405,11 +405,13 @@ bool ArchipelagoClient::isValidLocation(int64_t locationId) const {
 std::set<int64_t> ArchipelagoClient::scoutableLocationIds() const {
     std::set<int64_t> ids;
     const bool keysOn = m_gargoyleKeyRandomization.load();
+    const bool legendsOn = m_legendRandomization.load();
     const std::scoped_lock lock(m_validMutex);
     for (const auto& [name, info] : LOCATION_NAME_TO_ID) {
         const bool swappable = info.type == kLocationTypeChest ||
                                info.type == kLocationTypeRunestone ||
-                               (keysOn && info.type == kLocationTypeGargoyleKey);
+                               (keysOn && info.type == kLocationTypeGargoyleKey) ||
+                               (legendsOn && info.type == kLocationTypeLegend);
         if (swappable && m_validLocations.contains(info.archipelagoId)) {
             ids.insert(info.archipelagoId);
         }
