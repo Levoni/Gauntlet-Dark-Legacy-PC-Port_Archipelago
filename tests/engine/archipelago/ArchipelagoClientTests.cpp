@@ -699,6 +699,27 @@ TEST_CASE("a reconnect clears the barrel toggle", "[archipelago][barrel]") {
     CHECK_FALSE(client.barrelRandomization());
 }
 
+TEST_CASE("barrel locations are scoutable only when the toggle is on", "[archipelago][barrel]") {
+    ArchipelagoClient client;
+    client.markActive();
+    ArchipelagoClient::ingestValidLocationsForTest("[1, 29]");
+
+    // Barrel off: 29 is excluded, the chest remains.
+    CHECK(client.scoutableLocationIds() == std::set<int64_t>{1});
+
+    // Barrel on: 29 joins the set.
+    CHECK(client.ingestSlotOptionForTest("barrel_randomization", "1"));
+    CHECK(client.scoutableLocationIds() == std::set<int64_t>{1, 29});
+}
+
+TEST_CASE("barrel locations not in valid list stay out of scouting", "[archipelago][barrel]") {
+    ArchipelagoClient client;
+    client.markActive();
+    CHECK(client.ingestSlotOptionForTest("barrel_randomization", "1"));
+    ArchipelagoClient::ingestValidLocationsForTest("[1]"); // barrel 29 not listed
+    CHECK(client.scoutableLocationIds() == std::set<int64_t>{1});
+}
+
 TEST_CASE("legend locations are scoutable only when randomized and valid", "[archipelago]") {
     ArchipelagoClient client;
     client.markActive();
