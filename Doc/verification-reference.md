@@ -61,6 +61,18 @@ Last verified: 2026-11-02, Windows 11, Visual Studio 18 Community, preset `windo
 ### 9. Test log noise
 - Catch2 prints `[ time] info ...` lines from the engine logger. Filter when reading: `$o | Select-String "FAILED|passed|failed"`. Use `-r compact` for one line per assertion result.
 
+### 10. The shell wrapper's own "Exit Code" is not the command's exit code
+- Symptom: the `execute_pwsh` wrapper prints its own `Exit Code: 0` for the shell invocation even when the command inside failed. During this feature's TDD, a deliberately failing pre-implementation build (compiler error `C2039`) still showed the wrapper's `Exit Code: 0`, while the command's real status was `$LASTEXITCODE = 2`.
+- Fix: never trust the wrapper's "Exit Code" line for build/test success. Always print and read `"exit=$LASTEXITCODE"` as the last statement of the command, exactly as §3 and §7 show, and judge success on that plus the Catch2 `All tests passed` / `Linking CXX executable bin\tests.exe` lines. A failing TDD build showing `exit=2` with a `C2039`/`C2039`-style "is not a member" error is the expected red state, not a tooling failure. A failing test shows a nonzero Catch2 exit (e.g. `exit=42`) with `N failed` in the summary — again the real status, not the wrapper's.
+
+### 11. Running two `tests.exe` tags in one command can hide the second summary
+- Symptom: putting two `tests.exe "[tag]"` runs back-to-back in a single command (each capturing to `$o` then printing its summary) sometimes shows only the first tag's `All tests passed` line within the captured output window; the second looks like it produced nothing.
+- Fix: run each tag in its own `execute_pwsh` call (its own capture block), or at minimum assign each to a distinct variable and print each summary separately. Both of these were confirmed green this way during this feature: `[levelworld]` (16 cases) and `[archipelago]` (226 cases).
+
+### 12. A subagent's shell may not have the VS build/format tools on PATH at all
+- Symptom: a reviewer/subagent running `ninja`/`clang-format`/`cmake` directly gets "not found", even though `python scripts/devenv.py -- ...` would work. Observed when a code-quality review tried to recompile.
+- Fix: for a review, static inspection is sufficient when the change is an exact structural clone of already-compiling code; leave the authoritative build/test to the implementer (who runs through `scripts/devenv.py`). If a subagent must build, it MUST go through `python scripts/devenv.py -- <command>` like everyone else (see §1) — a bare `ninja`/`cmake` will fail.
+
 ## Formatting
 
 - `clang-format` is not on PATH. Use the Visual Studio copy: `C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\Llvm\x64\bin\clang-format.exe` (version 22.1.3). There is also an `ARM64` folder; use `x64`.
