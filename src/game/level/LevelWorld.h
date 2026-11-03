@@ -413,6 +413,13 @@ private:
     /** Points runestone instance @p instance at the record @p recordName (an item called
      * @p itemName, for the log); false, leaving it vanilla, when that cannot be done. */
     bool replaceRunestone(int64_t instance, std::string_view itemName, std::string_view recordName);
+    /** Points the level's listed, assigned gargoyle keys at the Archipelago items placed there.
+     * Runs alongside applyArchipelagoRunestones, after the art loads and before pickups bind. */
+    void applyArchipelagoGargoyleKeys();
+    /** Points gargoyle key instance @p instance at the record @p recordName (item @p itemName,
+     * for the log); false, leaving it vanilla, when that cannot be done. */
+    bool replaceGargoyleKey(int64_t instance, std::string_view itemName,
+                            std::string_view recordName);
     void loadArchipelagoArt(const std::filesystem::path& unpackedRoot,
                             std::vector<ItemArchive*>& archives);
     void addArchipelagoArchive(const std::filesystem::path& unpackedRoot, std::string_view archive,

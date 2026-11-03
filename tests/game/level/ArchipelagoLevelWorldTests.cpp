@@ -99,6 +99,54 @@ struct RunestoneG1 {
     }
 };
 
+/** Loads the real G1 with one assignment for its gargoyle key: location 64, layout instance
+ * 465. The toggle is on unless @p randomize is false. */
+struct GargoyleKeyG1 {
+    static constexpr usize kInstance = 465;
+
+    ArchipelagoClient client;
+    test::FakeRenderDevice device;
+    LevelWorld world;
+
+    GargoyleKeyG1(const std::filesystem::path& root, std::string_view item, bool listed = true,
+                  bool randomize = true, int player = ArchipelagoClient::kTestOwnSlot) {
+        ArchipelagoClient::resetSessionForTest();
+        client.markActive();
+        client.setArchipelagoModeSelected(true);
+        client.setOwnSlotForTest(ArchipelagoClient::kTestOwnSlot);
+        if (randomize) {
+            ArchipelagoClient::ingestSlotOptionForTest(
+                ArchipelagoClient::kGargoyleKeyRandomizationKey, "true");
+        }
+        if (listed) {
+            ArchipelagoClient::ingestValidLocationsForTest("[64]");
+        }
+        if (!item.empty()) {
+            client.cacheAssignmentForTest(64, std::string(item), player);
+        }
+        LevelCatalog catalog;
+        REQUIRE(catalog.load(root));
+        REQUIRE(world.load(device, root, *catalog.byName("G1")));
+    }
+
+    /** The record the gargoyle key's layout entry now names. */
+    std::string record() const {
+        const auto& layout = world.layout();
+        return layout.itemInfos()[static_cast<usize>(layout.itemInstances()[kInstance].info)].name;
+    }
+
+    /** The placed pickup standing for the gargoyle key's layout entry, or null. */
+    const PlacedItems::Item* pickup() const {
+        const PlacedItems& placed = world.placedItems();
+        for (usize i = 0; i < placed.size(); ++i) {
+            if (placed.item(i).instance == static_cast<s32>(kInstance)) {
+                return &placed.item(i);
+            }
+        }
+        return nullptr;
+    }
+};
+
 } // namespace
 
 TEST_CASE("a rune assigned to a chest is placeable with its own art", "[archipelago][levelworld]") {
@@ -373,5 +421,56 @@ TEST_CASE("a runestone stays vanilla when it cannot be replaced",
         const auto& layout = g1.world.layout();
         CHECK(layout.itemInfos()[static_cast<usize>(layout.itemInstances()[466].info)].name ==
               "RUNEC2");
+    }
+}
+
+TEST_CASE("a listed gargoyle key becomes its assigned pickup",
+          "[archipelago][levelworld][gargoyle]") {
+    const auto root = realRoot();
+    SECTION("an ordinary item") {
+        GargoyleKeyG1 g1(root, "Apple");
+        CHECK(g1.record() == "APPLE");
+        const auto* pickup = g1.pickup();
+        REQUIRE(pickup != nullptr);
+        CHECK(pickup->name == "APPLE");
+    }
+    SECTION("a rune whose art lives in another realm's archive") {
+        GargoyleKeyG1 g1(root, "Rune B1");
+        CHECK(g1.record() == "RUNEB1");
+        REQUIRE(g1.pickup() != nullptr);
+        CHECK(g1.pickup()->name == "RUNEB1");
+    }
+}
+
+TEST_CASE("a Time Bomb on a gargoyle key becomes a Rotten Apple",
+          "[archipelago][levelworld][gargoyle]") {
+    GargoyleKeyG1 g1(realRoot(), "Time Bomb");
+    CHECK(g1.record() == "GAPPLE");
+    REQUIRE(g1.pickup() != nullptr);
+    CHECK(g1.pickup()->name == "GAPPLE");
+}
+
+TEST_CASE("a gargoyle key stays vanilla when it cannot be replaced",
+          "[archipelago][levelworld][gargoyle]") {
+    const auto root = realRoot();
+    const std::string vanilla = GargoyleKeyG1(root, "", true, false).record();
+    REQUIRE(vanilla != "APPLE");
+
+    SECTION("randomization toggle off") {
+        GargoyleKeyG1 g1(root, "Apple", true, false);
+        CHECK(g1.record() == vanilla);
+        CHECK(g1.pickup() != nullptr);
+    }
+    SECTION("not listed in the seed") {
+        GargoyleKeyG1 g1(root, "Apple", false, true);
+        CHECK(g1.record() == vanilla);
+    }
+    SECTION("another player's item") {
+        GargoyleKeyG1 g1(root, "Apple", true, true, ArchipelagoClient::kTestOwnSlot + 1);
+        CHECK(g1.record() == vanilla);
+    }
+    SECTION("no assignment yet") {
+        GargoyleKeyG1 g1(root, "", true, true);
+        CHECK(g1.record() == vanilla);
     }
 }
