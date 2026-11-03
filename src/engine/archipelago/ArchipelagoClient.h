@@ -373,6 +373,14 @@ public:
     void applyGargoyleKeyOverrides(std::string_view levelName, const ChestOverrideFn& applyOne);
 
     /**
+     * Like applyGargoyleKeyOverrides, for the standing legend items of levelName. Resolves a
+     * location only when legend randomization is on and the seed reported the location as valid;
+     * any other stays vanilla. Calls applyOne with the legend item's ItemInstance id and the item
+     * to put there.
+     */
+    void applyLegendOverrides(std::string_view levelName, const ChestOverrideFn& applyOne);
+
+    /**
      * The sorted, de-duplicated in-game record names (ItemMapping::recordName) of the items
      * assigned to our own chests and valid runestones in levelName, resolved exactly as the
      * apply passes do

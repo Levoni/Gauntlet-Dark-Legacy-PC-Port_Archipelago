@@ -769,6 +769,15 @@ std::vector<Applied> runRunestones(ArchipelagoClient& client, std::string_view l
     return calls;
 }
 
+std::vector<Applied> runLegends(ArchipelagoClient& client, std::string_view level = "LEVELG3") {
+    std::vector<Applied> calls;
+    client.applyLegendOverrides(level, [&](int64_t instanceId, const ItemMapping& item) {
+        calls.push_back({instanceId, item});
+        return true;
+    });
+    return calls;
+}
+
 // Puts the client in Archipelago mode as the active session, owning slot kTestOwnSlot.
 void startSeed(ArchipelagoClient& client) {
     client.markActive();
@@ -856,4 +865,44 @@ TEST_CASE("assignedRecordNames also lists valid runestone records", "[archipelag
     client.cacheAssignmentForTest(62, "Rune B1");
     const std::vector<std::string> expected{"APPLE", "RUNEB1"};
     CHECK(client.assignedRecordNames("LEVELG1") == expected);
+}
+
+TEST_CASE("legends stay vanilla unless randomized and listed", "[archipelago][legend]") {
+    ArchipelagoClient client;
+    startSeed(client);
+    client.cacheAssignmentForTest(1077, "Apple");
+
+    CHECK(runLegends(client).empty()); // not randomized, not listed
+
+    ArchipelagoClient::ingestValidLocationsForTest("[1077]");
+    CHECK(runLegends(client).empty()); // listed but randomization off
+
+    ArchipelagoClient::ingestValidLocationsForTest("[2]");
+    CHECK(client.ingestSlotOptionForTest("legend_randomization", "1"));
+    CHECK(runLegends(client).empty()); // randomized but not listed
+}
+
+TEST_CASE("legends are replaced when randomized and listed", "[archipelago][legend]") {
+    ArchipelagoClient client;
+    startSeed(client);
+    CHECK(client.ingestSlotOptionForTest("legend_randomization", "1"));
+    ArchipelagoClient::ingestValidLocationsForTest("[1077]");
+    client.cacheAssignmentForTest(1077, "Apple");
+
+    const auto calls = runLegends(client);
+    REQUIRE(calls.size() == 1);
+    CHECK(calls[0].instanceId == 441); // the Cemetary legend's ItemInstance id
+    CHECK(calls[0].item.recordName == "APPLE");
+    CHECK(runLegends(client, "levelg3").size() == 1); // level match ignores case
+}
+
+TEST_CASE("assignedRecordNames lists valid legend records when randomized",
+          "[archipelago][legend]") {
+    ArchipelagoClient client;
+    startSeed(client);
+    CHECK(client.ingestSlotOptionForTest("legend_randomization", "1"));
+    ArchipelagoClient::ingestValidLocationsForTest("[1077]");
+    client.cacheAssignmentForTest(1077, "Apple");
+    const std::vector<std::string> expected{"APPLE"};
+    CHECK(client.assignedRecordNames("LEVELG3") == expected);
 }
