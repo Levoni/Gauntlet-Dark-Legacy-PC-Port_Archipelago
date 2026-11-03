@@ -235,3 +235,16 @@ TEST_CASE("a reconnect clears the gargoyle key toggle", "[archipelago][gargoyle]
     ArchipelagoClient::ingestItemClearForTest(); // the start of the next connection
     CHECK_FALSE(mode.client.gargoyleKeyRandomization());
 }
+TEST_CASE("gargoyle key locations are scouted only when the toggle is on",
+          "[archipelago][gargoyle]") {
+    ModeClient mode;
+    ArchipelagoClient::ingestValidLocationsForTest("[1, 64]");
+    const auto chestOnly = mode.client.scoutableLocationIds();
+    CHECK(chestOnly.contains(1));        // chest always scoutable
+    CHECK_FALSE(chestOnly.contains(64)); // gargoyle key excluded while the toggle is off
+
+    option(ArchipelagoClient::kGargoyleKeyRandomizationKey, "true");
+    const auto withKeys = mode.client.scoutableLocationIds();
+    CHECK(withKeys.contains(1));
+    CHECK(withKeys.contains(64)); // now included
+}
