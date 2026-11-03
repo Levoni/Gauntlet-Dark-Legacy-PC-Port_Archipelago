@@ -97,6 +97,10 @@ public:
             m_sim.barrels[index].contents = record;
         }
     }
+    /** Points the standing item-holding barrel whose ItemInstance index is @p instance at record
+     * @p record with @p count (Archipelago replacement). False, leaving it vanilla, when no such
+     * standing Holding barrel matches. */
+    bool applyArchipelagoItem(s32 instance, s32 record, s32 count);
     const Barrel& barrel(usize index) const { return m_sim.barrels[index]; }
     MissileTarget target(usize index, s32 id) const;
     void setPlayerCount(s32 players);

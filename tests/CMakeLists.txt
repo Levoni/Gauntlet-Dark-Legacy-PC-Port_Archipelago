@@ -147,6 +147,7 @@ add_executable(tests
     game/screens/ArchipelagoLevelFixturesTests.cpp
     game/level/LockedGatesCheckpointTests.cpp
     game/level/BreakablesCheckpointTests.cpp
+    game/world/BreakablesArchipelagoTests.cpp
     game/level/SafeRocksCheckpointTests.cpp
     game/level/StaticSceneryCheckpointTests.cpp
     game/level/RubbleCheckpointTests.cpp

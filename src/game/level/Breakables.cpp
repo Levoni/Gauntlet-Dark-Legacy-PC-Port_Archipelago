@@ -263,6 +263,20 @@ std::optional<BreakableStrike> Breakables::strike(usize index, f32 power) {
     return result;
 }
 
+bool Breakables::applyArchipelagoItem(s32 instance, s32 record, s32 count) {
+    for (usize index = 0; index < m_sim.barrels.size(); ++index) {
+        Barrel& barrel = m_sim.barrels[index];
+        if (barrel.instance != instance || barrel.kind != BreakableStrike::Kind::Holding ||
+            !standing(index)) {
+            continue;
+        }
+        barrel.contents = record;
+        barrel.count = count;
+        return true;
+    }
+    return false;
+}
+
 std::vector<usize> Breakables::update(f32 seconds) {
     syncFloors();
     std::vector<usize> retired;
