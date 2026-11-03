@@ -680,6 +680,42 @@ TEST_CASE("legend randomization option treats junk as off", "[archipelago]") {
     CHECK_FALSE(client.legendRandomization());
 }
 
+TEST_CASE("chest randomization defaults off", "[archipelago][chest]") {
+    ArchipelagoClient client;
+    client.markActive();
+    CHECK_FALSE(client.chestRandomization());
+}
+
+TEST_CASE("chest randomization option reads boolean and integer forms", "[archipelago][chest]") {
+    ArchipelagoClient client;
+    client.markActive();
+    CHECK(client.ingestSlotOptionForTest("chest_randomization", "true"));
+    CHECK(client.chestRandomization());
+    CHECK(client.ingestSlotOptionForTest("chest_randomization", "false"));
+    CHECK_FALSE(client.chestRandomization());
+    CHECK(client.ingestSlotOptionForTest("chest_randomization", "1"));
+    CHECK(client.chestRandomization());
+    CHECK(client.ingestSlotOptionForTest("chest_randomization", "0"));
+    CHECK_FALSE(client.chestRandomization());
+}
+
+TEST_CASE("chest randomization option treats junk as off", "[archipelago][chest]") {
+    ArchipelagoClient client;
+    client.markActive();
+    CHECK(client.ingestSlotOptionForTest("chest_randomization", "1"));
+    CHECK(client.ingestSlotOptionForTest("chest_randomization", R"("yes")"));
+    CHECK_FALSE(client.chestRandomization());
+}
+
+TEST_CASE("a reconnect clears the chest toggle", "[archipelago][chest]") {
+    ArchipelagoClient client;
+    client.markActive();
+    CHECK(client.ingestSlotOptionForTest("chest_randomization", "true"));
+    CHECK(client.chestRandomization());
+    ArchipelagoClient::ingestItemClearForTest(); // the start of the next connection
+    CHECK_FALSE(client.chestRandomization());
+}
+
 TEST_CASE("barrel randomization defaults off", "[archipelago][barrel]") {
     ArchipelagoClient client;
     client.markActive();
@@ -875,6 +911,35 @@ void startSeed(ArchipelagoClient& client) {
     client.setOwnSlotForTest(ArchipelagoClient::kTestOwnSlot);
 }
 } // namespace
+
+TEST_CASE("chests stay vanilla while the chest toggle is off", "[archipelago][chest]") {
+    ArchipelagoClient client;
+    startSeed(client);
+    ArchipelagoClient::ingestValidLocationsForTest("[1, 2]");
+    client.cacheAssignmentForTest(1, "Apple");
+    client.cacheAssignmentForTest(2, "Death");
+
+    CHECK(runOverrides(client).empty());          // toggle off: nothing applied
+    CHECK(client.scoutableLocationIds().empty()); // and nothing scouted
+
+    CHECK(client.ingestSlotOptionForTest("chest_randomization", "1"));
+    CHECK(runOverrides(client).size() == 2); // toggle on: both chests apply
+    CHECK(client.scoutableLocationIds() == std::set<int64_t>{1, 2});
+}
+
+TEST_CASE("an on chest toggle still needs the location in the valid list", "[archipelago][chest]") {
+    ArchipelagoClient client;
+    startSeed(client);
+    CHECK(client.ingestSlotOptionForTest("chest_randomization", "1"));
+    ArchipelagoClient::ingestValidLocationsForTest("[1]"); // chest 2 not listed
+    client.cacheAssignmentForTest(1, "Apple");
+    client.cacheAssignmentForTest(2, "Death");
+
+    const auto calls = runOverrides(client);
+    REQUIRE(calls.size() == 1);       // only the listed chest applies
+    CHECK(calls[0].instanceId == 30); // location 1 -> instance 30
+    CHECK(client.scoutableLocationIds() == std::set<int64_t>{1});
+}
 
 TEST_CASE("scoutable ids include valid runestone locations", "[archipelago][runestone]") {
     ArchipelagoClient client;
