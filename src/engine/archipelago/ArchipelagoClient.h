@@ -212,6 +212,13 @@ public:
      * location scouting and in-level replacement. */
     static constexpr std::string_view kBarrelRandomizationKey = "barrel_randomization";
 
+    /** Slot data key for the chest item location randomization toggle. Same encoding as the
+     * other toggles (JSON boolean or non-zero integer); absent/invalid means off. Unlike the
+     * three progression toggles it does not feed ProgressionState: it only gates chest
+     * location scouting and in-level placement. Note: unlike other location types, chests
+     * were historically randomized unconditionally; this toggle makes them opt-in. */
+    static constexpr std::string_view kChestRandomizationKey = "chest_randomization";
+
     /**
      * The 69 progression items (shards, realm unlocks, level unlocks) keyed by name. They are not
      * part of getAllItemMappings() (the chest-content items); getItemMapping() finds both.
@@ -336,6 +343,9 @@ public:
 
     /** Whether the seed turned on barrel item location randomization. Thread-safe. */
     bool barrelRandomization() const;
+
+    /** Whether the seed turned on chest item location randomization. Thread-safe. */
+    bool chestRandomization() const;
 
     /** True when the seed reported locationId as valid on this connection. Thread-safe. */
     bool isValidLocation(int64_t locationId) const;
@@ -468,6 +478,7 @@ private:
     std::atomic<bool> m_gargoyleKeyRandomization{false}; // network-written, read anywhere
     std::atomic<bool> m_legendRandomization{false};      // network-written, read anywhere
     std::atomic<bool> m_barrelRandomization{false};      // network-written, read anywhere
+    std::atomic<bool> m_chestRandomization{false};       // network-written, read anywhere
 
     // location id -> assigned item name; written on the network thread, read on the game thread
     mutable std::mutex m_assignmentsMutex;
@@ -510,6 +521,7 @@ private:
     static void onGargoyleKeyOption(const std::string& json);
     static void onLegendOption(const std::string& json);
     static void onBarrelOption(const std::string& json);
+    static void onChestOption(const std::string& json);
     // The handler for a progression toggle's slot data key, or nullptr for an unknown key. The
     // single key -> handler mapping, used by init() and ingestSlotOptionForTest().
     static void (*optionHandler(std::string_view key))(const std::string&);

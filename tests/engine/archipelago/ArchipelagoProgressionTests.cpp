@@ -239,9 +239,11 @@ TEST_CASE("gargoyle key locations are scouted only when the toggle is on",
           "[archipelago][gargoyle]") {
     ModeClient mode;
     ArchipelagoClient::ingestValidLocationsForTest("[1, 64]");
+    // Chests are now gated too, so enable chest randomization to use chest 1 as the control.
+    option(ArchipelagoClient::kChestRandomizationKey, "true");
     const auto chestOnly = mode.client.scoutableLocationIds();
-    CHECK(chestOnly.contains(1));        // chest always scoutable
-    CHECK_FALSE(chestOnly.contains(64)); // gargoyle key excluded while the toggle is off
+    CHECK(chestOnly.contains(1));        // chest included once chest randomization is on
+    CHECK_FALSE(chestOnly.contains(64)); // gargoyle key excluded while its toggle is off
 
     option(ArchipelagoClient::kGargoyleKeyRandomizationKey, "true");
     const auto withKeys = mode.client.scoutableLocationIds();

@@ -45,6 +45,15 @@ struct RealG1 {
             client.markActive();
             client.setArchipelagoModeSelected(true);
             client.setOwnSlotForTest(ArchipelagoClient::kTestOwnSlot);
+            // Chests are now opt-in: enable chest randomization and list every assigned chest
+            // location (ids 1..N) as valid so the assignments below are applied.
+            client.ingestSlotOptionForTest(ArchipelagoClient::kChestRandomizationKey, "1");
+            std::string validList = "[";
+            for (usize i = 0; i < assignments->size(); ++i) {
+                validList += (i == 0 ? "" : ",") + std::to_string(i + 1);
+            }
+            validList += "]";
+            ArchipelagoClient::ingestValidLocationsForTest(validList);
             for (usize i = 0; i < assignments->size(); ++i) {
                 client.cacheAssignmentForTest(static_cast<int64_t>(i) + 1, (*assignments)[i]);
             }

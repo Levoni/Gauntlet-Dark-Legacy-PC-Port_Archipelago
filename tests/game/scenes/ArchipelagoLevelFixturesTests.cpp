@@ -51,6 +51,10 @@ struct Fixture {
         client.markActive();
         client.setArchipelagoModeSelected(modeOn);
         client.setOwnSlotForTest(1);
+        // Chests are now opt-in: enable chest randomization and list chest location 1 as valid.
+        // Harmless for the mode-off and other-level cases (they stay vanilla for other reasons).
+        client.ingestSlotOptionForTest("chest_randomization", "1");
+        ArchipelagoClient::ingestValidLocationsForTest("[1]");
         if (item != nullptr) {
             client.cacheAssignmentForTest(1, item);
         }

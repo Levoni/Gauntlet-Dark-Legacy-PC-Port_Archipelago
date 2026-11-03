@@ -434,10 +434,13 @@ TEST_CASE("applyChestOverrides tolerates an empty callback", "[archipelago]") {
 TEST_CASE("applyChestOverrides applies own-slot assignments to the mapped chests",
           "[archipelago]") {
     ArchipelagoClient client;
+    client.markActive(); // the valid-locations/toggle ingest statics target the active client
     client.setArchipelagoModeSelected(true);
     client.setOwnSlotForTest(ArchipelagoClient::kTestOwnSlot);
     client.cacheAssignmentForTest(1, "Apple");
     client.cacheAssignmentForTest(2, "Death");
+    client.ingestSlotOptionForTest("chest_randomization", "1");
+    ArchipelagoClient::ingestValidLocationsForTest("[1,2,3,4,5,6,7,8,9,10]");
 
     auto calls = runOverrides(client);
     REQUIRE(calls.size() == 2);
@@ -463,15 +466,19 @@ TEST_CASE("applyChestOverrides skips foreign, unknown and missing assignments", 
 
 TEST_CASE("applyChestOverrides matches the level name case-insensitively", "[archipelago]") {
     ArchipelagoClient client;
+    client.markActive(); // the valid-locations/toggle ingest statics target the active client
     client.setArchipelagoModeSelected(true);
     client.setOwnSlotForTest(ArchipelagoClient::kTestOwnSlot);
     client.cacheAssignmentForTest(1, "Apple");
+    client.ingestSlotOptionForTest("chest_randomization", "1");
+    ArchipelagoClient::ingestValidLocationsForTest("[1,2,3,4,5,6,7,8,9,10]");
     CHECK(runOverrides(client, true, "levelg1").size() == 1);
     CHECK(runOverrides(client, true, "LevelG1").size() == 1);
 }
 
 TEST_CASE("assignedRecordNames lists own-slot mapped records once, sorted", "[archipelago]") {
     ArchipelagoClient client;
+    client.markActive(); // the valid-locations/toggle ingest statics target the active client
     client.setArchipelagoModeSelected(true);
     client.setOwnSlotForTest(ArchipelagoClient::kTestOwnSlot);
     client.cacheAssignmentForTest(1, "Rune B1");
@@ -479,6 +486,8 @@ TEST_CASE("assignedRecordNames lists own-slot mapped records once, sorted", "[ar
     client.cacheAssignmentForTest(3, "Apple");
     client.cacheAssignmentForTest(4, "Key", ArchipelagoClient::kTestOwnSlot + 1); // other player
     client.cacheAssignmentForTest(5, "Not An Item");                              // unknown name
+    client.ingestSlotOptionForTest("chest_randomization", "1");
+    ArchipelagoClient::ingestValidLocationsForTest("[1,2,3,4,5,6,7,8,9,10]");
     const std::vector<std::string> expected{"APPLE", "RUNEB1"};
     CHECK(client.assignedRecordNames("levelg1") == expected);
     CHECK(client.assignedRecordNames("LEVELD3").empty());
@@ -507,10 +516,13 @@ TEST_CASE("applyChestOverrides ignores other levels and an empty level name", "[
 
 TEST_CASE("applyChestOverrides treats a false callback result as vanilla", "[archipelago]") {
     ArchipelagoClient client;
+    client.markActive(); // the valid-locations/toggle ingest statics target the active client
     client.setArchipelagoModeSelected(true);
     client.setOwnSlotForTest(ArchipelagoClient::kTestOwnSlot);
     client.cacheAssignmentForTest(1, "Apple");
     client.cacheAssignmentForTest(2, "Gold");
+    client.ingestSlotOptionForTest("chest_randomization", "1");
+    ArchipelagoClient::ingestValidLocationsForTest("[1,2,3,4,5,6,7,8,9,10]");
 
     std::vector<Applied> calls;
     CHECK_NOTHROW(calls = runOverrides(client, false));
@@ -568,6 +580,7 @@ TEST_CASE("no valid locations are known before slot data arrives", "[archipelago
 TEST_CASE("valid locations parse from the world's name -> id object", "[archipelago]") {
     ArchipelagoClient client;
     client.markActive();
+    client.ingestSlotOptionForTest("chest_randomization", "1");
     ArchipelagoClient::ingestValidLocationsForTest(
         R"({"Town - Fields - Chest 2": 2, "Town - Fields - Chest 5": 5})");
     CHECK(client.validLocationsReceived());
@@ -580,6 +593,7 @@ TEST_CASE("valid locations parse from the world's name -> id object", "[archipel
 TEST_CASE("valid locations also parse from a plain id array", "[archipelago]") {
     ArchipelagoClient client;
     client.markActive();
+    client.ingestSlotOptionForTest("chest_randomization", "1");
     ArchipelagoClient::ingestValidLocationsForTest("[2, 501]");
     CHECK(client.validLocationsReceived());
     CHECK(client.scoutableLocationIds() == std::set<int64_t>{2, 501});
@@ -588,6 +602,7 @@ TEST_CASE("valid locations also parse from a plain id array", "[archipelago]") {
 TEST_CASE("scoutable ids exclude valid ids that are not known chests", "[archipelago]") {
     ArchipelagoClient client;
     client.markActive();
+    client.ingestSlotOptionForTest("chest_randomization", "1");
     // 499 is not a chest location in the client's table; 3 is.
     ArchipelagoClient::ingestValidLocationsForTest("[3, 499]");
     CHECK(client.isValidLocation(499));
@@ -597,6 +612,7 @@ TEST_CASE("scoutable ids exclude valid ids that are not known chests", "[archipe
 TEST_CASE("non-integer valid-location entries are ignored", "[archipelago]") {
     ArchipelagoClient client;
     client.markActive();
+    client.ingestSlotOptionForTest("chest_randomization", "1");
     ArchipelagoClient::ingestValidLocationsForTest(R"({"a": 2, "b": "3", "c": 4.5, "d": null})");
     CHECK(client.validLocationsReceived());
     CHECK(client.scoutableLocationIds() == std::set<int64_t>{2});
@@ -631,6 +647,7 @@ TEST_CASE("valid locations with no active client are ignored", "[archipelago]") 
 TEST_CASE("a new valid-location list replaces the previous one", "[archipelago]") {
     ArchipelagoClient client;
     client.markActive();
+    client.ingestSlotOptionForTest("chest_randomization", "1");
     ArchipelagoClient::ingestValidLocationsForTest("[2, 3]");
     ArchipelagoClient::ingestValidLocationsForTest("[4]");
     CHECK(client.scoutableLocationIds() == std::set<int64_t>{4});
@@ -702,6 +719,7 @@ TEST_CASE("a reconnect clears the barrel toggle", "[archipelago][barrel]") {
 TEST_CASE("barrel locations are scoutable only when the toggle is on", "[archipelago][barrel]") {
     ArchipelagoClient client;
     client.markActive();
+    client.ingestSlotOptionForTest("chest_randomization", "1"); // chest 1 is the control
     ArchipelagoClient::ingestValidLocationsForTest("[1, 29]");
 
     // Barrel off: 29 is excluded, the chest remains.
@@ -716,6 +734,7 @@ TEST_CASE("barrel locations not in valid list stay out of scouting", "[archipela
     ArchipelagoClient client;
     client.markActive();
     CHECK(client.ingestSlotOptionForTest("barrel_randomization", "1"));
+    client.ingestSlotOptionForTest("chest_randomization", "1"); // chest 1 is the control
     ArchipelagoClient::ingestValidLocationsForTest("[1]"); // barrel 29 not listed
     CHECK(client.scoutableLocationIds() == std::set<int64_t>{1});
 }
@@ -723,6 +742,7 @@ TEST_CASE("barrel locations not in valid list stay out of scouting", "[archipela
 TEST_CASE("legend locations are scoutable only when randomized and valid", "[archipelago]") {
     ArchipelagoClient client;
     client.markActive();
+    client.ingestSlotOptionForTest("chest_randomization", "1"); // chest 2 is the control
     // 1077 is the Cemetary legend (type 4); 2 is a chest.
     ArchipelagoClient::ingestValidLocationsForTest("[2, 1077]");
 
@@ -738,6 +758,7 @@ TEST_CASE("legend locations not in valid list stay out of scouting", "[archipela
     ArchipelagoClient client;
     client.markActive();
     CHECK(client.ingestSlotOptionForTest("legend_randomization", "1"));
+    client.ingestSlotOptionForTest("chest_randomization", "1"); // chest 2 is the control
     ArchipelagoClient::ingestValidLocationsForTest("[2]"); // legend 1077 not listed
     CHECK(client.scoutableLocationIds() == std::set<int64_t>{2});
 }
@@ -764,6 +785,7 @@ TEST_CASE("shutdown clears the valid locations", "[archipelago]") {
 TEST_CASE("a (re)connection forgets valid locations and allows scouting again", "[archipelago]") {
     ArchipelagoClient client;
     client.markActive();
+    client.ingestSlotOptionForTest("chest_randomization", "1");
     ArchipelagoClient::ingestValidLocationsForTest("[2]");
     client.markScoutsRequestedForTest(); // the previous connection already scouted
     client.cacheAssignmentForTest(2, "Apple");
@@ -775,7 +797,9 @@ TEST_CASE("a (re)connection forgets valid locations and allows scouting again", 
     CHECK(client.scoutableLocationIds().empty());
     CHECK(client.assignedItemName(2) == "Apple"); // same seed: assignments are kept
 
-    // The new connection's slot data arrives next and is used for the next scout.
+    // The new connection's slot data arrives next and is used for the next scout. The item-clear
+    // also reset the chest toggle, so the reconnect re-sends it alongside the valid locations.
+    client.ingestSlotOptionForTest("chest_randomization", "1");
     ArchipelagoClient::ingestValidLocationsForTest("[2, 3]");
     CHECK(client.scoutableLocationIds() == std::set<int64_t>{2, 3});
 }
@@ -855,6 +879,7 @@ void startSeed(ArchipelagoClient& client) {
 TEST_CASE("scoutable ids include valid runestone locations", "[archipelago][runestone]") {
     ArchipelagoClient client;
     client.markActive();
+    client.ingestSlotOptionForTest("chest_randomization", "1"); // chest 2 stays in the set
     // 62 and 1565 are runestones; 63 is a beat-level row and stays out.
     ArchipelagoClient::ingestValidLocationsForTest("[2, 62, 63, 1565]");
     CHECK(client.scoutableLocationIds() == std::set<int64_t>{2, 62, 1565});
@@ -926,8 +951,11 @@ TEST_CASE("chest overrides ignore runestone assignments", "[archipelago][runesto
 TEST_CASE("assignedRecordNames also lists valid runestone records", "[archipelago][runestone]") {
     ArchipelagoClient client;
     startSeed(client);
-    ArchipelagoClient::ingestValidLocationsForTest("[62]");
-    client.cacheAssignmentForTest(1, "Apple"); // a chest, independent of the valid list
+    // Chests are now gated behind the toggle and the valid list, so enable chest randomization
+    // and list chest 1 alongside runestone 62.
+    client.ingestSlotOptionForTest("chest_randomization", "1");
+    ArchipelagoClient::ingestValidLocationsForTest("[1,62]");
+    client.cacheAssignmentForTest(1, "Apple"); // a chest, now gated by the toggle and valid list
     client.cacheAssignmentForTest(62, "Rune B1");
     const std::vector<std::string> expected{"APPLE", "RUNEB1"};
     CHECK(client.assignedRecordNames("LEVELG1") == expected);

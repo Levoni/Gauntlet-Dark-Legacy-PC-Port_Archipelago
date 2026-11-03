@@ -304,7 +304,8 @@ bool ArchipelagoClient::init(const std::string& gameName, const std::string& ser
                                        ArchipelagoClient::onValidLocations);
         for (const std::string_view key :
              {kLevelUnlockItemsKey, kRealmUnlockItemsKey, kShardRandomizationKey,
-              kGargoyleKeyRandomizationKey, kLegendRandomizationKey, kBarrelRandomizationKey}) {
+              kGargoyleKeyRandomizationKey, kLegendRandomizationKey, kBarrelRandomizationKey,
+              kChestRandomizationKey}) {
             AP_RegisterSlotDataRawCallback(std::string(key), optionHandler(key));
         }
 
@@ -401,6 +402,10 @@ bool ArchipelagoClient::barrelRandomization() const {
     return m_barrelRandomization.load();
 }
 
+bool ArchipelagoClient::chestRandomization() const {
+    return m_chestRandomization.load();
+}
+
 bool ArchipelagoClient::isValidLocation(int64_t locationId) const {
     const std::scoped_lock lock(m_validMutex);
     return m_validLocations.contains(locationId);
@@ -408,12 +413,13 @@ bool ArchipelagoClient::isValidLocation(int64_t locationId) const {
 
 std::set<int64_t> ArchipelagoClient::scoutableLocationIds() const {
     std::set<int64_t> ids;
+    const bool chestsOn = m_chestRandomization.load();
     const bool keysOn = m_gargoyleKeyRandomization.load();
     const bool legendsOn = m_legendRandomization.load();
     const bool barrelsOn = m_barrelRandomization.load();
     const std::scoped_lock lock(m_validMutex);
     for (const auto& [name, info] : LOCATION_NAME_TO_ID) {
-        const bool swappable = info.type == kLocationTypeChest ||
+        const bool swappable = (chestsOn && info.type == kLocationTypeChest) ||
                                info.type == kLocationTypeRunestone ||
                                (keysOn && info.type == kLocationTypeGargoyleKey) ||
                                (legendsOn && info.type == kLocationTypeLegend) ||
@@ -600,6 +606,14 @@ void ArchipelagoClient::forEachLevelLocation(
         if (!equalsIgnoreCase(location.level, levelName)) {
             continue; // belongs to another level; not counted as vanilla
         }
+        if (type == kLocationTypeChest &&
+            (!m_chestRandomization.load() || !isValidLocation(location.archipelagoId))) {
+            if (logSkips) {
+                log::trace("Archipelago: {} kept vanilla (chest not randomized)", name);
+            }
+            visit(name, location, nullptr);
+            continue;
+        }
         if (type == kLocationTypeRunestone && !isValidLocation(location.archipelagoId)) {
             if (logSkips) {
                 log::trace("Archipelago: {} kept vanilla (not in this seed)", name);
@@ -740,6 +754,7 @@ void ArchipelagoClient::onItemClear() {
     self->m_gargoyleKeyRandomization.store(false);
     self->m_legendRandomization.store(false);
     self->m_barrelRandomization.store(false);
+    self->m_chestRandomization.store(false);
 }
 
 void ArchipelagoClient::onItemReceived(int64_t itemId, bool notifyPlayer) {
@@ -861,6 +876,21 @@ void ArchipelagoClient::onBarrelOption(const std::string& json) {
     log::info("Archipelago: Slot option '{}' is {}", kBarrelRandomizationKey, on ? "on" : "off");
 }
 
+void ArchipelagoClient::onChestOption(const std::string& json) {
+    ArchipelagoClient* const self = g_instance.load();
+    if (self == nullptr) {
+        return;
+    }
+    const std::optional<bool> enabled = parseToggle(json);
+    if (!enabled) {
+        log::warn("Archipelago: Slot data '{}' is not a boolean or 0/1; treated as off",
+                  kChestRandomizationKey);
+    }
+    const bool on = enabled.value_or(false);
+    self->m_chestRandomization.store(on);
+    log::info("Archipelago: Slot option '{}' is {}", kChestRandomizationKey, on ? "on" : "off");
+}
+
 // The one place that maps a progression toggle's slot data key to its handler.
 void (*ArchipelagoClient::optionHandler(std::string_view key))(const std::string&) {
     struct Entry {
@@ -874,6 +904,7 @@ void (*ArchipelagoClient::optionHandler(std::string_view key))(const std::string
         {kGargoyleKeyRandomizationKey, &ArchipelagoClient::onGargoyleKeyOption},
         {kLegendRandomizationKey, &ArchipelagoClient::onLegendOption},
         {kBarrelRandomizationKey, &ArchipelagoClient::onBarrelOption},
+        {kChestRandomizationKey, &ArchipelagoClient::onChestOption},
     };
     for (const Entry& entry : kTable) {
         if (entry.key == key) {
