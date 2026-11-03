@@ -669,7 +669,7 @@ bool ArchipelagoClient::requestChestLocationScouts() {
 
     try {
         AP_SendLocationScouts(locationIds, 0); // 0 = scout only, do not create hints
-        log::info("Archipelago: Requested scouts for {} chest, runestone and gargoyle key "
+        log::info("Archipelago: Requested scouts for {} chest, runestone, gargoyle key and legend "
                   "locations",
                   locationIds.size());
         return true;
@@ -693,8 +693,8 @@ void ArchipelagoClient::pollScouts() {
     // Slot data is applied before Authenticated, so nothing more arrives on this connection;
     // the flag stays set until a reconnect resets it.
     if (scoutableLocationIds().empty()) {
-        log::warn("Archipelago: Seed reported no valid chest, runestone or gargoyle key locations "
-                  "(slot data '{}'); items stay vanilla",
+        log::warn("Archipelago: Seed reported no valid chest, runestone, gargoyle key or legend "
+                  "locations (slot data '{}'); items stay vanilla",
                   kValidLocationsKey);
         return;
     }
