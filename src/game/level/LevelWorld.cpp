@@ -357,6 +357,7 @@ bool LevelWorld::load(RenderDevice& device, const std::filesystem::path& unpacke
     loadArchipelagoArt(unpackedRoot, archives);
     applyArchipelagoRunestones();
     applyArchipelagoGargoyleKeys();
+    applyArchipelagoLegends();
     if (!m_placedItems.bind(device, m_layout, m_collision.loaded() ? &m_collision : nullptr,
                             archives)) {
         log::warn("Level: none of the level's pickups could be placed");
@@ -644,6 +645,20 @@ bool LevelWorld::replaceRunestone(int64_t instance, std::string_view itemName,
     return true;
 }
 
+void LevelWorld::applyArchipelagoLegends() {
+    auto* const client = archipelago::ArchipelagoClient::current();
+    if (m_archipelagoBase < 0 || client == nullptr) {
+        return;
+    }
+    client->applyLegendOverrides(
+        m_ref.directoryName(), [&](int64_t instance, const archipelago::ItemMapping& item) {
+            // A Time Bomb cannot lie on the floor: a Rotten Apple stands in for it.
+            const std::string_view recordName =
+                item.recordName == "TIMEBOMB" ? "GAPPLE" : std::string_view{item.recordName};
+            return replaceLegend(instance, item.name, recordName);
+        });
+}
+
 void LevelWorld::applyArchipelagoGargoyleKeys() {
     auto* const client = archipelago::ArchipelagoClient::current();
     if (m_archipelagoBase < 0 || client == nullptr) {
@@ -691,6 +706,43 @@ bool LevelWorld::replaceGargoyleKey(int64_t instance, std::string_view itemName,
               location != nullptr
                   ? location->name
                   : std::format("{} gargoyle key {}", m_ref.directoryName(), instance),
+              vanillaName, itemName, recordName);
+    return true;
+}
+
+bool LevelWorld::replaceLegend(int64_t instance, std::string_view itemName,
+                               std::string_view recordName) {
+    const auto& instances = m_layout.itemInstances();
+    const auto& infos = m_layout.itemInfos();
+    if (instance < 0 || static_cast<usize>(instance) >= instances.size()) {
+        return false;
+    }
+    const s32 vanilla = instances[static_cast<usize>(instance)].info;
+    if (vanilla < 0 || static_cast<usize>(vanilla) >= infos.size() ||
+        infos[static_cast<usize>(vanilla)].type != ItemInfo::kPowerup ||
+        infos[static_cast<usize>(vanilla)].subtype != ItemInfo::kLegend) {
+        log::warn("Level: instance {} is not a legend item; it stays vanilla", instance);
+        return false;
+    }
+    const s32 record = archipelagoRecord(recordName);
+    if (record < 0 || !archipelagoArtReachable(recordName)) {
+        log::warn("Level: legend item {} stays vanilla; {} is unavailable", instance, recordName);
+        return false;
+    }
+    std::array<u8, 12> params{};
+    if (recordName == "SCROLL") {
+        params[0] = 1; // a scroll's page counts from one
+    }
+    const std::string vanillaName = infos[static_cast<usize>(vanilla)].name;
+    if (!m_layout.retargetItemInstance(static_cast<usize>(instance), record, params)) {
+        return false;
+    }
+    const auto* const location =
+        archipelago::ArchipelagoClient::findLocation(m_ref.directoryName(), instance);
+    log::info("Archipelago: {} replaced {} with {} [{}]",
+              location != nullptr
+                  ? location->name
+                  : std::format("{} legend item {}", m_ref.directoryName(), instance),
               vanillaName, itemName, recordName);
     return true;
 }
