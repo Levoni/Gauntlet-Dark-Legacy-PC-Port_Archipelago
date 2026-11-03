@@ -93,6 +93,7 @@ struct ItemInfo {
     static constexpr s32 kChoiceList = -1; ///< not an item: a list to pick one from
     static constexpr s32 kGold = 1;        ///< the powerup subtype of gold
     static constexpr s32 kRunestone = 10;  ///< the powerup subtype of a runestone
+    static constexpr s32 kLegend = 13;     ///< the powerup subtype of a legend (quest) item
     static constexpr s32 kScroll = 14;  ///< of a scroll: its instance's first parameter is its page
     static constexpr s32 kCrystal = 15; ///< of a realm's crystal
     static constexpr s32 kGargoyleKey = 16; ///< of a piece for the tower's gargoyles
