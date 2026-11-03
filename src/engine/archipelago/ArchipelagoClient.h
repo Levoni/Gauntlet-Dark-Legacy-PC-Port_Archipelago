@@ -200,6 +200,12 @@ public:
      * scouting and in-level replacement. */
     static constexpr std::string_view kGargoyleKeyRandomizationKey = "gargoyle_key_randomization";
 
+    /** Slot data key for the legend item location randomization toggle. Same encoding as the
+     * other toggles (JSON boolean or non-zero integer); absent/invalid means off. Like the
+     * gargoyle key toggle it does not feed ProgressionState: it only gates legend item
+     * scouting and in-level replacement. */
+    static constexpr std::string_view kLegendRandomizationKey = "legend_randomization";
+
     /**
      * The 69 progression items (shards, realm unlocks, level unlocks) keyed by name. They are not
      * part of getAllItemMappings() (the chest-content items); getItemMapping() finds both.
@@ -319,6 +325,9 @@ public:
     /** Whether the seed turned on gargoyle key location randomization. Thread-safe. */
     bool gargoyleKeyRandomization() const;
 
+    /** Whether the seed turned on legend item location randomization. Thread-safe. */
+    bool legendRandomization() const;
+
     /** True when the seed reported locationId as valid on this connection. Thread-safe. */
     bool isValidLocation(int64_t locationId) const;
 
@@ -433,6 +442,7 @@ private:
     std::unordered_set<int64_t> m_validLocations;
     bool m_validReceived = false; // guarded by m_validMutex
     std::atomic<bool> m_gargoyleKeyRandomization{false}; // network-written, read anywhere
+    std::atomic<bool> m_legendRandomization{false};      // network-written, read anywhere
 
     // location id -> assigned item name; written on the network thread, read on the game thread
     mutable std::mutex m_assignmentsMutex;
@@ -473,6 +483,7 @@ private:
     static void onRealmUnlockOption(const std::string& json);
     static void onShardOption(const std::string& json);
     static void onGargoyleKeyOption(const std::string& json);
+    static void onLegendOption(const std::string& json);
     // The handler for a progression toggle's slot data key, or nullptr for an unknown key. The
     // single key -> handler mapping, used by init() and ingestSlotOptionForTest().
     static void (*optionHandler(std::string_view key))(const std::string&);

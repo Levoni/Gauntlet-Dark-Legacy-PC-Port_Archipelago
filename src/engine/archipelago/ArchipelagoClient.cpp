@@ -302,8 +302,9 @@ bool ArchipelagoClient::init(const std::string& gameName, const std::string& ser
         // Registered here because AP_Shutdown clears slot data callbacks.
         AP_RegisterSlotDataRawCallback(std::string(kValidLocationsKey),
                                        ArchipelagoClient::onValidLocations);
-        for (const std::string_view key : {kLevelUnlockItemsKey, kRealmUnlockItemsKey,
-                                           kShardRandomizationKey, kGargoyleKeyRandomizationKey}) {
+        for (const std::string_view key :
+             {kLevelUnlockItemsKey, kRealmUnlockItemsKey, kShardRandomizationKey,
+              kGargoyleKeyRandomizationKey, kLegendRandomizationKey}) {
             AP_RegisterSlotDataRawCallback(std::string(key), optionHandler(key));
         }
 
@@ -390,6 +391,10 @@ bool ArchipelagoClient::validLocationsReceived() const {
 
 bool ArchipelagoClient::gargoyleKeyRandomization() const {
     return m_gargoyleKeyRandomization.load();
+}
+
+bool ArchipelagoClient::legendRandomization() const {
+    return m_legendRandomization.load();
 }
 
 bool ArchipelagoClient::isValidLocation(int64_t locationId) const {
@@ -699,6 +704,7 @@ void ArchipelagoClient::onItemClear() {
     // the owned items are replayed one by one.
     self->m_progression.reset();
     self->m_gargoyleKeyRandomization.store(false);
+    self->m_legendRandomization.store(false);
 }
 
 void ArchipelagoClient::onItemReceived(int64_t itemId, bool notifyPlayer) {
@@ -790,6 +796,21 @@ void ArchipelagoClient::onGargoyleKeyOption(const std::string& json) {
               on ? "on" : "off");
 }
 
+void ArchipelagoClient::onLegendOption(const std::string& json) {
+    ArchipelagoClient* const self = g_instance.load();
+    if (self == nullptr) {
+        return;
+    }
+    const std::optional<bool> enabled = parseToggle(json);
+    if (!enabled) {
+        log::warn("Archipelago: Slot data '{}' is not a boolean or 0/1; treated as off",
+                  kLegendRandomizationKey);
+    }
+    const bool on = enabled.value_or(false);
+    self->m_legendRandomization.store(on);
+    log::info("Archipelago: Slot option '{}' is {}", kLegendRandomizationKey, on ? "on" : "off");
+}
+
 // The one place that maps a progression toggle's slot data key to its handler.
 void (*ArchipelagoClient::optionHandler(std::string_view key))(const std::string&) {
     struct Entry {
@@ -801,6 +822,7 @@ void (*ArchipelagoClient::optionHandler(std::string_view key))(const std::string
         {kRealmUnlockItemsKey, &ArchipelagoClient::onRealmUnlockOption},
         {kShardRandomizationKey, &ArchipelagoClient::onShardOption},
         {kGargoyleKeyRandomizationKey, &ArchipelagoClient::onGargoyleKeyOption},
+        {kLegendRandomizationKey, &ArchipelagoClient::onLegendOption},
     };
     for (const Entry& entry : kTable) {
         if (entry.key == key) {

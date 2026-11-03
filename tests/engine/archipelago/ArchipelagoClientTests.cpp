@@ -636,6 +636,33 @@ TEST_CASE("a new valid-location list replaces the previous one", "[archipelago]"
     CHECK(client.scoutableLocationIds() == std::set<int64_t>{4});
 }
 
+TEST_CASE("legend randomization option defaults off", "[archipelago]") {
+    ArchipelagoClient client;
+    client.markActive();
+    CHECK_FALSE(client.legendRandomization());
+}
+
+TEST_CASE("legend randomization option reads boolean and integer forms", "[archipelago]") {
+    ArchipelagoClient client;
+    client.markActive();
+    CHECK(client.ingestSlotOptionForTest("legend_randomization", "true"));
+    CHECK(client.legendRandomization());
+    CHECK(client.ingestSlotOptionForTest("legend_randomization", "false"));
+    CHECK_FALSE(client.legendRandomization());
+    CHECK(client.ingestSlotOptionForTest("legend_randomization", "1"));
+    CHECK(client.legendRandomization());
+    CHECK(client.ingestSlotOptionForTest("legend_randomization", "0"));
+    CHECK_FALSE(client.legendRandomization());
+}
+
+TEST_CASE("legend randomization option treats junk as off", "[archipelago]") {
+    ArchipelagoClient client;
+    client.markActive();
+    CHECK(client.ingestSlotOptionForTest("legend_randomization", "1"));
+    CHECK(client.ingestSlotOptionForTest("legend_randomization", R"("yes")"));
+    CHECK_FALSE(client.legendRandomization());
+}
+
 TEST_CASE("requestChestLocationScouts does not scout while not connected even with valid ids",
           "[archipelago]") {
     ArchipelagoClient client;
