@@ -554,6 +554,11 @@ void ArchipelagoClient::applyLegendOverrides(std::string_view levelName,
     applyOverrides(levelName, kLocationTypeLegend, "Legend", applyOne);
 }
 
+void ArchipelagoClient::applyBarrelOverrides(std::string_view levelName,
+                                             const ChestOverrideFn& applyOne) {
+    applyOverrides(levelName, kLocationTypeBarrel, "Barrel", applyOne);
+}
+
 void ArchipelagoClient::applyOverrides(std::string_view levelName, int32_t type,
                                        std::string_view label, const ChestOverrideFn& applyOne) {
     if (!m_archipelagoModeSelected || !applyOne || levelName.empty()) {
@@ -614,6 +619,14 @@ void ArchipelagoClient::forEachLevelLocation(
             (!m_legendRandomization.load() || !isValidLocation(location.archipelagoId))) {
             if (logSkips) {
                 log::trace("Archipelago: {} kept vanilla (legend not randomized)", name);
+            }
+            visit(name, location, nullptr);
+            continue;
+        }
+        if (type == kLocationTypeBarrel &&
+            (!m_barrelRandomization.load() || !isValidLocation(location.archipelagoId))) {
+            if (logSkips) {
+                log::trace("Archipelago: {} kept vanilla (barrel not randomized)", name);
             }
             visit(name, location, nullptr);
             continue;

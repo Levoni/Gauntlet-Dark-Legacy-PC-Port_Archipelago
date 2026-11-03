@@ -390,6 +390,13 @@ public:
     void applyLegendOverrides(std::string_view levelName, const ChestOverrideFn& applyOne);
 
     /**
+     * Like applyLegendOverrides, for the item-holding barrels of levelName. Resolves a location
+     * only when barrel randomization is on and the seed reported the location as valid; any other
+     * stays vanilla. Calls applyOne with the barrel's ItemInstance id and the item to put there.
+     */
+    void applyBarrelOverrides(std::string_view levelName, const ChestOverrideFn& applyOne);
+
+    /**
      * The sorted, de-duplicated in-game record names (ItemMapping::recordName) of the items
      * assigned to our own chests and valid runestones in levelName, resolved exactly as the
      * apply passes do

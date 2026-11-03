@@ -835,6 +835,15 @@ std::vector<Applied> runLegends(ArchipelagoClient& client, std::string_view leve
     return calls;
 }
 
+std::vector<Applied> runBarrels(ArchipelagoClient& client, std::string_view level = "LEVELG1") {
+    std::vector<Applied> calls;
+    client.applyBarrelOverrides(level, [&](int64_t instanceId, const ItemMapping& item) {
+        calls.push_back({instanceId, item});
+        return true;
+    });
+    return calls;
+}
+
 // Puts the client in Archipelago mode as the active session, owning slot kTestOwnSlot.
 void startSeed(ArchipelagoClient& client) {
     client.markActive();
@@ -962,4 +971,47 @@ TEST_CASE("assignedRecordNames lists valid legend records when randomized",
     client.cacheAssignmentForTest(1077, "Apple");
     const std::vector<std::string> expected{"APPLE"};
     CHECK(client.assignedRecordNames("LEVELG3") == expected);
+}
+
+TEST_CASE("barrels stay vanilla unless randomized and listed", "[archipelago][barrel]") {
+    ArchipelagoClient client;
+    startSeed(client);
+    client.cacheAssignmentForTest(29, "Apple");
+
+    CHECK(runBarrels(client).empty()); // not randomized, not listed
+
+    ArchipelagoClient::ingestValidLocationsForTest("[29]");
+    CHECK(runBarrels(client).empty()); // listed but randomization off
+
+    ArchipelagoClient::ingestValidLocationsForTest("[2]");
+    CHECK(client.ingestSlotOptionForTest("barrel_randomization", "1"));
+    CHECK(runBarrels(client).empty()); // randomized but not listed
+}
+
+TEST_CASE("barrels are resolved when randomized and listed", "[archipelago][barrel]") {
+    ArchipelagoClient client;
+    startSeed(client);
+    CHECK(client.ingestSlotOptionForTest("barrel_randomization", "1"));
+    ArchipelagoClient::ingestValidLocationsForTest("[29]");
+    client.cacheAssignmentForTest(29, "Apple");
+
+    const auto calls = runBarrels(client);
+    REQUIRE(calls.size() == 1);
+    CHECK(calls[0].instanceId == 14); // Barrel 1's localGameInstanceId
+    CHECK(calls[0].item.recordName == "APPLE");
+    CHECK(runBarrels(client, "levelg1").size() == 1); // level match ignores case
+}
+
+TEST_CASE("barrels skip foreign, unknown and missing assignments", "[archipelago][barrel]") {
+    ArchipelagoClient client;
+    startSeed(client);
+    CHECK(client.ingestSlotOptionForTest("barrel_randomization", "1"));
+    ArchipelagoClient::ingestValidLocationsForTest("[29]");
+    CHECK(runBarrels(client).empty()); // no assignment yet
+
+    client.cacheAssignmentForTest(29, "Key", ArchipelagoClient::kTestOwnSlot + 1);
+    CHECK(runBarrels(client).empty()); // another player's item
+
+    client.cacheAssignmentForTest(29, "Not An Item");
+    CHECK(runBarrels(client).empty());
 }
