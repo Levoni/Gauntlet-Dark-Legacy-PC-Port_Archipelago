@@ -1,0 +1,104 @@
+# Verification Reference (Windows, PowerShell)
+
+Commands that work in this repo, and the mistakes that cost round trips. Read this before building, testing or formatting. Update it when a command fails and you find the fix.
+
+Last verified: 2026-11-02, Windows 11, Visual Studio 18 Community, preset `windows-ninja-debug`. Run every command from the repository root.
+
+## Quick commands
+
+| Goal | Command |
+|-|-|
+| Build the unit tests | `python scripts/devenv.py -- cmake --build --preset windows-ninja-debug --target tests` |
+| Run tests by tag | `build\windows-ninja-debug\bin\tests.exe "[archipelago]"` |
+| Run tests by two tags (AND) | `build\windows-ninja-debug\bin\tests.exe "[runestone][levelworld]"` |
+| Run tests by name | `build\windows-ninja-debug\bin\tests.exe "part of the test name*"` |
+| List test names | `build\windows-ninja-debug\bin\tests.exe --list-tests "[archipelago]"` |
+| Format only changed lines | see "Formatting" below |
+| Lint | `python scripts/lint.py --changed origin/main --quick --profile fast` (needs clang-tidy, see below) |
+
+## Issues and fixes
+
+### 1. `cmake`, `ninja`, `cl` and `clang-format` are not on the plain PowerShell PATH
+- Symptom: `Get-Command` finds `cmake`/`ctest` (in `C:\Program Files\CMake\bin`) but not `ninja`, `cl` or `clang-format`. `VCPKG_ROOT` is empty.
+- Fix: run build tools through `python scripts/devenv.py -- <command>`. It loads the Visual Studio developer environment, puts Visual Studio's CMake and Ninja first, and fills in `VCPKG_ROOT`. `python scripts/build.py` does the same and also builds the whole default preset.
+- Do not run `cmake --preset ...` or `cmake --build ...` straight from the agent shell.
+
+### 2. The test executable is not at `build/windows-ninja-debug/tests`
+- Symptom: older docs and plans say `build/windows-ninja-debug/tests "[tag]"`. That path does not exist.
+- Fix: the binary is `build\windows-ninja-debug\bin\tests.exe`.
+
+### 3. Build output is huge and hides errors
+- Symptom: a build prints hundreds of `C4099: 'gdl::game::CharacterSave': type name first seen using 'class' now seen using 'struct'` warnings. They are pre-existing noise.
+- Fix: capture the output and filter it.
+  ```powershell
+  $o = python scripts/devenv.py -- cmake --build --preset windows-ninja-debug --target tests 2>&1
+  $o | Select-String -Pattern "error|FAILED" | Select-Object -First 30
+  $o | Select-Object -Last 2
+  "exit=$LASTEXITCODE"
+  ```
+  A successful build ends with `[N/N] Linking CXX executable bin\tests.exe` and `exit=0`.
+- Timing: changing a widely included header such as `WorldLayout.h` rebuilds about 950 files (several minutes). Changing a `.cpp` and tests rebuilds a few hundred. Avoid touching shared headers more than once; batch header edits before building.
+
+### 4. Windows timeouts
+- The shell tool allows at most 1,800,000 ms (30 minutes). A command that runs longer is cut off and reports exit code -1 with no output.
+- Pass `timeout` explicitly for builds and test runs. Anything that may exceed 30 minutes must run as a background process (the process-control tool), writing to a log file that you poll.
+
+### 5. `ctest --preset windows-ninja-debug` is far too slow for a full run
+- Symptom: the full run did not finish in 30 minutes. There are 4,134 discovered tests, each launching `tests.exe` separately, and individual tests take up to 90 seconds because they load real assets.
+- Fix: do not use ctest for a quick check. Run the relevant tags directly with `tests.exe "[tag]"`. Use ctest only as a background job (`-j 8`) when a full run is truly needed, and stop leftover `ctest` and `tests` processes afterward: `Get-Process ctest, tests | Stop-Process -Force`.
+
+### 6. Broad tags are slow
+- `"[assets][world]"` matched 100 cases and took about 120 seconds because level tests load real levels. Use the narrowest tag that covers the change (`[runestone]`, `[archipelago]`, `[levelworld]`).
+- Tags combine as AND when written back to back: `"[a][b]"`. Use a comma for OR: `"[a],[b]"`.
+
+### 7. PowerShell exit codes with redirected native output
+- Symptom: `& tests.exe ... 2>&1 | Select-Object -Last 6` can show `Exit Code: 1` even when the output says `All tests passed`. Merging stderr turns native stderr lines into error records, and the pipeline's last statement decides the code.
+- Fix: capture first, then read the code: `$o = & tests.exe "[tag]" 2>&1; "exit=$LASTEXITCODE"; $o | Select-Object -Last 4`. Trust `All tests passed (...)` plus `exit=0`.
+
+### 8. Real-asset tests
+- Tests that call `realRoot()` (for example in `ArchipelagoLevelWorldTests.cpp`) use `test::assetOrSkip`. They find the game data on their own even when `assets\unpacked\LEVELS\LEVELG1\WORLDS.PS2` does not exist at that path. A passing run with `Level: placed ... objects` in the log means they ran. Catch2 reports skipped tests; check the summary says `All tests passed` and not `skipped`.
+
+### 9. Test log noise
+- Catch2 prints `[ time] info ...` lines from the engine logger. Filter when reading: `$o | Select-String "FAILED|passed|failed"`. Use `-r compact` for one line per assertion result.
+
+## Formatting
+
+- `clang-format` is not on PATH. Use the Visual Studio copy: `C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\Llvm\x64\bin\clang-format.exe` (version 22.1.3). There is also an `ARM64` folder; use `x64`.
+- Existing files already contain formatting differences (for example `clang-format --dry-run` reports violations at line 1 and in untouched code of `ArchipelagoClient.cpp`). Formatting a whole file would add unrelated changes to the diff. Format only the lines you changed:
+  ```powershell
+  $cf = "C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\Llvm\x64\bin\clang-format.exe"
+  foreach ($f in (git diff --name-only -- src tests)) {
+    $r = @()
+    foreach ($l in (git diff -U0 -- $f)) {
+      if ($l -match '^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@') {
+        $s = [int]$Matches[1]; $c = if ($Matches[2]) { [int]$Matches[2] } else { 1 }
+        if ($c -gt 0) { $r += "--lines=$s`:$($s + $c - 1)" }
+      }
+    }
+    if ($r.Count) { & $cf -i @r $f }
+  }
+  ```
+  This works for tracked files that already differ from `HEAD`. A new untracked file has no diff; format it whole with `& $cf -i <file>`.
+- `python scripts/devenv.py -- where clang-format` prints "Could not find files" because the developer environment does not add the LLVM folder either.
+
+## Lint
+
+- `clang-tidy` is at `C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\Llvm\x64\bin\clang-tidy.exe`. `scripts/lint.py` looks only for `CLANG_TIDY`, PATH, and `C:\Program Files\LLVM\bin\clang-tidy.exe`, so set the variable first: `$env:CLANG_TIDY = "<path above>"`.
+- `scripts/lint.py` needs `compile_commands.json` at the repository root. See the notes section for what was observed.
+
+## Git and repository notes
+
+- The working branch for this feature work is `feat/archipelago`. The user directs commits there; there is no Jira ticket requirement for this work unless the user says otherwise.
+- Untracked folders that are not part of a change: `.datapkg-cache/`, `.kiro/`, `build_output.txt`, `AGENTS.md`. Stage files by name; do not use `git add .`.
+- A `pre-push` hook runs the lint script. `GDL_SKIP_LINT=1` skips it; only use that if the user asks.
+
+## Known pre-existing test failure (not yours)
+
+- `PlaySceneLocalRewindTests.cpp:109`, test case "whole native scenes rewind wrong one to eight tick branches and replay their journal", section `level := "G2"`, fails with `SIGSEGV - Stack overflow` (process exit `-1073741571` = 0xC00000FD).
+- Verified 2026-11-02 that it fails on a clean checkout too (stash your changes, rebuild, run the one test; it still crashes). So a single failure in exactly this case is not caused by your change. Confirm it is the only failure, then proceed.
+- How to isolate a suspected failure: `git stash push -- src tests`, rebuild the tests target, run the one case, then `git stash pop` and rebuild. If it fails identically without your changes, it is pre-existing.
+
+## Gotcha: wrapping tests.exe in `cmd /c "... & echo exit=%errorlevel%"`
+
+- The `echo` command succeeds, so the appended `exit=` line is `echo`'s status (0), NOT the test run's. A background run wrapped this way logged `exit=0` while one test actually failed.
+- Read the Catch2 summary line instead: `Get-Content <log> | Select-String "test cases:|failed|All tests passed"`. A clean run says `All tests passed` or `... | N passed | 0 failed`.

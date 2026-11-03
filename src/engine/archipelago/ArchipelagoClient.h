@@ -21,7 +21,8 @@ struct AP_NetworkItem;
 
 namespace gdl::archipelago {
 
-/** LocationInfo::type values. Only chests take part in item swapping; the rest are table-only.
+/** LocationInfo::type values. Chests and runestones take part in item swapping; the rest are
+ * table-only.
  * Types 5 (beat level) and 6 (crystal type) are in ProgressionItems.h. */
 inline constexpr int32_t kLocationTypeChest = 1;
 inline constexpr int32_t kLocationTypeBarrel = 2;
@@ -272,7 +273,8 @@ public:
     static constexpr std::string_view kValidLocationsKey = "valid_locations";
 
     /**
-     * Scouts (non-hint) the chest locations that exist in the seed (scoutableLocationIds()) so
+     * Scouts (non-hint) the chest and runestone locations that exist in the seed
+     * (scoutableLocationIds()) so
      * the server reports the item placed at each one; replies arrive asynchronously via
      * onLocationInfo and fill the cache read by assignedItemName(). Sends a single
      * AP_SendLocationScouts with create_as_hint = 0. Never scouts an id the seed did not report
@@ -300,7 +302,8 @@ public:
 
     /**
      * The location ids to scout: the seed's valid locations (slot data kValidLocationsKey)
-     * that are also known chest locations. Empty when the seed reported none. Thread-safe.
+     * that are also known chest or runestone locations. Empty when the seed reported none.
+     * Thread-safe.
      */
     std::set<int64_t> scoutableLocationIds() const;
 
@@ -337,8 +340,16 @@ public:
     void applyChestOverrides(std::string_view levelName, const ChestOverrideFn& applyOne);
 
     /**
+     * Like applyChestOverrides, for the standing runestones of levelName. Only runestone
+     * locations the seed reported as valid are resolved; any other stays vanilla. Calls applyOne
+     * with the runestone's ItemInstance id and the item to put there.
+     */
+    void applyRunestoneOverrides(std::string_view levelName, const ChestOverrideFn& applyOne);
+
+    /**
      * The sorted, de-duplicated in-game record names (ItemMapping::recordName) of the items
-     * assigned to our own chests in levelName, resolved exactly as applyChestOverrides does
+     * assigned to our own chests and valid runestones in levelName, resolved exactly as the
+     * apply passes do
      * (mapped names of this player's slot only). Empty when the mode is not selected, the
      * level name is empty or our own slot is unknown. Has no side effects.
      */
@@ -420,12 +431,15 @@ private:
     // logged at trace level (only the apply pass sets it, so a level start logs once).
     const ItemMapping* resolveOverride(const LocationInfo& location, int ownSlot,
                                        bool logSkips) const;
-    // Visits every location of levelName (case-insensitive) with its resolved item (nullptr when
-    // vanilla or slot < 0); the one resolution shared by applyChestOverrides and
-    // assignedRecordNames.
-    void forEachLevelLocation(std::string_view levelName, int slot, bool logSkips,
+    // Visits every location of levelName and the given type (case-insensitive) with its resolved
+    // item (nullptr when vanilla or slot < 0); the one resolution shared by the apply passes and
+    // assignedRecordNames. A runestone the seed did not list resolves to nullptr.
+    void forEachLevelLocation(std::string_view levelName, int32_t type, int slot, bool logSkips,
                               const std::function<void(const std::string&, const LocationInfo&,
                                                        const ItemMapping*)>& visit) const;
+    // The apply pass shared by chests and runestones; label names the kind in the summary log.
+    void applyOverrides(std::string_view levelName, int32_t type, std::string_view label,
+                        const ChestOverrideFn& applyOne);
 
     // Stores a batch under a single lock acquisition.
     void storeAssignments(const std::vector<AP_NetworkItem>& items);

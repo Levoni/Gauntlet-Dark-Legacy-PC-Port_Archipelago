@@ -4,6 +4,7 @@
 #include <array>
 #include <cmath>
 #include <filesystem>
+#include <format>
 #include <memory>
 #include <string>
 #include <vector>
@@ -354,6 +355,7 @@ bool LevelWorld::load(RenderDevice& device, const std::filesystem::path& unpacke
     }
     std::vector<ItemArchive*> archives{&items(), &m_powerups};
     loadArchipelagoArt(unpackedRoot, archives);
+    applyArchipelagoRunestones();
     if (!m_placedItems.bind(device, m_layout, m_collision.loaded() ? &m_collision : nullptr,
                             archives)) {
         log::warn("Level: none of the level's pickups could be placed");
@@ -591,6 +593,56 @@ void LevelWorld::appendArchipelagoItems() {
     }
 }
 
+void LevelWorld::applyArchipelagoRunestones() {
+    auto* const client = archipelago::ArchipelagoClient::current();
+    if (m_archipelagoBase < 0 || client == nullptr) {
+        return;
+    }
+    client->applyRunestoneOverrides(
+        m_ref.directoryName(), [&](int64_t instance, const archipelago::ItemMapping& item) {
+            // A Time Bomb cannot lie on the floor: a Rotten Apple stands in for it.
+            const std::string_view recordName =
+                item.recordName == "TIMEBOMB" ? "GAPPLE" : std::string_view{item.recordName};
+            return replaceRunestone(instance, item.name, recordName);
+        });
+}
+
+bool LevelWorld::replaceRunestone(int64_t instance, std::string_view itemName,
+                                  std::string_view recordName) {
+    const auto& instances = m_layout.itemInstances();
+    const auto& infos = m_layout.itemInfos();
+    if (instance < 0 || static_cast<usize>(instance) >= instances.size()) {
+        return false;
+    }
+    const s32 vanilla = instances[static_cast<usize>(instance)].info;
+    if (vanilla < 0 || static_cast<usize>(vanilla) >= infos.size() ||
+        infos[static_cast<usize>(vanilla)].type != ItemInfo::kPowerup ||
+        infos[static_cast<usize>(vanilla)].subtype != ItemInfo::kRunestone) {
+        log::warn("Level: instance {} is not a runestone; it stays vanilla", instance);
+        return false;
+    }
+    const s32 record = archipelagoRecord(recordName);
+    if (record < 0 || !archipelagoArtReachable(recordName)) {
+        log::warn("Level: runestone {} stays vanilla; {} is unavailable", instance, recordName);
+        return false;
+    }
+    std::array<u8, 12> params{};
+    if (recordName == "SCROLL") {
+        params[0] = 1; // a scroll's page counts from one
+    }
+    const std::string vanillaName = infos[static_cast<usize>(vanilla)].name;
+    if (!m_layout.retargetItemInstance(static_cast<usize>(instance), record, params)) {
+        return false;
+    }
+    const auto* const location =
+        archipelago::ArchipelagoClient::findLocation(m_ref.directoryName(), instance);
+    log::info("Archipelago: {} replaced {} with {} [{}]",
+              location != nullptr ? location->name
+                                  : std::format("{} runestone {}", m_ref.directoryName(), instance),
+              vanillaName, itemName, recordName);
+    return true;
+}
+
 s32 LevelWorld::archipelagoRecord(std::string_view recordName) const {
     const s32 index = m_archipelagoBase < 0 ? -1 : findArchipelagoItem(recordName);
     return index < 0 ? -1 : m_archipelagoBase + index;
@@ -617,7 +669,8 @@ void LevelWorld::loadArchipelagoArt(const std::filesystem::path& unpackedRoot,
     if (m_archipelagoBase < 0 || client == nullptr) {
         return;
     }
-    // Chests in this level may hold runestones, whose art lives in other realms' archives.
+    // Chests and runestone spots in this level may hold runestones, whose art lives in other
+    // realms' archives.
     std::vector<std::string_view> tried; // archives attempted, loaded or not
     for (const std::string& record : client->assignedRecordNames(m_ref.directoryName())) {
         const std::string_view archive = archipelagoArtArchive(record);

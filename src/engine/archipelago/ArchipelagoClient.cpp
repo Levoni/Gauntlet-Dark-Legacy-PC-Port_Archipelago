@@ -397,7 +397,9 @@ std::set<int64_t> ArchipelagoClient::scoutableLocationIds() const {
     std::set<int64_t> ids;
     const std::scoped_lock lock(m_validMutex);
     for (const auto& [name, info] : LOCATION_NAME_TO_ID) {
-        if (info.type == kLocationTypeChest && m_validLocations.contains(info.archipelagoId)) {
+        const bool swappable =
+            info.type == kLocationTypeChest || info.type == kLocationTypeRunestone;
+        if (swappable && m_validLocations.contains(info.archipelagoId)) {
             ids.insert(info.archipelagoId);
         }
     }
@@ -515,6 +517,16 @@ const ItemMapping* ArchipelagoClient::resolveOverride(const LocationInfo& locati
 
 void ArchipelagoClient::applyChestOverrides(std::string_view levelName,
                                            const ChestOverrideFn& applyOne) {
+    applyOverrides(levelName, kLocationTypeChest, "Chest", applyOne);
+}
+
+void ArchipelagoClient::applyRunestoneOverrides(std::string_view levelName,
+                                                const ChestOverrideFn& applyOne) {
+    applyOverrides(levelName, kLocationTypeRunestone, "Runestone", applyOne);
+}
+
+void ArchipelagoClient::applyOverrides(std::string_view levelName, int32_t type,
+                                       std::string_view label, const ChestOverrideFn& applyOne) {
     if (!m_archipelagoModeSelected || !applyOne || levelName.empty()) {
         return;
     }
@@ -523,36 +535,43 @@ void ArchipelagoClient::applyChestOverrides(std::string_view levelName,
     const int slot = ownSlot();
     if (slot < 0 && !m_loggedUnknownSlot) {
         m_loggedUnknownSlot = true;
-        log::info("Archipelago: Own slot unknown; chest items stay vanilla");
+        log::info("Archipelago: Own slot unknown; swapped items stay vanilla");
     }
 
     int applied = 0;
     int vanilla = 0;
     forEachLevelLocation(
-        levelName, slot, true,
+        levelName, type, slot, true,
         [&](const std::string& name, const LocationInfo& location, const ItemMapping* item) {
             if (item != nullptr && applyOne(location.localGameInstanceId, *item)) {
                 ++applied;
                 return;
             }
             if (item != nullptr) {
-                log::trace("Archipelago: {} kept vanilla (chest not in level)", name);
+                log::trace("Archipelago: {} kept vanilla (not in level)", name);
             }
             ++vanilla;
         });
-    log::info("Archipelago: Chest overrides applied={} vanilla={}", applied, vanilla);
+    log::info("Archipelago: {} overrides applied={} vanilla={}", label, applied, vanilla);
 }
 
 void ArchipelagoClient::forEachLevelLocation(
-    std::string_view levelName, int slot, bool logSkips,
+    std::string_view levelName, int32_t type, int slot, bool logSkips,
     const std::function<void(const std::string&, const LocationInfo&, const ItemMapping*)>& visit)
     const {
     for (const auto& [name, location] : LOCATION_NAME_TO_ID) {
-        if (location.type != kLocationTypeChest) {
-            continue; // barrels are not item-swapped yet
+        if (location.type != type) {
+            continue; // another kind of location; barrels are not item-swapped yet
         }
         if (!equalsIgnoreCase(location.level, levelName)) {
             continue; // belongs to another level; not counted as vanilla
+        }
+        if (type == kLocationTypeRunestone && !isValidLocation(location.archipelagoId)) {
+            if (logSkips) {
+                log::trace("Archipelago: {} kept vanilla (not in this seed)", name);
+            }
+            visit(name, location, nullptr);
+            continue;
         }
         visit(name, location, slot < 0 ? nullptr : resolveOverride(location, slot, logSkips));
     }
@@ -564,13 +583,15 @@ std::vector<std::string> ArchipelagoClient::assignedRecordNames(std::string_view
     if (!m_archipelagoModeSelected || levelName.empty() || slot < 0) {
         return names;
     }
-    // Silent: this pre-pass picks the art to load; applyChestOverrides logs the outcomes.
-    forEachLevelLocation(levelName, slot, false,
-                         [&](const std::string&, const LocationInfo&, const ItemMapping* item) {
-                             if (item != nullptr) {
-                                 names.push_back(item->recordName);
-                             }
-                         });
+    // Silent: this pre-pass picks the art to load; the apply passes log the outcomes.
+    for (const int32_t type : {kLocationTypeChest, kLocationTypeRunestone}) {
+        forEachLevelLocation(levelName, type, slot, false,
+                             [&](const std::string&, const LocationInfo&, const ItemMapping* item) {
+                                 if (item != nullptr) {
+                                     names.push_back(item->recordName);
+                                 }
+                             });
+    }
     std::ranges::sort(names);
     names.erase(std::ranges::unique(names).begin(), names.end());
     return names;
@@ -602,13 +623,14 @@ bool ArchipelagoClient::requestChestLocationScouts() {
     // Only ids the seed reported: the server raises on an unknown location and drops the request.
     const std::set<int64_t> locationIds = scoutableLocationIds();
     if (locationIds.empty()) {
-        log::trace("Archipelago: No valid chest locations to scout");
+        log::trace("Archipelago: No valid locations to scout");
         return false;
     }
 
     try {
         AP_SendLocationScouts(locationIds, 0); // 0 = scout only, do not create hints
-        log::info("Archipelago: Requested scouts for {} chest locations", locationIds.size());
+        log::info("Archipelago: Requested scouts for {} chest and runestone locations",
+                  locationIds.size());
         return true;
     } catch (const std::exception& e) {
         log::error("Archipelago: Failed to request location scouts: {}", e.what());
@@ -630,8 +652,8 @@ void ArchipelagoClient::pollScouts() {
     // Slot data is applied before Authenticated, so nothing more arrives on this connection;
     // the flag stays set until a reconnect resets it.
     if (scoutableLocationIds().empty()) {
-        log::warn("Archipelago: Seed reported no valid chest locations (slot data '{}'); chest "
-                  "items stay vanilla",
+        log::warn("Archipelago: Seed reported no valid chest or runestone locations (slot data "
+                  "'{}'); items stay vanilla",
                   kValidLocationsKey);
         return;
     }

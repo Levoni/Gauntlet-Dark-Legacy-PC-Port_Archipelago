@@ -407,6 +407,12 @@ private:
     u64 m_checkpointGeneration = 0;
     s32 m_archipelagoBase = -1; ///< index of the first appended Archipelago record, or -1
     void appendArchipelagoItems();
+    /** Points the level's listed, assigned runestones at the Archipelago items placed there. Runs
+     * after the art loads and before pickups and opponents bind. */
+    void applyArchipelagoRunestones();
+    /** Points runestone instance @p instance at the record @p recordName (an item called
+     * @p itemName, for the log); false, leaving it vanilla, when that cannot be done. */
+    bool replaceRunestone(int64_t instance, std::string_view itemName, std::string_view recordName);
     void loadArchipelagoArt(const std::filesystem::path& unpackedRoot,
                             std::vector<ItemArchive*>& archives);
     void addArchipelagoArchive(const std::filesystem::path& unpackedRoot, std::string_view archive,

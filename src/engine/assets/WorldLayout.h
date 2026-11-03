@@ -170,6 +170,11 @@ public:
      * lists stay valid. load() discards appended records; append again after every load. */
     s32 appendItemInfos(std::span<const ItemInfo> extra);
     const std::vector<ItemInstance>& itemInstances() const { return m_itemInstances; }
+    /** Points instance @p index at item record @p info with @p params, and clears its own name
+     * (which would otherwise choose the old figure). Position, rotation and minimum players are
+     * kept. Returns false, changing nothing, when either index is out of range. load() discards
+     * the change. */
+    bool retargetItemInstance(usize index, s32 info, const std::array<u8, 12>& params);
     /** The template a marker's letter names, or null. */
     const ParticleTemplate* findParticleTemplate(char id) const;
     const Vec3& minBounds() const { return m_minBounds; }

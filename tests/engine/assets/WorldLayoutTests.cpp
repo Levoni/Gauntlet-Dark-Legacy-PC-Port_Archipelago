@@ -189,6 +189,33 @@ TEST_CASE("appended item records follow the level's own and are dropped by a rel
     CHECK(layout.itemInfos().size() == before.size());
 }
 
+TEST_CASE("an item instance can be pointed at another record", "[assets][world][archipelago]") {
+    const auto dir = sampleLayout("world-layout-retarget");
+    WorldLayout layout;
+    REQUIRE(layout.load(dir));
+    const ItemInstance before = layout.itemInstances()[1]; // a named chest with minPlayers 12
+
+    std::array<u8, 12> params{};
+    params[0] = 1;
+    REQUIRE(layout.retargetItemInstance(1, 0, params));
+    const ItemInstance& after = layout.itemInstances()[1];
+    CHECK(after.info == 0);
+    CHECK(after.params[0] == 1);
+    CHECK(after.name.empty()); // the old name would pick the old figure
+    CHECK(after.position == before.position);
+    CHECK(after.rotation == before.rotation);
+    CHECK(after.minPlayers == before.minPlayers);
+
+    // Out-of-range indices change nothing.
+    CHECK_FALSE(layout.retargetItemInstance(99, 0, params));
+    CHECK_FALSE(layout.retargetItemInstance(1, 99, params));
+    CHECK_FALSE(layout.retargetItemInstance(1, -1, params));
+    CHECK(layout.itemInstances()[1].info == 0);
+
+    REQUIRE(layout.load(dir)); // a reload restores the authored layout
+    CHECK(layout.itemInstances()[1].info == before.info);
+}
+
 TEST_CASE("a missing or malformed layout fails to load", "[assets][world]") {
     WorldLayout layout;
     REQUIRE_FALSE(layout.load(test::scratchDirectory("world-layout-missing")));

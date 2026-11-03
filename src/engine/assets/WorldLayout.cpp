@@ -302,6 +302,18 @@ s32 WorldLayout::appendItemInfos(std::span<const ItemInfo> extra) {
     return base;
 }
 
+bool WorldLayout::retargetItemInstance(usize index, s32 info, const std::array<u8, 12>& params) {
+    if (index >= m_itemInstances.size() || info < 0 ||
+        static_cast<usize>(info) >= m_itemInfos.size()) {
+        return false;
+    }
+    ItemInstance& instance = m_itemInstances[index];
+    instance.info = info;
+    instance.params = params;
+    instance.name.clear();
+    return true;
+}
+
 const WorldLocator* WorldLayout::findLocator(LocatorKind kind, u32 next) const {
     for (const WorldLocator& locator : m_locators) {
         if (locator.kind == kind && locator.next == next) {

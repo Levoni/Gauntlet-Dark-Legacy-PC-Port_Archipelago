@@ -55,6 +55,50 @@ struct RealG1 {
     }
 };
 
+/** Loads the real G1 with one assignment for its runestone: location 62, layout instance 466,
+ * vanilla record RUNEC2. */
+struct RunestoneG1 {
+    static constexpr usize kInstance = 466;
+
+    ArchipelagoClient client;
+    test::FakeRenderDevice device;
+    LevelWorld world;
+
+    RunestoneG1(const std::filesystem::path& root, std::string_view item, bool listed = true,
+                int player = ArchipelagoClient::kTestOwnSlot) {
+        ArchipelagoClient::resetSessionForTest();
+        client.markActive();
+        client.setArchipelagoModeSelected(true);
+        client.setOwnSlotForTest(ArchipelagoClient::kTestOwnSlot);
+        if (listed) {
+            ArchipelagoClient::ingestValidLocationsForTest("[62]");
+        }
+        if (!item.empty()) {
+            client.cacheAssignmentForTest(62, std::string(item), player);
+        }
+        LevelCatalog catalog;
+        REQUIRE(catalog.load(root));
+        REQUIRE(world.load(device, root, *catalog.byName("G1")));
+    }
+
+    /** The record the runestone's layout entry now names. */
+    std::string record() const {
+        const auto& layout = world.layout();
+        return layout.itemInfos()[static_cast<usize>(layout.itemInstances()[kInstance].info)].name;
+    }
+
+    /** The placed pickup standing for the runestone's layout entry, or null. */
+    const PlacedItems::Item* pickup() const {
+        const PlacedItems& placed = world.placedItems();
+        for (usize i = 0; i < placed.size(); ++i) {
+            if (placed.item(i).instance == static_cast<s32>(kInstance)) {
+                return &placed.item(i);
+            }
+        }
+        return nullptr;
+    }
+};
+
 } // namespace
 
 TEST_CASE("a rune assigned to a chest is placeable with its own art", "[archipelago][levelworld]") {
@@ -258,4 +302,76 @@ TEST_CASE("a rune assigned only after the load is not reachable", "[archipelago]
     g1.client.cacheAssignmentForTest(1, "Rune B1");
     CHECK(g1.world.archipelagoArtReachable("APPLE"));
     CHECK_FALSE(g1.world.archipelagoArtReachable("RUNEB1"));
+}
+
+TEST_CASE("a listed runestone becomes its assigned pickup",
+          "[archipelago][levelworld][runestone]") {
+    const auto root = realRoot();
+    SECTION("an ordinary item") {
+        RunestoneG1 g1(root, "Apple");
+        CHECK(g1.record() == "APPLE");
+        const auto* pickup = g1.pickup();
+        REQUIRE(pickup != nullptr);
+        CHECK(pickup->name == "APPLE");
+        CHECK(pickup->subtype == 3);
+    }
+    SECTION("a rune whose art lives in another realm's archive") {
+        RunestoneG1 g1(root, "Rune B1");
+        CHECK(g1.record() == "RUNEB1");
+        REQUIRE(g1.pickup() != nullptr);
+        CHECK(g1.pickup()->name == "RUNEB1");
+    }
+    SECTION("a progression item stands in as an Apple") {
+        RunestoneG1 g1(root, "Mirror Shard - Town");
+        CHECK(g1.record() == "APPLE");
+        CHECK(g1.pickup() != nullptr);
+    }
+    SECTION("a scroll opens at its first page") {
+        RunestoneG1 g1(root, "Scroll");
+        REQUIRE(g1.pickup() != nullptr);
+        CHECK(g1.pickup()->value == 1);
+    }
+}
+
+TEST_CASE("a Time Bomb on a runestone becomes a Rotten Apple",
+          "[archipelago][levelworld][runestone]") {
+    RunestoneG1 g1(realRoot(), "Time Bomb");
+    CHECK(g1.record() == "GAPPLE");
+    REQUIRE(g1.pickup() != nullptr);
+    CHECK(g1.pickup()->name == "GAPPLE");
+}
+
+TEST_CASE("Death on a runestone leaves the vanilla placed-enemy loader to stand it",
+          "[archipelago][levelworld][runestone]") {
+    RunestoneG1 g1(realRoot(), "Death");
+    CHECK(g1.record() == "DEATH");
+    const auto& infos = g1.world.layout().itemInfos();
+    const auto& instance = g1.world.layout().itemInstances()[RunestoneG1::kInstance];
+    CHECK(infos[static_cast<usize>(instance.info)].type == ItemInfo::kPlacedEnemy);
+    CHECK(instance.params[0] == 0); // strength 0: the frozen statue
+    CHECK(g1.pickup() == nullptr);  // no pickup remains
+}
+
+TEST_CASE("a runestone stays vanilla when it cannot be replaced",
+          "[archipelago][levelworld][runestone]") {
+    const auto root = realRoot();
+    SECTION("not listed in the seed") {
+        RunestoneG1 g1(root, "Apple", false);
+        CHECK(g1.record() == "RUNEC2");
+        CHECK(g1.pickup() != nullptr);
+    }
+    SECTION("another player's item") {
+        RunestoneG1 g1(root, "Apple", true, ArchipelagoClient::kTestOwnSlot + 1);
+        CHECK(g1.record() == "RUNEC2");
+    }
+    SECTION("no assignment yet") {
+        RunestoneG1 g1(root, "");
+        CHECK(g1.record() == "RUNEC2");
+    }
+    SECTION("Archipelago mode off") {
+        RealG1 g1(root, nullptr);
+        const auto& layout = g1.world.layout();
+        CHECK(layout.itemInfos()[static_cast<usize>(layout.itemInstances()[466].info)].name ==
+              "RUNEC2");
+    }
 }

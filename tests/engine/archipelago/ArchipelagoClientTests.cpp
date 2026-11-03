@@ -707,3 +707,104 @@ TEST_CASE("findLocation returns null for unknown instances and levels", "[archip
     CHECK(ArchipelagoClient::findLocation("NOLEVEL", 31) == nullptr);
     CHECK(ArchipelagoClient::findLocation("", 31) == nullptr);
 }
+
+// --- runestone locations ---------------------------------------------------------------------
+
+namespace {
+std::vector<Applied> runRunestones(ArchipelagoClient& client, std::string_view level = "LEVELG1") {
+    std::vector<Applied> calls;
+    client.applyRunestoneOverrides(level, [&](int64_t instanceId, const ItemMapping& item) {
+        calls.push_back({instanceId, item});
+        return true;
+    });
+    return calls;
+}
+
+// Puts the client in Archipelago mode as the active session, owning slot kTestOwnSlot.
+void startSeed(ArchipelagoClient& client) {
+    client.markActive();
+    client.setArchipelagoModeSelected(true);
+    client.setOwnSlotForTest(ArchipelagoClient::kTestOwnSlot);
+}
+} // namespace
+
+TEST_CASE("scoutable ids include valid runestone locations", "[archipelago][runestone]") {
+    ArchipelagoClient client;
+    client.markActive();
+    // 62 and 1565 are runestones; 63 is a beat-level row and stays out.
+    ArchipelagoClient::ingestValidLocationsForTest("[2, 62, 63, 1565]");
+    CHECK(client.scoutableLocationIds() == std::set<int64_t>{2, 62, 1565});
+}
+
+TEST_CASE("a valid own-slot runestone assignment is applied to its instance",
+          "[archipelago][runestone]") {
+    ArchipelagoClient client;
+    startSeed(client);
+    ArchipelagoClient::ingestValidLocationsForTest("[62, 1565]");
+    client.cacheAssignmentForTest(62, "Apple");
+    client.cacheAssignmentForTest(1565, "Key"); // LEVELG4, not the level asked for
+
+    const auto calls = runRunestones(client);
+    REQUIRE(calls.size() == 1);
+    CHECK(calls[0].instanceId == 466);
+    CHECK(calls[0].item.recordName == "APPLE");
+    CHECK(runRunestones(client, "levelg4").size() == 1); // level match ignores case
+}
+
+TEST_CASE("runestones stay vanilla unless the seed lists them", "[archipelago][runestone]") {
+    ArchipelagoClient client;
+    startSeed(client);
+    client.cacheAssignmentForTest(62, "Apple");
+    CHECK(runRunestones(client).empty()); // no valid-location data received
+
+    ArchipelagoClient::ingestValidLocationsForTest("[2]"); // data, but not this runestone
+    CHECK(runRunestones(client).empty());
+    CHECK(client.assignedRecordNames("LEVELG1").empty());
+
+    ArchipelagoClient::ingestValidLocationsForTest("not json");
+    CHECK(runRunestones(client).empty());
+}
+
+TEST_CASE("runestones skip foreign, unknown and missing assignments", "[archipelago][runestone]") {
+    ArchipelagoClient client;
+    startSeed(client);
+    ArchipelagoClient::ingestValidLocationsForTest("[62]");
+    CHECK(runRunestones(client).empty()); // no assignment yet
+
+    client.cacheAssignmentForTest(62, "Key", ArchipelagoClient::kTestOwnSlot + 1);
+    CHECK(runRunestones(client).empty()); // another player's item
+
+    client.cacheAssignmentForTest(62, "Not An Item");
+    CHECK(runRunestones(client).empty());
+}
+
+TEST_CASE("runestone overrides are a no-op without the mode or an empty callback",
+          "[archipelago][runestone]") {
+    ArchipelagoClient client;
+    client.markActive();
+    client.setOwnSlotForTest(ArchipelagoClient::kTestOwnSlot);
+    ArchipelagoClient::ingestValidLocationsForTest("[62]");
+    client.cacheAssignmentForTest(62, "Apple");
+    CHECK(runRunestones(client).empty()); // mode not selected
+
+    client.setArchipelagoModeSelected(true);
+    CHECK_NOTHROW(client.applyRunestoneOverrides("LEVELG1", {}));
+}
+
+TEST_CASE("chest overrides ignore runestone assignments", "[archipelago][runestone]") {
+    ArchipelagoClient client;
+    startSeed(client);
+    ArchipelagoClient::ingestValidLocationsForTest("[62]");
+    client.cacheAssignmentForTest(62, "Apple");
+    CHECK(runOverrides(client).empty());
+}
+
+TEST_CASE("assignedRecordNames also lists valid runestone records", "[archipelago][runestone]") {
+    ArchipelagoClient client;
+    startSeed(client);
+    ArchipelagoClient::ingestValidLocationsForTest("[62]");
+    client.cacheAssignmentForTest(1, "Apple"); // a chest, independent of the valid list
+    client.cacheAssignmentForTest(62, "Rune B1");
+    const std::vector<std::string> expected{"APPLE", "RUNEB1"};
+    CHECK(client.assignedRecordNames("LEVELG1") == expected);
+}
