@@ -643,7 +643,7 @@ std::vector<std::string> ArchipelagoClient::assignedRecordNames(std::string_view
     }
     // Silent: this pre-pass picks the art to load; the apply passes log the outcomes.
     for (const int32_t type : {kLocationTypeChest, kLocationTypeRunestone, kLocationTypeGargoyleKey,
-                               kLocationTypeLegend}) {
+                               kLocationTypeLegend, kLocationTypeBarrel}) {
         forEachLevelLocation(levelName, type, slot, false,
                              [&](const std::string&, const LocationInfo&, const ItemMapping* item) {
                                  if (item != nullptr) {

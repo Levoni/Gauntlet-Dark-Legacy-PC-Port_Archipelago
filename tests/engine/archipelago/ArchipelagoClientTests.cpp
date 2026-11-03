@@ -1015,3 +1015,22 @@ TEST_CASE("barrels skip foreign, unknown and missing assignments", "[archipelago
     client.cacheAssignmentForTest(29, "Not An Item");
     CHECK(runBarrels(client).empty());
 }
+
+TEST_CASE("assignedRecordNames lists valid barrel records when randomized",
+          "[archipelago][barrel]") {
+    ArchipelagoClient client;
+    startSeed(client);
+    CHECK(client.ingestSlotOptionForTest("barrel_randomization", "1"));
+    ArchipelagoClient::ingestValidLocationsForTest("[29]");
+    client.cacheAssignmentForTest(29, "Apple");
+    const std::vector<std::string> expected{"APPLE"};
+    CHECK(client.assignedRecordNames("LEVELG1") == expected);
+}
+
+TEST_CASE("assignedRecordNames omits barrels when the toggle is off", "[archipelago][barrel]") {
+    ArchipelagoClient client;
+    startSeed(client);
+    ArchipelagoClient::ingestValidLocationsForTest("[29]");
+    client.cacheAssignmentForTest(29, "Apple");
+    CHECK(client.assignedRecordNames("LEVELG1").empty()); // barrel toggle off
+}
