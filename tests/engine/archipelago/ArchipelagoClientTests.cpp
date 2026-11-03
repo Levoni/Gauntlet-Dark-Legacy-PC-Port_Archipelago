@@ -663,6 +663,42 @@ TEST_CASE("legend randomization option treats junk as off", "[archipelago]") {
     CHECK_FALSE(client.legendRandomization());
 }
 
+TEST_CASE("barrel randomization defaults off", "[archipelago][barrel]") {
+    ArchipelagoClient client;
+    client.markActive();
+    CHECK_FALSE(client.barrelRandomization());
+}
+
+TEST_CASE("barrel randomization option reads boolean and integer forms", "[archipelago][barrel]") {
+    ArchipelagoClient client;
+    client.markActive();
+    CHECK(client.ingestSlotOptionForTest("barrel_randomization", "true"));
+    CHECK(client.barrelRandomization());
+    CHECK(client.ingestSlotOptionForTest("barrel_randomization", "false"));
+    CHECK_FALSE(client.barrelRandomization());
+    CHECK(client.ingestSlotOptionForTest("barrel_randomization", "1"));
+    CHECK(client.barrelRandomization());
+    CHECK(client.ingestSlotOptionForTest("barrel_randomization", "0"));
+    CHECK_FALSE(client.barrelRandomization());
+}
+
+TEST_CASE("barrel randomization option treats junk as off", "[archipelago][barrel]") {
+    ArchipelagoClient client;
+    client.markActive();
+    CHECK(client.ingestSlotOptionForTest("barrel_randomization", "1"));
+    CHECK(client.ingestSlotOptionForTest("barrel_randomization", R"("yes")"));
+    CHECK_FALSE(client.barrelRandomization());
+}
+
+TEST_CASE("a reconnect clears the barrel toggle", "[archipelago][barrel]") {
+    ArchipelagoClient client;
+    client.markActive();
+    CHECK(client.ingestSlotOptionForTest("barrel_randomization", "true"));
+    CHECK(client.barrelRandomization());
+    ArchipelagoClient::ingestItemClearForTest(); // the start of the next connection
+    CHECK_FALSE(client.barrelRandomization());
+}
+
 TEST_CASE("legend locations are scoutable only when randomized and valid", "[archipelago]") {
     ArchipelagoClient client;
     client.markActive();
