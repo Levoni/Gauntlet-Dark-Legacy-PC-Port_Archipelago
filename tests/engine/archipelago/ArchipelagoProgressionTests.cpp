@@ -206,3 +206,32 @@ TEST_CASE("a crystal type completes its own location, and the first type has non
     CHECK_FALSE(ArchipelagoClient::notifyCrystalTypeComplete(0).has_value());
     CHECK_FALSE(ArchipelagoClient::notifyCrystalTypeComplete(9).has_value());
 }
+
+TEST_CASE("the gargoyle key toggle reads booleans and 0/1 integers", "[archipelago][gargoyle]") {
+    ModeClient mode;
+    CHECK_FALSE(mode.client.gargoyleKeyRandomization()); // default off
+    option(ArchipelagoClient::kGargoyleKeyRandomizationKey, "true");
+    CHECK(mode.client.gargoyleKeyRandomization());
+    option(ArchipelagoClient::kGargoyleKeyRandomizationKey, "0");
+    CHECK_FALSE(mode.client.gargoyleKeyRandomization());
+    option(ArchipelagoClient::kGargoyleKeyRandomizationKey, "2"); // any non-zero is on
+    CHECK(mode.client.gargoyleKeyRandomization());
+}
+
+TEST_CASE("a malformed gargoyle key toggle is treated as off", "[archipelago][gargoyle]") {
+    ModeClient mode;
+    option(ArchipelagoClient::kGargoyleKeyRandomizationKey, "true");
+    for (const char* bad : {"\"yes\"", "not json", "1.5", "[]", "null", ""}) {
+        option(ArchipelagoClient::kGargoyleKeyRandomizationKey, bad);
+        INFO("value " << bad);
+        CHECK_FALSE(mode.client.gargoyleKeyRandomization());
+    }
+}
+
+TEST_CASE("a reconnect clears the gargoyle key toggle", "[archipelago][gargoyle]") {
+    ModeClient mode;
+    option(ArchipelagoClient::kGargoyleKeyRandomizationKey, "true");
+    CHECK(mode.client.gargoyleKeyRandomization());
+    ArchipelagoClient::ingestItemClearForTest(); // the start of the next connection
+    CHECK_FALSE(mode.client.gargoyleKeyRandomization());
+}
