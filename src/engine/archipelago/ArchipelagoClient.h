@@ -356,6 +356,14 @@ public:
     void applyRunestoneOverrides(std::string_view levelName, const ChestOverrideFn& applyOne);
 
     /**
+     * Like applyRunestoneOverrides, for the standing gargoyle key pickups of levelName. Resolves
+     * a location only when gargoyle key randomization is on and the seed reported the location as
+     * valid; any other stays vanilla. Calls applyOne with the pickup's ItemInstance id and the
+     * item to put there.
+     */
+    void applyGargoyleKeyOverrides(std::string_view levelName, const ChestOverrideFn& applyOne);
+
+    /**
      * The sorted, de-duplicated in-game record names (ItemMapping::recordName) of the items
      * assigned to our own chests and valid runestones in levelName, resolved exactly as the
      * apply passes do

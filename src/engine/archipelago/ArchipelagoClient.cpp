@@ -531,6 +531,11 @@ void ArchipelagoClient::applyRunestoneOverrides(std::string_view levelName,
     applyOverrides(levelName, kLocationTypeRunestone, "Runestone", applyOne);
 }
 
+void ArchipelagoClient::applyGargoyleKeyOverrides(std::string_view levelName,
+                                                  const ChestOverrideFn& applyOne) {
+    applyOverrides(levelName, kLocationTypeGargoyleKey, "Gargoyle Key", applyOne);
+}
+
 void ArchipelagoClient::applyOverrides(std::string_view levelName, int32_t type,
                                        std::string_view label, const ChestOverrideFn& applyOne) {
     if (!m_archipelagoModeSelected || !applyOne || levelName.empty()) {
@@ -579,6 +584,14 @@ void ArchipelagoClient::forEachLevelLocation(
             visit(name, location, nullptr);
             continue;
         }
+        if (type == kLocationTypeGargoyleKey &&
+            (!m_gargoyleKeyRandomization.load() || !isValidLocation(location.archipelagoId))) {
+            if (logSkips) {
+                log::trace("Archipelago: {} kept vanilla (gargoyle key not randomized)", name);
+            }
+            visit(name, location, nullptr);
+            continue;
+        }
         visit(name, location, slot < 0 ? nullptr : resolveOverride(location, slot, logSkips));
     }
 }
@@ -590,7 +603,8 @@ std::vector<std::string> ArchipelagoClient::assignedRecordNames(std::string_view
         return names;
     }
     // Silent: this pre-pass picks the art to load; the apply passes log the outcomes.
-    for (const int32_t type : {kLocationTypeChest, kLocationTypeRunestone}) {
+    for (const int32_t type :
+         {kLocationTypeChest, kLocationTypeRunestone, kLocationTypeGargoyleKey}) {
         forEachLevelLocation(levelName, type, slot, false,
                              [&](const std::string&, const LocationInfo&, const ItemMapping* item) {
                                  if (item != nullptr) {
