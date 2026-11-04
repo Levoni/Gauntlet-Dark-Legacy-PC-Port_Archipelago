@@ -283,6 +283,7 @@ add_executable(tests
     engine/assets/TextureBindingsTests.cpp
     engine/assets/AssetScopeTests.cpp
     engine/archipelago/ArchipelagoClientTests.cpp
+    engine/archipelago/CheckedLocationsTests.cpp
     engine/archipelago/ProgressionStateTests.cpp
     engine/archipelago/ArchipelagoProgressionTests.cpp
     engine/archipelago/ArchipelagoLocationCheckTests.cpp
