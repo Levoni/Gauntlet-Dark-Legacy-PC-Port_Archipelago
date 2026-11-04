@@ -13,6 +13,7 @@
 #include "game/hud/PickupHud.h"
 #include "game/players/ItemPickup.h"
 #include "game/players/PowerupEffects.h"
+#include "game/world/ArchipelagoLocationChecks.h"
 
 namespace gdl::game {
 
@@ -410,6 +411,13 @@ std::optional<s32> PartyPickups::take(const Pickup& pickup, std::span<PlayerRunt
         }
         return std::nullopt;
     }
+    // Report the floor location once the pickup is actually taken (barrel contents, runestone,
+    // legend, gargoyle key). checkLevelLocation enforces the per-type toggle, seed validity, and
+    // once-only dedupe, so a non-location or toggle-off pickup sends nothing.
+    checkLevelLocation(world.ref().directoryName(),
+                       static_cast<int64_t>(world.placedItems().item(pickup.item).instance));
+    // Gold, keys, potions, good food and powerups are picked up with a gesture, out of the
+    // tower; bad food is gagged on anywhere.
     const auto kind = static_cast<ItemKind>(pickup.subtype);
     beginTaking({pickup.subtype, pickup.amount, pickup.flags, pickup.strength}, taking, runtime,
                 services);
