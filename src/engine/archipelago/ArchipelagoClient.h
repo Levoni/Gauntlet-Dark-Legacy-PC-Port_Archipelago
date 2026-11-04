@@ -258,15 +258,17 @@ public:
 
     /**
      * A level was just beaten (realm id and place in the realm, as recordLevelBeaten gets
-     * them). Logs and returns the "beat level" location id when Archipelago mode is selected and
-     * the seed has that location; otherwise nullopt. Stores and sends nothing.
+     * them). When Archipelago mode is selected and the seed has that location, logs the
+     * detection, sends the "beat level" location check (via checkLocation: deduped per session,
+     * and only once the connection is Ready), and returns its location id; otherwise nullopt.
      */
     static std::optional<int64_t> notifyLevelBeaten(int32_t realmId, int32_t levelIndex);
 
     /**
-     * A character's count of crystal gate `gate` just reached its threshold. Logs and returns
-     * the "crystal type complete" location id for gates 2 to 8 under the same conditions as
-     * notifyLevelBeaten; nullopt for gate 1 and anything else. Stores and sends nothing.
+     * A character's count of crystal gate `gate` just reached its threshold. For gates 2 to 8,
+     * under the same conditions as notifyLevelBeaten, logs the detection, sends the "crystal type
+     * complete" location check (via checkLocation: deduped per session, only when Ready) and
+     * returns its location id; nullopt for gate 1 and anything else.
      */
     static std::optional<int64_t> notifyCrystalTypeComplete(int32_t gate);
 
