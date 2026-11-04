@@ -179,6 +179,8 @@ private:
     bool updateCompletion(f64 deltaSeconds);
     void autoSave(std::span<PartyMember> party);
     bool saveLocalParty(std::span<PartyMember> party);
+    /** Persists the Archipelago checked-locations set beside the saves; no-op outside AP mode. */
+    void persistArchipelagoChecks();
     bool startTower(std::span<const PartyMember> party, const PlayOptions& options = {});
     /** Loads `level` and brings the party into it. */
     bool startLevel(const LevelRef& level, std::span<const PartyMember> party,
@@ -290,6 +292,7 @@ private:
     bool m_titleWarned = false;
     f64 m_fpsAccumulator = 0.0;
     u64 m_fpsLastFrame = 0;
+    bool m_archipelagoChecksLoaded = false; ///< latch: load the checked set once per connection
 };
 
 } // namespace gdl::game

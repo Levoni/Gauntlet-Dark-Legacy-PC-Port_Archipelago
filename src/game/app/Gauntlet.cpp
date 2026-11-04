@@ -279,6 +279,21 @@ GameContext Gauntlet::context() {
 void Gauntlet::onUpdate(f64 deltaSeconds) {
     if (auto* ap = archipelago::ArchipelagoClient::current()) {
         ap->updateDebugInfo();
+        if (ap->archipelagoModeSelected() &&
+            ap->connectState() == archipelago::ArchipelagoClient::ConnectState::Ready) {
+            if (!m_archipelagoChecksLoaded) {
+                m_archipelagoChecksLoaded = true;
+                try {
+                    ap->loadCheckedLocations(
+                        readTextFile(m_config.saveDirectory() / "archipelago-checked.json"));
+                } catch (const std::exception&) {
+                    // No prior file (first run) or unreadable: start fresh. loadCheckedLocations
+                    // also self-rejects a payload whose seed/slot does not match the bound session.
+                }
+            }
+        } else {
+            m_archipelagoChecksLoaded = false; // reload on the next (re)connection
+        }
     }
     m_autoSaveIcon.update(deltaSeconds);
     m_promptDevices.update(input(), m_config);
@@ -1309,6 +1324,19 @@ void Gauntlet::autoSave(std::span<PartyMember> party) {
     }
 }
 
+void Gauntlet::persistArchipelagoChecks() {
+    auto* const ap = archipelago::ArchipelagoClient::current();
+    if (ap == nullptr || !ap->archipelagoModeSelected()) {
+        return;
+    }
+    try {
+        replaceTextFile(m_config.saveDirectory() / "archipelago-checked.json",
+                        ap->checkedLocationsJson());
+    } catch (const std::exception& e) {
+        log::warn("Archipelago: could not persist checked locations: {}", e.what());
+    }
+}
+
 bool Gauntlet::saveLocalParty(std::span<PartyMember> party) {
     if (party.empty() || !m_saves.open(m_config.saveDirectory(), m_config.save.slots)) {
         return false;
@@ -1321,10 +1349,12 @@ bool Gauntlet::saveLocalParty(std::span<PartyMember> party) {
         log::warn("Local save: {} saved, {} failed, {} without an available slot", result.written,
                   result.failed, result.unavailable);
     }
+    persistArchipelagoChecks();
     return result.written == party.size() && result.failed == 0 && result.unavailable == 0;
 }
 
 void Gauntlet::onShutdown() {
+    persistArchipelagoChecks();
     archipelago::ArchipelagoClient::shutdownSession();
     m_netplay.reset();
     window().stopRumble();
