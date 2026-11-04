@@ -46,8 +46,11 @@ Row layout (matches ArchipelagoClient.h LocationInfo):
     realm           the wdata file the level is listed in, without extension, e.g. "TOWN".
     minPlayers      the instance's minPlayers; 0 for beat level and crystal type.
     type            1 chest, 2 barrel, 3 runestone, 4 legend item, 5 beat level, 6 crystal type,
-                    7 gargoyle key (the JSON copy also names its statue in "gargoyle"),
-                    8 mirror shard.
+                    7 gargoyle key, 8 mirror shard.
+
+The JSON copy of every location carries one uniform shape - name, id, realm, level, minPlayers,
+type - so `type` alone tells chest (1) from barrel (2) and the rest; it never adds per-kind fields
+such as "chest", "barrel", "gargoyleKey" or "gargoyle".
 
 Usage: python tools/archipelago/gen_archipelago_locations.py
 """
@@ -218,8 +221,7 @@ def boss_level(realm: str, wdata: dict) -> tuple[str, str]:
 
 def add_location(rows: list[str], entries: list[dict], names: set[str], *, name: str,
                  location_id: int, instance: int, level_code: str, min_players: int, realm: str,
-                 title: str, kind: int, number_key: str | None = None,
-                 number: int = 0, extra: dict | None = None) -> None:
+                 title: str, kind: int) -> None:
     """Appends one location to the .inc rows and the JSON entries, refusing duplicate names."""
     for text in (name, level_code, realm):
         if '"' in text or '\\' in text:
@@ -227,12 +229,10 @@ def add_location(rows: list[str], entries: list[dict], names: set[str], *, name:
     if name in names:
         sys.exit(f"duplicate location name {name}")
     names.add(name)
-    entry = {"name": name, "id": location_id, "realm": REALM_NAMES[realm], "level": title}
-    if number_key is not None:
-        entry[number_key] = number
-    if extra:
-        entry.update(extra)
-    entry.update({"minPlayers": min_players, "type": kind})
+    # The JSON copy carries one uniform shape for every location; `type` alone distinguishes
+    # the kinds (1 chest, 2 barrel, ...), so the per-kind fields never reach the entry.
+    entry = {"name": name, "id": location_id, "realm": REALM_NAMES[realm], "level": title,
+             "minPlayers": min_players, "type": kind}
     entries.append(entry)
     rows.append(f'    {{"{name}", {{"{name}", {location_id}, {instance}, "{level_code}", '
                 f'{min_players}, "{realm}", {kind}}}}},')
@@ -303,21 +303,19 @@ def main() -> None:
                              name=f"{REALM_NAMES[realm]} - {title} - {word}{suffix}",
                              location_id=start + offset + number - 1, instance=instance,
                              level_code=f"LEVEL{level}", min_players=min_players, realm=realm,
-                             title=title, kind=kind,
-                             number_key=word.lower() if suffix else None, number=number)
+                             title=title, kind=kind)
             offset += len(found)
         beat_id = start + total
         add_location(rows, entries, names,
                      name=f"{REALM_NAMES[realm]} - {title} - Beat Level",
                      location_id=beat_id, instance=-1, level_code=f"LEVEL{level}",
                      min_players=0, realm=realm, title=title, kind=TYPE_BEAT)
-        for number, (instance, min_players, statue) in enumerate(keys, start=1):
+        for number, (instance, min_players, _statue) in enumerate(keys, start=1):
             add_location(rows, entries, names,
                          name=f"{REALM_NAMES[realm]} - {title} - Gargoyle Key {number}",
                          location_id=beat_id + number, instance=instance,
                          level_code=f"LEVEL{level}", min_players=min_players, realm=realm,
-                         title=title, kind=TYPE_GARGOYLE, number_key="gargoyleKey",
-                         number=number, extra={"gargoyle": statue})
+                         title=title, kind=TYPE_GARGOYLE)
         level_rows.append({"realmId": realm_id, "index": index, "level": f"LEVEL{level}",
                            "unlockName": f"{REALM_NAMES[realm]} - {title} Unlock",
                            "beatId": beat_id,
