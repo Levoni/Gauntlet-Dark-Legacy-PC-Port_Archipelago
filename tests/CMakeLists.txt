@@ -285,6 +285,7 @@ add_executable(tests
     engine/archipelago/ArchipelagoClientTests.cpp
     engine/archipelago/ProgressionStateTests.cpp
     engine/archipelago/ArchipelagoProgressionTests.cpp
+    engine/archipelago/ArchipelagoLocationCheckTests.cpp
     engine/assets/ObjectMaterialTests.cpp
     engine/world/AssetAuditTests.cpp
     engine/assets/NativeDataAuditTests.cpp

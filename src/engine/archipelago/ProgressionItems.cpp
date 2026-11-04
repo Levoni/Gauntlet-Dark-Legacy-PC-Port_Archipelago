@@ -73,6 +73,10 @@ int64_t crystalLocationId(int32_t gate) {
                : 0;
 }
 
+int64_t shardLocationId(int32_t order) {
+    return order >= 1 && order <= kShardLocationCount ? kShardLocationBase + order - 1 : 0;
+}
+
 const std::vector<ProgressionItem>& progressionItems() {
     static const std::vector<ProgressionItem> items = buildItems();
     return items;

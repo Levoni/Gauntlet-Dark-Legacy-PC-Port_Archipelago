@@ -30,6 +30,10 @@ inline constexpr int64_t kCrystalLocationBase = 25501;
 inline constexpr int32_t kFirstCrystalGate = 2;
 inline constexpr int32_t kLastCrystalGate = 8;
 
+/** The mirror-shard locations: tower order 1 to 10, contiguous after the crystal block. */
+inline constexpr int64_t kShardLocationBase = 25508;
+inline constexpr int32_t kShardLocationCount = 10;
+
 /** One randomizable level: where the game keeps it, and its two Archipelago identities. */
 struct LevelUnlockRow {
     int32_t realmId;        ///< the original's world id (Town 7, Mountain 2, Castle 1, ...)
@@ -60,6 +64,8 @@ int64_t shardItemId(int32_t order);
 int64_t realmItemId(int32_t gate);
 /** The crystal-type location for a gate (2 to 8), or 0. */
 int64_t crystalLocationId(int32_t gate);
+/** The mirror-shard location for a tower order (1 to 10), or 0. */
+int64_t shardLocationId(int32_t order);
 /** All 69 progression items in id order. */
 const std::vector<ProgressionItem>& progressionItems();
 
