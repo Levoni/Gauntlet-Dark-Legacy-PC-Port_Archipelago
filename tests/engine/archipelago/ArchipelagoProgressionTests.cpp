@@ -1,3 +1,4 @@
+#include <array>
 #include <cstdint>
 #include <set>
 #include <string>
@@ -260,18 +261,18 @@ TEST_CASE("mirror shard locations follow the crystal block in tower order",
         const char* level;
         const char* realm;
     };
-    constexpr Expected kShards[] = {
-        {25508, "Town - Mirror Shard", "LEVELG5", "TOWN"},
-        {25509, "Mountain - Mirror Shard", "LEVELB6", "MOUNT"},
-        {25510, "Castle - Mirror Shard", "LEVELA5", "CASTLE"},
-        {25511, "Sky - Mirror Shard", "LEVELK5", "SKY"},
-        {25512, "Forest - Mirror Shard", "LEVELD5", "FOREST"},
-        {25513, "Desert - Mirror Shard", "LEVELC5", "DESERT"},
-        {25514, "Ice - Mirror Shard", "LEVELI5", "ICE"},
-        {25515, "Dream - Mirror Shard", "LEVELJ5", "DREAM"},
-        {25516, "Temple - Mirror Shard", "LEVELE2", "TEMPLE"},
-        {25517, "Underworld - Mirror Shard", "LEVELF2", "HELL"},
-    };
+    constexpr std::array<Expected, 10> kShards{{
+        {.id = 25508, .name = "Town - Mirror Shard", .level = "LEVELG5", .realm = "TOWN"},
+        {.id = 25509, .name = "Mountain - Mirror Shard", .level = "LEVELB6", .realm = "MOUNT"},
+        {.id = 25510, .name = "Castle - Mirror Shard", .level = "LEVELA5", .realm = "CASTLE"},
+        {.id = 25511, .name = "Sky - Mirror Shard", .level = "LEVELK5", .realm = "SKY"},
+        {.id = 25512, .name = "Forest - Mirror Shard", .level = "LEVELD5", .realm = "FOREST"},
+        {.id = 25513, .name = "Desert - Mirror Shard", .level = "LEVELC5", .realm = "DESERT"},
+        {.id = 25514, .name = "Ice - Mirror Shard", .level = "LEVELI5", .realm = "ICE"},
+        {.id = 25515, .name = "Dream - Mirror Shard", .level = "LEVELJ5", .realm = "DREAM"},
+        {.id = 25516, .name = "Temple - Mirror Shard", .level = "LEVELE2", .realm = "TEMPLE"},
+        {.id = 25517, .name = "Underworld - Mirror Shard", .level = "LEVELF2", .realm = "HELL"},
+    }};
     for (const Expected& want : kShards) {
         INFO("location " << want.id);
         const auto* found = ArchipelagoClient::findLocationById(want.id);
@@ -320,6 +321,11 @@ TEST_CASE("mirror shard locations are never scouted or item-swapped",
         ++applied;
         return true;
     };
+    // The control proves the apply passes are live: chest 1 must apply once.
+    mode.client.cacheAssignmentForTest(1, "Apple");
+    mode.client.applyChestOverrides("LEVELG1", count);
+    CHECK(applied == 1);
+    applied = 0;
     for (const char* level : {"LEVELG5", "LEVELB6", "LEVELA5", "LEVELK5", "LEVELD5", "LEVELC5",
                               "LEVELI5", "LEVELJ5", "LEVELE2", "LEVELF2"}) {
         mode.client.applyChestOverrides(level, count);
@@ -333,7 +339,7 @@ TEST_CASE("mirror shard locations are never scouted or item-swapped",
 
 TEST_CASE("the seed alone decides which mirror shard locations it uses",
           "[archipelago][progression][shard]") {
-    ModeClient mode;
+    const ModeClient mode;
     REQUIRE_FALSE(ArchipelagoClient::progression().shards); // the option starts off
     ArchipelagoClient::ingestValidLocationsForTest("[25508, 25517]");
     CHECK(mode.client.isValidLocation(25508));
