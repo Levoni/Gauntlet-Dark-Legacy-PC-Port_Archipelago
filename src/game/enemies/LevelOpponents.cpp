@@ -30,7 +30,19 @@
 #include "game/players/ItemPickup.h"
 #include "game/players/PlayerAnimator.h"
 #include "game/players/PowerupEffects.h"
-#include "game/rollback/SimulationSeed.h"
+#include "game/players/Progression.h"
+#include "game/screens/CritterCueEmission.h"
+#include "game/screens/EnemyFeedbackEmission.h"
+#include "game/screens/EnemyMissileEmission.h"
+#include "game/screens/HelpMessages.h"
+#include "game/screens/OpponentPlacements.h"
+#include "game/screens/OpponentSimulation.h"
+#include "game/screens/PartyDamage.h"
+#include "game/screens/PlayerPowerups.h"
+#include "game/screens/SimulationSeed.h"
+#include "game/world/ArchipelagoLocationChecks.h"
+#include "game/world/BodyCollision.h"
+#include "game/world/DynamicLights.h"
 namespace gdl::game {
 namespace {
 // The swarm's own sounds (sounds_evt.c): a throw going off, a suicide's cry and bang.
@@ -870,7 +882,13 @@ void LevelOpponents::updateStatues(s32 ticks, f32 seconds, std::span<PlayerRunti
     if (m_statues.count() == 0) {
         return;
     }
-    m_statues.syncFloors();
+    // Snapshot which statues were already woken, so we report each floor Death's location
+    // exactly once, at the moment it is first woken (touch or trigger). Vanilla wake/rise is
+    // unchanged; checkLevelLocation self-gates (type toggle, seed validity) and dedupes.
+    std::vector<bool> wasWoken(m_statues.count());
+    for (usize i = 0; i < m_statues.count(); ++i) {
+        wasWoken[i] = m_statues.woken(i);
+    }
     // The placement's sight wakes it on approach; only its solid body stops a player.
     for (PlayerRuntime& player : players) {
         if (player.life == PlayerLife::Standing) {
@@ -881,6 +899,13 @@ void LevelOpponents::updateStatues(s32 ticks, f32 seconds, std::span<PlayerRunti
     }
     for (const Vec3& spot : m_resources->world.takeTriggerWakes()) {
         wakeStatueNear(spot);
+    }
+    const std::string_view levelName = m_resources->world.ref().directoryName();
+    for (usize i = 0; i < m_statues.count(); ++i) {
+        const CritterStatues::Placement& p = m_statues.placement(i);
+        if (!wasWoken[i] && m_statues.woken(i) && p.enemy && p.layoutInstance >= 0) {
+            checkLevelLocation(levelName, p.layoutInstance);
+        }
     }
     m_statues.update(ticks, seconds,
                      [this](const Vec3& at, f32 radius) { return inView(at, radius); });

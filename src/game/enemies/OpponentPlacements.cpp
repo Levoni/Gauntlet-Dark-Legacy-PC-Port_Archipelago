@@ -35,7 +35,9 @@ OpponentPlacements::load(RenderDevice& device, const WorldLayout& layout,
     std::vector<PlacedEnemies::Placement> placements;
     const auto authored = itemSupportWorld(layout, collision);
     const auto& infos = layout.itemInfos();
-    for (const auto& instance : layout.itemInstances()) {
+    const auto& instances = layout.itemInstances();
+    for (usize layoutIndex = 0; layoutIndex < instances.size(); ++layoutIndex) {
+        const auto& instance = instances[layoutIndex];
         if (instance.info < 0 || static_cast<usize>(instance.info) >= infos.size()) {
             continue;
         }
@@ -129,6 +131,7 @@ OpponentPlacements::load(RenderDevice& device, const WorldLayout& layout,
             CritterStatues::Placement statue;
             statue.enemy = placement.spawn;
             statue.instance = instance;
+            statue.layoutInstance = static_cast<s32>(layoutIndex);
             statue.onFloor = (info.collisionFlags & 1U) == 0;
             statue.radius = info.radius;
             statue.height = info.height;

@@ -6,6 +6,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
 
+#include "engine/archipelago/ArchipelagoClient.h"
 #include "engine/audio/AudioMixer.h"
 #include "engine/world/SampleLevel.h"
 
@@ -507,6 +508,78 @@ TEST_CASE("placed Death statues wake without the sleeping enemy's shatter cry",
     CHECK(sound.voiceCount() == 0);
     opponents.close();
     audio.close();
+}
+
+TEST_CASE("waking a floor Death by approach reports its Archipelago location once",
+          "[death][death-statue][archipelago]") {
+    // A randomized floor Death stands at a layout location; its originating layout
+    // ItemInstance index is threaded through the statue placement so the first wake
+    // reports that location. Layout index 0 resolves to Dream - Illusion - Chest 1
+    // (id 20501, LEVELJ4), whose chest toggle gates the send. This covers the proximity
+    // wake, which flips the woken flag inside updateStatues' snapshot->detect window.
+    using gdl::archipelago::ArchipelagoClient;
+    ArchipelagoClient::resetSessionForTest();
+    ArchipelagoClient client;
+    client.markActive();
+    client.setArchipelagoModeSelected(true);
+    client.setConnectStateForTest(ArchipelagoClient::ConnectState::Ready);
+    client.ingestValidLocationsForTest(R"([20501])");
+    ArchipelagoClient::ingestSlotOptionForTest(ArchipelagoClient::kChestRandomizationKey, "true");
+    std::vector<int64_t> sent;
+    client.setSendObserverForTest([&](int64_t id) { sent.push_back(id); });
+
+    // Name the stage directory LEVELJ4 so directoryName() (its leaf) resolves the location.
+    const auto stage = test::sampleLevel("LEVELJ4");
+    writeTextFile(stage / "world.json",
+                  R"({"objects":[{"name":"FLOOR","position":[0,0,0],"flags":4}],
+      "itemInfos":[{"type":4,"name":"DEATH","radius":1,"height":2}],
+      "itemInstances":[{"info":0,"position":[0,0,0],"params":[0,0,3,0,0,0,0,65,0,0,0,0]}]})");
+    writeTextFile(stage / "collision.json", R"({"objects":[{"object":0,
+      "normals":[0,1,0],"vertices":[-50,0,-50,50,0,-50,0,0,150]}]})");
+    test::FakeRenderDevice device;
+    LevelWorld world;
+    LevelRef level;
+    level.name = "J4";
+    level.directory = stage.filename().string(); // "LEVELJ4"
+    REQUIRE(world.load(device, stage.parent_path(), level));
+    REQUIRE(world.ref().directoryName() == "LEVELJ4");
+    ItemArchive weapons;
+    EffectTrees effects;
+    LevelSoundscape audio;
+    std::array<PlayerRuntime, 1> players;
+    players[0].actor.spawn(0, {}, nullptr, {0, 0, 20}, 0);
+    LevelOpponents opponents;
+    opponents.open({device, world, weapons, effects, audio, test::deathArchive()}, players);
+    REQUIRE(opponents.statues().count() == 1);
+    REQUIRE(opponents.statues().placement(0).enemy);
+    REQUIRE(opponents.statues().placement(0).layoutInstance == 0);
+    REQUIRE_FALSE(opponents.statues().woken(0));
+
+    LevelOpponents::Events events;
+    events.settleBlasts = [] {};
+    events.advanceLegend = [](f32) {};
+    events.advanceVictory = [](s32, f32) {};
+    events.levels = [] {};
+    events.award = [](s32, s32, bool) {};
+    events.hurt = [](usize, f32, HurtKind, bool, const PlayerImpact&) {};
+    events.help = [](s32, usize) { return true; };
+    opponents.update(2, 1.0f / 30, players, {}, events);
+    REQUIRE_FALSE(opponents.statues().woken(0));
+    CHECK(sent.empty()); // nothing reported before the wake
+
+    players[0].actor.place({0, 0, 8}); // step within the placement's sight
+    opponents.update(2, 1.0f / 30, players, {}, events);
+    REQUIRE(opponents.statues().woken(0));
+    CHECK(sent == std::vector<int64_t>{20501});
+
+    // A further tick (or a rewind re-running the wake) must not report it again:
+    // the detection fires only on the false->true transition within one updateStatues
+    // call, and checkLocation self-dedupes besides.
+    opponents.update(2, 1.0f / 30, players, {}, events);
+    CHECK(sent == std::vector<int64_t>{20501});
+
+    opponents.close();
+    ArchipelagoClient::resetSessionForTest();
 }
 
 TEST_CASE("damaging a sleeping Death enemy still plays the native shatter cry once",
