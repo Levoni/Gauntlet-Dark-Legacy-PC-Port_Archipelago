@@ -189,7 +189,7 @@ public:
     /** The golems, gargoyles and Deaths still standing as item statues. */
     const CritterStatues& statues() const { return m_statues; }
     /** A blow on a statue wakes it (fn_8005C1DC's placed-enemy case). */
-    void wakeStatue(usize index) { m_statues.wake(index); }
+    void wakeStatue(usize index);
     /** A trigger flagged to wake a statue went active at `spot`: the placed enemy nearest it
      * within ten, statue or not, is woken, which only a statue takes any notice of. */
     void wakeStatueNear(const Vec3& spot);
@@ -275,6 +275,12 @@ private:
     /** Stands the statues woken and seen whose ACTIVE has played out as the great ones they
      * are, and wakes what the triggers ask. */
     void updateStatues(s32 ticks, f32 seconds, std::span<PlayerRuntime> players);
+    /** Reports a randomized floor Death's Archipelago location the first time its statue is
+     * woken, at the wake source so blow- and trigger-caused wakes are covered regardless of
+     * update-phase ordering. No-op for non-Death statues, already-woken statues, or
+     * out-of-range indices. checkLevelLocation enforces the type toggle, seed validity and
+     * once-only dedupe. */
+    void reportFloorDeathWoken(usize index);
     using BirthPublisher = std::function<std::optional<u32>(const EnemyBirthEmission&)>;
     bool playBirths(const BirthPublisher& publish = {});
     PlacedEnemies m_placements;

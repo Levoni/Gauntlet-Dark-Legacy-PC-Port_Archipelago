@@ -830,6 +830,21 @@ bool LevelOpponents::inView(const Vec3& at, f32 radius) const {
     return m_placements.inView(at, radius);
 }
 
+void LevelOpponents::reportFloorDeathWoken(usize index) {
+    if (!m_resources.has_value() || index >= m_statues.count() || m_statues.woken(index)) {
+        return;
+    }
+    const CritterStatues::Placement& p = m_statues.placement(index);
+    if (p.enemy && p.layoutInstance >= 0) {
+        checkLevelLocation(m_resources->world.ref().directoryName(), p.layoutInstance);
+    }
+}
+
+void LevelOpponents::wakeStatue(usize index) {
+    reportFloorDeathWoken(index); // before waking, so the false->true transition is seen
+    m_statues.wake(index);
+}
+
 void LevelOpponents::wakeStatueNear(const Vec3& spot) {
     // fn_80062FF0 finds the nearest placed enemy of any kind within ten (the statues, and
     // the swarm's placements yet to stand); only a statue is changed by the waking.
@@ -843,6 +858,7 @@ void LevelOpponents::wakeStatueNear(const Vec3& spot) {
             return;
         }
     }
+    reportFloorDeathWoken(statue->first);
     m_statues.wake(statue->first);
 }
 
