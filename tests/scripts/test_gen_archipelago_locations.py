@@ -91,6 +91,29 @@ class LocationListTests(unittest.TestCase):
         # Gate 1 (the Town's door, opened by the tower's crystals) has no location.
         self.assertFalse([e for e in crystals if e["name"].startswith("Town - ")])
 
+    def test_mirror_shard_locations_follow_the_crystal_block(self):
+        shards = sorted(of_type(SHARD), key=lambda entry: entry["id"])
+        self.assertEqual([(e["id"], e["name"], e["realm"], e["level"]) for e in shards],
+                         [(row[0], row[1], row[2], row[3]) for row in SHARD_ROWS])
+        self.assertEqual({entry["minPlayers"] for entry in shards}, {0})
+        last_crystal = max(entry["id"] for entry in of_type(CRYSTALS))
+        self.assertEqual(shards[0]["id"], last_crystal + 1)
+        # The Battlefield's boss has no mirror shard item, so it has no location.
+        self.assertFalse([e for e in LOCATIONS if e["name"].startswith("Battlefield - Mirror")])
+
+    def test_mirror_shard_location_names_differ_from_the_item_names(self):
+        item_names = {item["name"] for item in ITEMS}
+        for entry in of_type(SHARD):
+            self.assertNotIn(entry["name"], item_names)
+
+    def test_the_table_rows_match_the_export(self):
+        text = LOCATIONS_INC.read_text(encoding="utf-8")
+        for loc_id, name, _realm, _title, level_code, realm_file in SHARD_ROWS:
+            row = (f'{{"{name}", {{"{name}", {loc_id}, -1, "{level_code}", 0, '
+                   f'"{realm_file}", 8}}}},')
+            self.assertIn(row, text)
+        self.assertIn("8 = mirror shard", text.splitlines()[1])
+
     def test_gargoyle_keys_follow_their_levels_beat_level(self):
         keys = of_type(GARGOYLE)
         # 23 floor keys in the randomizable levels (the test level's three are excluded).

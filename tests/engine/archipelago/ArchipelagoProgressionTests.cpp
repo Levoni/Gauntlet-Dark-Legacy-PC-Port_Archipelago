@@ -147,7 +147,7 @@ TEST_CASE("location lookup by id finds the new kinds and no test levels",
     CHECK(ArchipelagoClient::findLocationById(1)->name == "Town - Fields - Chest 1");
     CHECK(ArchipelagoClient::findLocationById(31001) == nullptr); // the test levels
     CHECK(ArchipelagoClient::findLocationById(31501) == nullptr);
-    CHECK(ArchipelagoClient::findLocationById(25508) == nullptr);
+    CHECK(ArchipelagoClient::findLocationById(25518) == nullptr); // past the mirror shard block
 }
 
 TEST_CASE("finishing a level is detected when the seed has its location",

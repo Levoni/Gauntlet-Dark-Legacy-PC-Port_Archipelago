@@ -27097,6 +27097,86 @@
       "level": "None",
       "minPlayers": 0,
       "type": 6
+    },
+    {
+      "name": "Town - Mirror Shard",
+      "id": 25508,
+      "realm": "Town",
+      "level": "Lich",
+      "minPlayers": 0,
+      "type": 8
+    },
+    {
+      "name": "Mountain - Mirror Shard",
+      "id": 25509,
+      "realm": "Mountain",
+      "level": "Dragon",
+      "minPlayers": 0,
+      "type": 8
+    },
+    {
+      "name": "Castle - Mirror Shard",
+      "id": 25510,
+      "realm": "Castle",
+      "level": "Chimera",
+      "minPlayers": 0,
+      "type": 8
+    },
+    {
+      "name": "Sky - Mirror Shard",
+      "id": 25511,
+      "realm": "Sky",
+      "level": "Fiend",
+      "minPlayers": 0,
+      "type": 8
+    },
+    {
+      "name": "Forest - Mirror Shard",
+      "id": 25512,
+      "realm": "Forest",
+      "level": "Spider",
+      "minPlayers": 0,
+      "type": 8
+    },
+    {
+      "name": "Desert - Mirror Shard",
+      "id": 25513,
+      "realm": "Desert",
+      "level": "Genie",
+      "minPlayers": 0,
+      "type": 8
+    },
+    {
+      "name": "Ice - Mirror Shard",
+      "id": 25514,
+      "realm": "Ice",
+      "level": "Yeti",
+      "minPlayers": 0,
+      "type": 8
+    },
+    {
+      "name": "Dream - Mirror Shard",
+      "id": 25515,
+      "realm": "Dream",
+      "level": "Wraith",
+      "minPlayers": 0,
+      "type": 8
+    },
+    {
+      "name": "Temple - Mirror Shard",
+      "id": 25516,
+      "realm": "Temple",
+      "level": "Altar",
+      "minPlayers": 0,
+      "type": 8
+    },
+    {
+      "name": "Underworld - Mirror Shard",
+      "id": 25517,
+      "realm": "Underworld",
+      "level": "Throne",
+      "minPlayers": 0,
+      "type": 8
     }
   ]
 }
