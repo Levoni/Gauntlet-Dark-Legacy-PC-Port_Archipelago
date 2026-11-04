@@ -755,7 +755,7 @@ void ArchipelagoClient::pollScouts() {
     // are known. Reset per (re)connection in onItemClear(), mirroring m_scoutsRequested.
     if (!m_sessionBound.exchange(true)) {
         AP_RoomInfo info;
-        AP_GetRoomInfo(&info);
+        AP_GetRoomInfo(&info); // return ignored: guaranteed authenticated here, so seed_name is set
         bindCheckedSession(info.seed_name, AP_GetPlayerID());
     }
     if (m_scoutsRequested.exchange(true)) {

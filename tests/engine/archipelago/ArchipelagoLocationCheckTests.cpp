@@ -1,5 +1,8 @@
+#include <vector>
+
 #include <catch2/catch_test_macros.hpp>
 
+#include "engine/archipelago/ArchipelagoClient.h"
 #include "engine/archipelago/ProgressionItems.h"
 
 using namespace gdl::archipelago;
@@ -11,10 +14,6 @@ TEST_CASE("shardLocationId maps tower order to the mirror-shard block", "[archip
     REQUIRE(shardLocationId(0) == 0);      // out of range
     REQUIRE(shardLocationId(11) == 0);     // out of range
 }
-
-#include <vector>
-
-#include "engine/archipelago/ArchipelagoClient.h"
 
 TEST_CASE("checkLocation sends once for a valid location and dedupes", "[archipelago][check]") {
     ArchipelagoClient::resetSessionForTest();
