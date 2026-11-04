@@ -142,3 +142,36 @@ TEST_CASE("notifyShardEarned does nothing when shard randomization is off",
     ArchipelagoClient::notifyShardEarned(1);
     REQUIRE(sent.empty());
 }
+
+#include "game/world/ArchipelagoLocationChecks.h"
+
+TEST_CASE("checkLevelLocation sends a chest location when chest randomization is on",
+          "[archipelago][check]") {
+    ArchipelagoClient::resetSessionForTest();
+    ArchipelagoClient client;
+    client.markActive();
+    client.setArchipelagoModeSelected(true);
+    client.setConnectStateForTest(ArchipelagoClient::ConnectState::Ready);
+    client.ingestValidLocationsForTest(R"([1])"); // Town-Fields Chest 1
+    ArchipelagoClient::ingestSlotOptionForTest(ArchipelagoClient::kChestRandomizationKey, "true");
+    std::vector<int64_t> sent;
+    client.setSendObserverForTest([&](int64_t id) { sent.push_back(id); });
+
+    gdl::game::checkLevelLocation("LEVELG1", /*instanceId=*/30); // -> archipelagoId 1
+    REQUIRE(sent == std::vector<int64_t>{1});
+}
+
+TEST_CASE("checkLevelLocation does not send a chest location when chest randomization is off",
+          "[archipelago][check]") {
+    ArchipelagoClient::resetSessionForTest();
+    ArchipelagoClient client;
+    client.markActive();
+    client.setArchipelagoModeSelected(true);
+    client.setConnectStateForTest(ArchipelagoClient::ConnectState::Ready);
+    client.ingestValidLocationsForTest(R"([1])");
+    // chest_randomization left OFF
+    std::vector<int64_t> sent;
+    client.setSendObserverForTest([&](int64_t id) { sent.push_back(id); });
+    gdl::game::checkLevelLocation("LEVELG1", 30);
+    REQUIRE(sent.empty());
+}

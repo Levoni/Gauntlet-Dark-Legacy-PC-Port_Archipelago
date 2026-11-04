@@ -29,6 +29,11 @@
 #include "game/party/PlayerPowerups.h"
 #include "game/players/ItemPickup.h"
 #include "game/players/PowerupEffects.h"
+#include "game/screens/HelpMessages.h"
+#include "game/screens/PlayerPowerups.h"
+#include "game/world/ArchipelagoLocationChecks.h"
+#include "game/world/DynamicLights.h"
+#include "game/world/NativeStateResources.h"
 namespace gdl::game {
 namespace {
 /** Logs one Archipelago chest swap: the location, what it held and what it holds now. */
@@ -1669,6 +1674,12 @@ bool LevelFixtures::dispatchChestEvent(const ChestEvent& event, std::span<Player
             // contents record. A released Death leaves no pickup in the chest.
             m_chests.remove(event.chest);
         }
+        // Report the chest location the moment its lid is up (trapped or not). dispatchChestEvent
+        // runs only on the committed pass (the speculative rewind path calls publishChest
+        // instead), so this never fires speculatively; the blast-chain detonation path never
+        // reaches here either.
+        checkLevelLocation(m_resources->world.ref().directoryName(),
+                           m_chests.chest(event.chest).instance);
         break;
     case ChestEvent::Kind::Collected:
         takeItem(actor.save(), ItemOffer{static_cast<s32>(ItemKind::Gold), event.gold});

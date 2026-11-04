@@ -286,6 +286,8 @@ add_library(game STATIC
     level/Chests.cpp
     world/ArchipelagoItemTable.h
     world/ArchipelagoItemTable.cpp
+    world/ArchipelagoLocationChecks.h
+    world/ArchipelagoLocationChecks.cpp
     world/ArchipelagoItemArt.h
     world/ArchipelagoItemArt.cpp
     level/LockedGates.h
