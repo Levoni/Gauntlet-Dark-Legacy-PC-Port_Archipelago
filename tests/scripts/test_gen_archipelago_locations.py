@@ -30,6 +30,21 @@ CRYSTAL_REALMS = {2: "Town", 3: "Mountain", 4: "Castle", 5: "Sky", 6: "Forest", 
 # The realm each crystal gate's door opens (TowerAccess::kWorldGates).
 GATE_OPENS = {2: "Mountain", 3: "Castle", 4: "Sky", 5: "Forest", 6: "Desert", 7: "Ice",
               8: "Dream"}
+LOCATIONS_INC = SRC / "ArchipelagoLocations.inc"
+SHARD = 8
+# (id, name, export realm, boss level title, level code, realm file) in tower order.
+SHARD_ROWS = [
+    (25508, "Town - Mirror Shard", "Town", "Lich", "LEVELG5", "TOWN"),
+    (25509, "Mountain - Mirror Shard", "Mountain", "Dragon", "LEVELB6", "MOUNT"),
+    (25510, "Castle - Mirror Shard", "Castle", "Chimera", "LEVELA5", "CASTLE"),
+    (25511, "Sky - Mirror Shard", "Sky", "Fiend", "LEVELK5", "SKY"),
+    (25512, "Forest - Mirror Shard", "Forest", "Spider", "LEVELD5", "FOREST"),
+    (25513, "Desert - Mirror Shard", "Desert", "Genie", "LEVELC5", "DESERT"),
+    (25514, "Ice - Mirror Shard", "Ice", "Yeti", "LEVELI5", "ICE"),
+    (25515, "Dream - Mirror Shard", "Dream", "Wraith", "LEVELJ5", "DREAM"),
+    (25516, "Temple - Mirror Shard", "Temple", "Altar", "LEVELE2", "TEMPLE"),
+    (25517, "Underworld - Mirror Shard", "Underworld", "Throne", "LEVELF2", "HELL"),
+]
 
 
 def of_type(kind):
@@ -142,6 +157,33 @@ class GeneratorTests(unittest.TestCase):
 
     def test_crystal_gate_table_size(self):
         self.assertEqual(len(gen.CRYSTAL_GATE_BY_VALUE), 14)
+
+    def test_boss_level_is_the_realms_only_level_with_a_boss(self):
+        wdata = {"levels": [{"name": "G1", "title": "Fields", "bossType": -1},
+                            {"name": "G5", "title": "Lich", "bossType": 41}]}
+        self.assertEqual(gen.boss_level("TOWN", wdata), ("G5", "Lich"))
+
+    def test_boss_level_refuses_none_or_several(self):
+        none = {"levels": [{"name": "G1", "title": "Fields", "bossType": -1}]}
+        two = {"levels": [{"name": "G1", "title": "A", "bossType": 3},
+                          {"name": "G2", "title": "B", "bossType": 4}]}
+        for wdata in (none, two):
+            with self.assertRaises(SystemExit):
+                gen.boss_level("TOWN", wdata)
+
+    def test_shard_realm_files_match_the_shard_items(self):
+        names = [gen.REALM_NAMES[realm] for realm in gen.SHARD_REALM_FILES]
+        self.assertEqual(names, list(gen.SHARD_REALMS))
+        self.assertEqual(gen.TYPE_SHARD, 8)
+
+    def test_real_realm_data_gives_the_ten_boss_levels(self):
+        found = []
+        for realm in gen.SHARD_REALM_FILES:
+            path = gen.UNPACKED / "wdata" / f"{realm}.json"
+            level, title = gen.boss_level(realm, json.loads(path.read_text(encoding="utf-8")))
+            found.append((realm, level, title))
+        expected = [(row[5], row[4][len("LEVEL"):], row[3]) for row in SHARD_ROWS]
+        self.assertEqual(found, expected)
 
 
 class ItemListTests(unittest.TestCase):
