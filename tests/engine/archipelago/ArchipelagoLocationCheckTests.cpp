@@ -5,6 +5,8 @@
 #include "engine/archipelago/ArchipelagoClient.h"
 #include "engine/archipelago/ProgressionItems.h"
 
+#include "game/world/ArchipelagoLocationChecks.h"
+
 using namespace gdl::archipelago;
 
 TEST_CASE("shardLocationId maps tower order to the mirror-shard block", "[archipelago][shard]") {
@@ -142,8 +144,6 @@ TEST_CASE("notifyShardEarned does nothing when shard randomization is off",
     ArchipelagoClient::notifyShardEarned(1);
     REQUIRE(sent.empty());
 }
-
-#include "game/world/ArchipelagoLocationChecks.h"
 
 TEST_CASE("checkLevelLocation sends a chest location when chest randomization is on",
           "[archipelago][check]") {
