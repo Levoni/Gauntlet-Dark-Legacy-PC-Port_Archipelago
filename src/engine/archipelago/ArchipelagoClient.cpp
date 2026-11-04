@@ -1044,21 +1044,29 @@ void ArchipelagoClient::setDetectionObserverForTest(std::function<void(int64_t)>
 }
 
 std::optional<int64_t> ArchipelagoClient::notifyLevelBeaten(int32_t realmId, int32_t levelIndex) {
-    const ArchipelagoClient* const client = g_instance.load();
+    ArchipelagoClient* const client = g_instance.load();
     const LevelUnlockRow* const row = findLevelRow(realmId, levelIndex);
     if (client == nullptr || !client->m_archipelagoModeSelected || row == nullptr) {
         return std::nullopt;
     }
-    return client->detectLocation(row->beatLocationId);
+    const auto detected = client->detectLocation(row->beatLocationId);
+    if (detected) {
+        client->checkLocation(*detected);
+    }
+    return detected;
 }
 
 std::optional<int64_t> ArchipelagoClient::notifyCrystalTypeComplete(int32_t gate) {
-    const ArchipelagoClient* const client = g_instance.load();
+    ArchipelagoClient* const client = g_instance.load();
     const int64_t locationId = crystalLocationId(gate);
     if (client == nullptr || !client->m_archipelagoModeSelected || locationId == 0) {
         return std::nullopt;
     }
-    return client->detectLocation(locationId);
+    const auto detected = client->detectLocation(locationId);
+    if (detected) {
+        client->checkLocation(*detected);
+    }
+    return detected;
 }
 
 const LocationInfo* ArchipelagoClient::findLocation(std::string_view levelName,

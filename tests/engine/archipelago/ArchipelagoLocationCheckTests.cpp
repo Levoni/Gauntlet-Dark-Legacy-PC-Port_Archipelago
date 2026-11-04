@@ -86,3 +86,29 @@ TEST_CASE("checkLocation dedupe persists across a reload of the set", "[archipel
     b.checkLocation(1); // already checked in the restored set
     REQUIRE(sentB.empty());
 }
+
+TEST_CASE("notifyCrystalTypeComplete sends the crystal location", "[archipelago][check]") {
+    ArchipelagoClient::resetSessionForTest();
+    ArchipelagoClient client;
+    client.markActive();
+    client.setArchipelagoModeSelected(true);
+    client.setConnectStateForTest(ArchipelagoClient::ConnectState::Ready);
+    client.ingestValidLocationsForTest(R"([25501])"); // gate 2
+    std::vector<int64_t> sent;
+    client.setSendObserverForTest([&](int64_t id) { sent.push_back(id); });
+    ArchipelagoClient::notifyCrystalTypeComplete(2); // crystalLocationId(2) == 25501
+    REQUIRE(sent == std::vector<int64_t>{25501});
+}
+
+TEST_CASE("notifyLevelBeaten sends the beat-level location", "[archipelago][check]") {
+    ArchipelagoClient::resetSessionForTest();
+    ArchipelagoClient client;
+    client.markActive();
+    client.setArchipelagoModeSelected(true);
+    client.setConnectStateForTest(ArchipelagoClient::ConnectState::Ready);
+    client.ingestValidLocationsForTest(R"([63])"); // Town - Fields beat-level id (realm 7, index 0)
+    std::vector<int64_t> sent;
+    client.setSendObserverForTest([&](int64_t id) { sent.push_back(id); });
+    ArchipelagoClient::notifyLevelBeaten(7, 0);
+    REQUIRE(sent == std::vector<int64_t>{63});
+}
