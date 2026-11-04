@@ -13,6 +13,7 @@
 #include <unordered_set>
 #include <vector>
 
+#include "engine/archipelago/CheckedLocations.h"
 #include "engine/archipelago/ProgressionItems.h"
 #include "engine/archipelago/ProgressionState.h"
 
@@ -150,6 +151,25 @@ public:
      * @param locationId The ID of the location being checked
      */
     void sendLocationCheck(int64_t locationId);
+
+    /**
+     * The single guarded entry point for reporting a visited location. No-op unless Archipelago
+     * mode is selected, the connection is authenticated (connectState() == Ready), and
+     * locationId is a valid location in the seed. Sends at most once per session: a
+     * CheckedLocations set (bound to the connection's seed/slot and persisted) dedupes, and the
+     * id is recorded before the send so a checkpoint rewind cannot double-send. Game thread only.
+     */
+    void checkLocation(int64_t locationId);
+
+    /** Binds the dedupe set to the given session identity (seed + slot). Game thread only. */
+    void bindCheckedSession(std::string seed, int slot);
+
+    /** The checked-locations set as JSON, for the game layer to persist. Game thread only. */
+    std::string checkedLocationsJson() const;
+
+    /** Loads a persisted checked-locations payload; ignored unless it matches the bound
+     * session. Returns true when applied. Game thread only. */
+    bool loadCheckedLocations(const std::string& json);
 
     /**
      * Marks the story as complete on the server.
@@ -461,6 +481,9 @@ public:
     /** TEST ONLY: marks this connection's scouts as handled, as a completed poll would. */
     void markScoutsRequestedForTest() { m_scoutsRequested.store(true); }
 
+    /** TEST ONLY: observes every id checkLocation would send (instead of hitting APCpp). */
+    void setSendObserverForTest(std::function<void(int64_t)> observer);
+
 private:
     bool m_initialized = false;
     bool m_connected = false;
@@ -483,7 +506,12 @@ private:
     // location id -> assigned item name; written on the network thread, read on the game thread
     mutable std::mutex m_assignmentsMutex;
     std::unordered_map<int64_t, LocationAssignment> m_locationAssignments;
-    ProgressionState m_progression;       // options and owned items; written on the network thread
+    ProgressionState m_progression; // options and owned items; written on the network thread
+    CheckedLocations m_checked;     // game thread only
+    std::function<void(int64_t)> m_sendObserver; // TEST ONLY, game thread only
+    // One-shot bind-on-connect guard; set on the game thread (pollScouts), reset on the network
+    // thread at every (re)connection (onItemClear), like m_scoutsRequested.
+    std::atomic<bool> m_sessionBound{false};
     std::optional<int> m_ownSlotOverride; // TEST ONLY, game thread only
     std::optional<ConnectState> m_connectStateOverride; // TEST ONLY, game thread only
     bool m_loggedUnknownSlot = false;                   // game thread only

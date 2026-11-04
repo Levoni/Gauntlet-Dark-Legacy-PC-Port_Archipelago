@@ -478,6 +478,37 @@ void ArchipelagoClient::sendLocationCheck(int64_t locationId) {
     }
 }
 
+void ArchipelagoClient::checkLocation(int64_t locationId) {
+    if (!m_archipelagoModeSelected || connectState() != ConnectState::Ready ||
+        !isValidLocation(locationId)) {
+        return;
+    }
+    if (!m_checked.add(locationId)) {
+        return; // already sent this session
+    }
+    if (m_sendObserver) {
+        m_sendObserver(locationId);
+        return;
+    }
+    sendLocationCheck(locationId);
+}
+
+void ArchipelagoClient::setSendObserverForTest(std::function<void(int64_t)> observer) {
+    m_sendObserver = std::move(observer);
+}
+
+void ArchipelagoClient::bindCheckedSession(std::string seed, int slot) {
+    m_checked.bindSession(std::move(seed), slot);
+}
+
+std::string ArchipelagoClient::checkedLocationsJson() const {
+    return m_checked.toJson();
+}
+
+bool ArchipelagoClient::loadCheckedLocations(const std::string& json) {
+    return m_checked.loadJson(json);
+}
+
 void ArchipelagoClient::completeStory() {
     if (!isConnected()) {
         log::warn("Archipelago: Cannot complete story - client not connected");
@@ -720,6 +751,13 @@ void ArchipelagoClient::pollScouts() {
     if (AP_GetConnectionStatus() != AP_ConnectionStatus::Authenticated) {
         return;
     }
+    // Bind the dedupe set to this connection's session identity once, now that the seed and slot
+    // are known. Reset per (re)connection in onItemClear(), mirroring m_scoutsRequested.
+    if (!m_sessionBound.exchange(true)) {
+        AP_RoomInfo info;
+        AP_GetRoomInfo(&info);
+        bindCheckedSession(info.seed_name, AP_GetPlayerID());
+    }
     if (m_scoutsRequested.exchange(true)) {
         return;
     }
@@ -748,6 +786,7 @@ void ArchipelagoClient::onItemClear() {
     // Cached assignments are kept; a reconnect stays on the same seed and slot.
     self->storeValidLocations({}, false);
     self->m_scoutsRequested.store(false);
+    self->m_sessionBound.store(false);
     // Every connection starts from a clean slate: options come back with the slot data and
     // the owned items are replayed one by one.
     self->m_progression.reset();

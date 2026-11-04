@@ -11,3 +11,79 @@ TEST_CASE("shardLocationId maps tower order to the mirror-shard block", "[archip
     REQUIRE(shardLocationId(0) == 0);      // out of range
     REQUIRE(shardLocationId(11) == 0);     // out of range
 }
+
+#include <vector>
+
+#include "engine/archipelago/ArchipelagoClient.h"
+
+TEST_CASE("checkLocation sends once for a valid location and dedupes", "[archipelago][check]") {
+    ArchipelagoClient::resetSessionForTest();
+    ArchipelagoClient client;
+    client.markActive();
+    client.setArchipelagoModeSelected(true);
+    client.setConnectStateForTest(ArchipelagoClient::ConnectState::Ready);
+    client.ingestValidLocationsForTest(R"([1,2,25508])");
+
+    std::vector<int64_t> sent;
+    client.setSendObserverForTest([&](int64_t id) { sent.push_back(id); });
+
+    client.checkLocation(1);    // valid: sends
+    client.checkLocation(1);    // dedup: no second send
+    client.checkLocation(9999); // not valid: no send
+
+    REQUIRE(sent == std::vector<int64_t>{1});
+}
+
+TEST_CASE("checkLocation does nothing when mode is off", "[archipelago][check]") {
+    ArchipelagoClient::resetSessionForTest();
+    ArchipelagoClient client;
+    client.markActive();
+    client.setArchipelagoModeSelected(false);
+    client.setConnectStateForTest(ArchipelagoClient::ConnectState::Ready);
+    client.ingestValidLocationsForTest(R"([1])");
+    std::vector<int64_t> sent;
+    client.setSendObserverForTest([&](int64_t id) { sent.push_back(id); });
+    client.checkLocation(1);
+    REQUIRE(sent.empty());
+}
+
+TEST_CASE("checkLocation does nothing when not authenticated", "[archipelago][check]") {
+    ArchipelagoClient::resetSessionForTest();
+    ArchipelagoClient client;
+    client.markActive();
+    client.setArchipelagoModeSelected(true);
+    client.setConnectStateForTest(ArchipelagoClient::ConnectState::Connecting);
+    client.ingestValidLocationsForTest(R"([1])");
+    std::vector<int64_t> sent;
+    client.setSendObserverForTest([&](int64_t id) { sent.push_back(id); });
+    client.checkLocation(1);
+    REQUIRE(sent.empty());
+}
+
+TEST_CASE("checkLocation dedupe persists across a reload of the set", "[archipelago][check]") {
+    ArchipelagoClient::resetSessionForTest();
+    ArchipelagoClient a;
+    a.markActive();
+    a.setArchipelagoModeSelected(true);
+    a.setConnectStateForTest(ArchipelagoClient::ConnectState::Ready);
+    a.ingestValidLocationsForTest(R"([1])");
+    a.bindCheckedSession("seed-abc", 2);
+    std::vector<int64_t> sentA;
+    a.setSendObserverForTest([&](int64_t id) { sentA.push_back(id); });
+    a.checkLocation(1);
+    REQUIRE(sentA == std::vector<int64_t>{1});
+    const std::string saved = a.checkedLocationsJson();
+
+    ArchipelagoClient::resetSessionForTest();
+    ArchipelagoClient b;
+    b.markActive();
+    b.setArchipelagoModeSelected(true);
+    b.setConnectStateForTest(ArchipelagoClient::ConnectState::Ready);
+    b.ingestValidLocationsForTest(R"([1])");
+    b.bindCheckedSession("seed-abc", 2);
+    REQUIRE(b.loadCheckedLocations(saved));
+    std::vector<int64_t> sentB;
+    b.setSendObserverForTest([&](int64_t id) { sentB.push_back(id); });
+    b.checkLocation(1); // already checked in the restored set
+    REQUIRE(sentB.empty());
+}
