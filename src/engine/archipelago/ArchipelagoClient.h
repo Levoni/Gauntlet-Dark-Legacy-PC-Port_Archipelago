@@ -23,7 +23,7 @@ namespace gdl::archipelago {
 
 /** LocationInfo::type values. Chests and runestones take part in item swapping; the rest are
  * table-only.
- * Types 5 (beat level) and 6 (crystal type) are in ProgressionItems.h. */
+ * Types 5 (beat level), 6 (crystal type) and 8 (mirror shard) are in ProgressionItems.h. */
 inline constexpr int32_t kLocationTypeChest = 1;
 inline constexpr int32_t kLocationTypeBarrel = 2;
 inline constexpr int32_t kLocationTypeRunestone = 3;

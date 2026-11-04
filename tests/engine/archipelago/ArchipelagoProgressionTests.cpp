@@ -250,3 +250,110 @@ TEST_CASE("gargoyle key locations are scouted only when the toggle is on",
     CHECK(withKeys.contains(1));
     CHECK(withKeys.contains(64)); // now included
 }
+
+TEST_CASE("mirror shard locations follow the crystal block in tower order",
+          "[archipelago][progression][shard]") {
+    namespace ap = gdl::archipelago;
+    struct Expected {
+        int64_t id;
+        const char* name;
+        const char* level;
+        const char* realm;
+    };
+    constexpr Expected kShards[] = {
+        {25508, "Town - Mirror Shard", "LEVELG5", "TOWN"},
+        {25509, "Mountain - Mirror Shard", "LEVELB6", "MOUNT"},
+        {25510, "Castle - Mirror Shard", "LEVELA5", "CASTLE"},
+        {25511, "Sky - Mirror Shard", "LEVELK5", "SKY"},
+        {25512, "Forest - Mirror Shard", "LEVELD5", "FOREST"},
+        {25513, "Desert - Mirror Shard", "LEVELC5", "DESERT"},
+        {25514, "Ice - Mirror Shard", "LEVELI5", "ICE"},
+        {25515, "Dream - Mirror Shard", "LEVELJ5", "DREAM"},
+        {25516, "Temple - Mirror Shard", "LEVELE2", "TEMPLE"},
+        {25517, "Underworld - Mirror Shard", "LEVELF2", "HELL"},
+    };
+    for (const Expected& want : kShards) {
+        INFO("location " << want.id);
+        const auto* found = ArchipelagoClient::findLocationById(want.id);
+        REQUIRE(found != nullptr);
+        CHECK(found->name == want.name);
+        CHECK(found->archipelagoId == want.id);
+        CHECK(found->level == want.level);
+        CHECK(found->realm == want.realm);
+        CHECK(found->localGameInstanceId == -1);
+        CHECK(found->minPlayers == 0);
+        CHECK(found->type == ap::kLocationTypeMirrorShard);
+    }
+    CHECK(ap::kLocationTypeMirrorShard == 8);
+    for (const int32_t other :
+         {ap::kLocationTypeChest, ap::kLocationTypeBarrel, ap::kLocationTypeRunestone,
+          ap::kLocationTypeLegend, ap::kLocationTypeBeatLevel, ap::kLocationTypeCrystalType,
+          ap::kLocationTypeGargoyleKey}) {
+        CHECK(ap::kLocationTypeMirrorShard != other);
+    }
+    // Ten and only ten: the crystal block ends at 25507 and nothing follows the shards.
+    CHECK(ArchipelagoClient::findLocationById(25507)->type == ap::kLocationTypeCrystalType);
+    CHECK(ArchipelagoClient::findLocationById(25518) == nullptr);
+}
+
+TEST_CASE("mirror shard locations are never scouted or item-swapped",
+          "[archipelago][progression][shard]") {
+    ModeClient mode;
+    mode.client.setOwnSlotForTest(ArchipelagoClient::kTestOwnSlot);
+    for (const std::string_view key :
+         {ArchipelagoClient::kChestRandomizationKey,
+          ArchipelagoClient::kGargoyleKeyRandomizationKey,
+          ArchipelagoClient::kLegendRandomizationKey, ArchipelagoClient::kBarrelRandomizationKey,
+          ArchipelagoClient::kShardRandomizationKey}) {
+        option(key, "true");
+    }
+    ArchipelagoClient::ingestValidLocationsForTest(
+        "[1,25508,25509,25510,25511,25512,25513,25514,25515,25516,25517]");
+    // Chest 1 is the control: every other valid id is a mirror shard.
+    CHECK(mode.client.scoutableLocationIds() == std::set<int64_t>{1});
+
+    for (int64_t id = 25508; id <= 25517; ++id) {
+        mode.client.cacheAssignmentForTest(id, "Apple");
+    }
+    int applied = 0;
+    const auto count = [&applied](int64_t, const gdl::archipelago::ItemMapping&) {
+        ++applied;
+        return true;
+    };
+    for (const char* level : {"LEVELG5", "LEVELB6", "LEVELA5", "LEVELK5", "LEVELD5", "LEVELC5",
+                              "LEVELI5", "LEVELJ5", "LEVELE2", "LEVELF2"}) {
+        mode.client.applyChestOverrides(level, count);
+        mode.client.applyRunestoneOverrides(level, count);
+        mode.client.applyGargoyleKeyOverrides(level, count);
+        mode.client.applyLegendOverrides(level, count);
+        mode.client.applyBarrelOverrides(level, count);
+    }
+    CHECK(applied == 0);
+}
+
+TEST_CASE("the seed alone decides which mirror shard locations it uses",
+          "[archipelago][progression][shard]") {
+    ModeClient mode;
+    REQUIRE_FALSE(ArchipelagoClient::progression().shards); // the option starts off
+    ArchipelagoClient::ingestValidLocationsForTest("[25508, 25517]");
+    CHECK(mode.client.isValidLocation(25508));
+    CHECK(mode.client.isValidLocation(25517));
+    CHECK_FALSE(mode.client.isValidLocation(25509)); // omitted by the seed
+
+    option(ArchipelagoClient::kShardRandomizationKey, "true");
+    CHECK(mode.client.isValidLocation(25508)); // the option does not change what the seed lists
+    CHECK_FALSE(mode.client.isValidLocation(25509));
+}
+
+TEST_CASE("boss levels keep their existing lookups after the mirror shard rows",
+          "[archipelago][progression][shard]") {
+    const auto* beat = ArchipelagoClient::findLocationById(2001);
+    REQUIRE(beat != nullptr);
+    CHECK(beat->name == "Town - Lich - Beat Level");
+    CHECK(beat->type == gdl::archipelago::kLocationTypeBeatLevel);
+    CHECK(beat->level == "LEVELG5");
+    // The boss level places no chest, barrel, runestone, legend item or key, so no real
+    // world.json instance maps to a location there.
+    CHECK(ArchipelagoClient::findLocation("LEVELG5", 0) == nullptr);
+    CHECK(ArchipelagoClient::findLocation("LEVELG5", 30) == nullptr);
+}

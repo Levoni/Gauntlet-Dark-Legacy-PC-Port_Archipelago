@@ -18,9 +18,12 @@ inline constexpr int32_t kRealmItemCount = 8;
 inline constexpr int64_t kLevelItemBase = 1102;
 inline constexpr int32_t kLevelItemCount = 51;
 
-/** LocationInfo::type values of the two kinds that are not world.json instances. */
+/** LocationInfo::type values of the kinds that are not world.json instances. The mirror shard
+ * locations (tower order 1 to 10, ids 25508 to 25517) follow the crystal-type ones, belong to
+ * their realm's boss level, and are table-only: nothing scouts, swaps or detects them yet. */
 inline constexpr int32_t kLocationTypeBeatLevel = 5;
 inline constexpr int32_t kLocationTypeCrystalType = 6;
+inline constexpr int32_t kLocationTypeMirrorShard = 8;
 
 /** The crystal-type locations: gates 2 to 8, 500 above the first id of the last level. */
 inline constexpr int64_t kCrystalLocationBase = 25501;
