@@ -112,3 +112,33 @@ TEST_CASE("notifyLevelBeaten sends the beat-level location", "[archipelago][chec
     ArchipelagoClient::notifyLevelBeaten(7, 0);
     REQUIRE(sent == std::vector<int64_t>{63});
 }
+
+TEST_CASE("notifyShardEarned sends the mirror-shard location when shard randomization is on",
+          "[archipelago][check]") {
+    ArchipelagoClient::resetSessionForTest();
+    ArchipelagoClient client;
+    client.markActive();
+    client.setArchipelagoModeSelected(true);
+    client.setConnectStateForTest(ArchipelagoClient::ConnectState::Ready);
+    client.ingestValidLocationsForTest(R"([25508])"); // order 1 == Town
+    ArchipelagoClient::ingestSlotOptionForTest(ArchipelagoClient::kShardRandomizationKey, "true");
+    std::vector<int64_t> sent;
+    client.setSendObserverForTest([&](int64_t id) { sent.push_back(id); });
+    ArchipelagoClient::notifyShardEarned(1);
+    REQUIRE(sent == std::vector<int64_t>{25508});
+}
+
+TEST_CASE("notifyShardEarned does nothing when shard randomization is off",
+          "[archipelago][check]") {
+    ArchipelagoClient::resetSessionForTest();
+    ArchipelagoClient client;
+    client.markActive();
+    client.setArchipelagoModeSelected(true);
+    client.setConnectStateForTest(ArchipelagoClient::ConnectState::Ready);
+    client.ingestValidLocationsForTest(R"([25508])");
+    // shard randomization left OFF
+    std::vector<int64_t> sent;
+    client.setSendObserverForTest([&](int64_t id) { sent.push_back(id); });
+    ArchipelagoClient::notifyShardEarned(1);
+    REQUIRE(sent.empty());
+}

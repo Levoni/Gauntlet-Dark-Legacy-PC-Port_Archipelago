@@ -1069,6 +1069,20 @@ std::optional<int64_t> ArchipelagoClient::notifyCrystalTypeComplete(int32_t gate
     return detected;
 }
 
+std::optional<int64_t> ArchipelagoClient::notifyShardEarned(int32_t order) {
+    ArchipelagoClient* const client = g_instance.load();
+    const int64_t locationId = shardLocationId(order);
+    if (client == nullptr || !client->m_archipelagoModeSelected || locationId == 0 ||
+        !client->m_progression.access().shards) {
+        return std::nullopt;
+    }
+    const auto detected = client->detectLocation(locationId);
+    if (detected) {
+        client->checkLocation(*detected);
+    }
+    return detected;
+}
+
 const LocationInfo* ArchipelagoClient::findLocation(std::string_view levelName,
                                                     int64_t instanceId) {
     const auto found = std::ranges::find_if(LOCATION_NAME_TO_ID, [&](const auto& entry) {

@@ -264,6 +264,9 @@ void BossSequence::fallen(const Vec3& where, const Bosses& bosses,
         // waiting in the tower (PlayerHasShard's state != 0 union).
         found |= actor.save().progress().relics.runes;
     }
+    // In Archipelago mode with shard randomization on, beating the boss checks this realm's
+    // mirror-shard location (self-gated and deduped inside the client; once per boss event).
+    archipelago::ArchipelagoClient::notifyShardEarned(order);
     // The realm's runestones are those its levels' records number, from one.
     u16 inRealm = 0;
     if (r.levels != nullptr) {

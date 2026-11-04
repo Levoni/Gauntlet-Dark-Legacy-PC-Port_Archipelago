@@ -272,6 +272,15 @@ public:
      */
     static std::optional<int64_t> notifyCrystalTypeComplete(int32_t gate);
 
+    /**
+     * A realm's boss was just defeated, granting its mirror shard. For tower orders 1 to 10 with
+     * shard randomization on, under the same conditions as notifyLevelBeaten, logs the detection,
+     * sends the mirror-shard location check (via checkLocation: deduped per session, only when
+     * Ready) and returns its location id; nullopt when the order is out of range, shard
+     * randomization is off, or mode is not selected.
+     */
+    static std::optional<int64_t> notifyShardEarned(int32_t order);
+
     /** Marks this client as the active, session-wide instance returned by current(). */
     void markActive();
 
