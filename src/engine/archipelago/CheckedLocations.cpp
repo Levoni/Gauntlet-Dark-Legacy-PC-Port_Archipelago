@@ -1,6 +1,8 @@
 #include "engine/archipelago/CheckedLocations.h"
 
+#include <cstdint>
 #include <exception>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -41,21 +43,21 @@ std::string CheckedLocations::toJson() const {
 }
 
 bool CheckedLocations::loadJson(const std::string& text) {
-    Json root;
+    std::unordered_set<int64_t> parsed;
     try {
-        root = Json::parse(text);
+        const Json root = Json::parse(text);
+        if (!root.is_object() || root.value("seed", std::string{}) != m_seed ||
+            root.value("slot", -1) != m_slot) {
+            return false; // a different session's payload (expected, not an error)
+        }
+        for (const auto& id : root.value("locations", std::vector<int64_t>{})) {
+            parsed.insert(id);
+        }
     } catch (const std::exception& e) {
         log::warn("Archipelago: checked-locations payload unparseable: {}", e.what());
-        return false;
+        return false; // leave existing state untouched
     }
-    if (!root.is_object() || root.value("seed", std::string{}) != m_seed ||
-        root.value("slot", -1) != m_slot) {
-        return false; // a different session's payload
-    }
-    m_ids.clear();
-    for (const auto& id : root.value("locations", std::vector<int64_t>{})) {
-        m_ids.insert(id);
-    }
+    m_ids = std::move(parsed); // only replace on the fully-successful path
     return true;
 }
 

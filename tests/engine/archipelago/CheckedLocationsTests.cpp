@@ -39,3 +39,40 @@ TEST_CASE("CheckedLocations ignores a payload from a different session", "[archi
     REQUIRE_FALSE(other.loadJson(text)); // rejected: not this session
     REQUIRE_FALSE(other.has(1));
 }
+
+TEST_CASE("CheckedLocations rejects unparseable text and preserves prior ids",
+          "[archipelago][checked]") {
+    CheckedLocations c;
+    c.bindSession("seed-abc", 3);
+    c.add(7);
+    REQUIRE_FALSE(c.loadJson("not json"));
+    REQUIRE(c.has(7)); // prior state untouched on failure
+}
+
+TEST_CASE("CheckedLocations rejects a non-object root", "[archipelago][checked]") {
+    CheckedLocations c;
+    c.bindSession("seed-abc", 3);
+    REQUIRE_FALSE(c.loadJson("[1,2,3]"));
+}
+
+TEST_CASE("CheckedLocations rejects a malformed locations element and leaves state intact",
+          "[archipelago][checked]") {
+    CheckedLocations c;
+    c.bindSession("seed-abc", 3);
+    c.add(7);
+    REQUIRE_FALSE(c.loadJson(R"({"seed":"seed-abc","slot":3,"locations":["x"]})"));
+    REQUIRE(c.has(7)); // prior state untouched on failure
+}
+
+TEST_CASE("CheckedLocations rejects a payload whose slot does not match",
+          "[archipelago][checked]") {
+    CheckedLocations a;
+    a.bindSession("seed-abc", 3);
+    a.add(1);
+    const std::string text = a.toJson();
+
+    CheckedLocations other;
+    other.bindSession("seed-abc", 4); // same seed, different slot
+    REQUIRE_FALSE(other.loadJson(text));
+    REQUIRE_FALSE(other.has(1));
+}
