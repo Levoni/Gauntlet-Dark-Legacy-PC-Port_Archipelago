@@ -535,7 +535,7 @@ How each acceptance criterion is verified:
 | AC-10 toggle off → no send | ✅ | Unit: chest off-case; resolver `typeRandomizationOn` per type |
 | AC-11 not-valid-in-seed → no send | ✅ | Unit: `checkLocation` not-valid case |
 | AC-12 any co-op member triggers; once per location | ✅ (by construction) | Seams run in the shared simulation for any visitor; dedupe gives once-per-location |
-| AC-13 never re-sent (rewind, reload, re-wake) | ✅ | Unit: dedupe + persistence round-trip (`[check]`); floor-Death re-wake dedupe test |
+| AC-13 never re-sent (rewind, reload, re-wake) | ✅ | Unit: dedupe + persistence round-trip (`[check]`); floor-Death re-wake dedupe test. Persistence is production-wired in `Gauntlet` (save on every party save + shutdown flush; load once per connection) — see below |
 | AC-14 no send on speculative pass | ✅ (by construction) | Seams on committed paths only (`events != nullptr`); confirmed in code |
 | AC-15 outside AP mode / disconnected → no send, unchanged | ✅ | Unit: mode-off and not-authenticated cases (`[check]`) |
 | AC-16 older save → empty set, no spurious re-send | ✅ | Unit: `CheckedLocations` defaults empty; load rejects foreign/absent payloads (`[checked]`) |
@@ -545,3 +545,21 @@ How each acceptance criterion is verified:
 review plus a clean build and green regression tags; they are not driven by a dedicated
 end-to-end gameplay test because standing up a full level/party/connected-server harness would be
 disproportionate for one-line wiring. No known acceptance criterion is unmet.
+
+### Persistence wiring (FR-013/AC-13/AC-16)
+
+The session-scoped already-checked set (`CheckedLocations`, seed+slot tagged) is persisted and
+restored in the game layer (`src/game/app/Gauntlet.cpp`), keeping the engine client free of
+filesystem knowledge:
+
+- **Save:** `Gauntlet::persistArchipelagoChecks()` writes `<saveDirectory>/archipelago-checked.json`
+  via the atomic `replaceTextFile`, called after every party save (`saveLocalParty`) and as a final
+  flush in `onShutdown()` immediately before `shutdownSession()`.
+- **Load:** once per connection, in `onUpdate()`, gated on `connectState() == Ready` (authenticated,
+  so the session is already bound by `pollScouts` earlier the same frame) with a latch reset on
+  disconnect so a reconnect reloads. A missing file (first run) or a payload whose seed/slot does
+  not match the bound session is ignored and the run starts fresh (AC-16).
+
+A final whole-implementation review confirmed this closes the persistence requirement end-to-end
+(not merely in unit tests), that `checkLocation` is the sole send choke point for all ten location
+types, and that no native-state/rewind regression was introduced.
