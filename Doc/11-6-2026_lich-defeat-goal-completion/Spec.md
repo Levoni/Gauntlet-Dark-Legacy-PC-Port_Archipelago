@@ -53,12 +53,14 @@ This story adds no player-visible in-game behavior; it only talks to the server.
 - FR-002. The report fires only for `bossType` 41. Every other `bossType` reaching `fallen` reports nothing.
 - FR-003. The report is routed through a new static client entry point (the "notify boss defeated" entry point) shaped like the existing `notify*` family: it takes the defeated boss's identity, decides internally whether that boss completes the goal, and only then calls `completeStory()`.
 - FR-004. The entry point reports nothing unless Archipelago mode is selected (`m_archipelagoModeSelected`) and there is an active client instance, matching the first guards of `notifyShardEarned`/`notifyLevelBeaten`.
-- FR-005. When the entry point decides to report, it delegates the connection check to `completeStory()` (which guards on `isConnected()`); the entry point does not send `CLIENT_GOAL` by any other path.
+- FR-005. The entry point gates the report on connection using `isConnected()` (true for both `Connected` and `Authenticated`), the same predicate `completeStory()` uses, and reports only by calling `completeStory()`; it does not send `CLIENT_GOAL` by any other path. The entry point's own `isConnected()` check exists so the once-per-session guard is set only on a connected attempt (FR-011); `completeStory()`'s internal `isConnected()` guard remains unchanged as a second line of defense.
 - FR-006. The mechanism is `completeStory()` / `AP_StoryComplete` / `CLIENT_GOAL`. No new location id is defined and no `LocationChecks` packet is sent for this event.
 - FR-007. Reporting completion does not alter the local outcome of defeating the Lich: the shard grant, `BossVictory` sequence, wizard visit, and return to the tower run exactly as they do today.
 - FR-008. The entry point fires from the same `fallen` path that already calls `notifyShardEarned(order)`, so any party member landing the finishing blow triggers it, once per boss-defeat event (guarded by the existing `m_victory.state().running()/finished()` early return in `fallen`).
-- FR-009. Calling the entry point for a non-goal boss returns a value indicating no report (so the call site and tests can distinguish "reported" from "not a goal boss"), consistent with the `std::optional` return shape of the `notify*` family.
-- FR-010. Re-entering `fallen` for the Lich (e.g. a checkpoint rewind and replay) does not crash or error; a repeated `CLIENT_GOAL` report is acceptable.
+- FR-009. The entry point returns a value that is "reported" only when it actually invoked `completeStory()` on a connected client this call, and "no report" in every other case (not a goal boss, mode off, no active client, not connected, or the once-per-session guard already set). This mirrors the `std::optional` return shape of the `notify*` family and lets the call site and tests distinguish an actual report from a no-op.
+- FR-010. The goal is reported at most once per session. A once-per-session guard on the client records that the goal was reported and suppresses any later report, so re-entering `fallen` for the Lich (e.g. a checkpoint rewind and replay) sends no second `CLIENT_GOAL`. Re-entry never crashes or errors.
+- FR-011. The once-per-session guard is set only after a report is actually attempted against a connected client (i.e. after `completeStory()` is invoked while `isConnected()` is true), not merely because the entry point recognized the goal boss. A Lich defeat while the client is not connected does not consume the one allowed report, so a later defeat once connected can still report. (See FR-005 for the connection guard.)
+- FR-012. The once-per-session guard resets on every (re)connection, following the same lifecycle as the existing one-shot flags (`m_scoutsRequested`, `m_sessionBound`, reset in `onItemClear`), so a reconnect can report the goal again.
 
 ## 7. Product Behavior
 
@@ -70,17 +72,18 @@ This story adds no player-visible in-game behavior; it only talks to the server.
   archipelago::ArchipelagoClient::notifyBossDefeated(level->bossType); // new
   ```
   (Exact name/signature decided in the plan; see section 20 A1.)
-- Behavior with the mode off, or connected but not the Lich, is vanilla / no report. With the mode on, connected, and the Lich defeated, the only observable effect is the server-side goal.
+- Behavior with the mode off, or connected but not the Lich, is vanilla / no report. With the mode on, connected, and the Lich defeated, the only observable effect is the server-side goal, reported at most once per session.
 
 ## 8. Data Model
 
-No new persisted data, location id, item, slot-data key, or table row. The only new artifact is one static member function on `ArchipelagoClient` plus, internally, the set of goal boss types (initially the single value 41).
+No new persisted data, location id, item, slot-data key, or table row. The new artifacts are one static member function on `ArchipelagoClient`, one once-per-session guard flag (reset on reconnect), and, internally, the set of goal boss types (initially the single value 41).
 
 | Element | Value |
 |-|-|
 | Goal boss type(s) | `{41}` (the Lich), hard-coded internally for this story |
-| Entry point return | `std::optional`-style "reported / not a goal boss" indicator (see FR-009) |
-| Network effect | `AP_StoryComplete()` → `StatusUpdate` `CLIENT_GOAL` (status 30), at most as often as the Lich is defeated |
+| Entry point return | `std::optional`-style "reported" (only when `completeStory()` was invoked on a connected client this call) vs "no report" for every other case (see FR-009) |
+| Once-per-session guard | A client flag set after a connected report attempt, reset in `onItemClear` on every (re)connection (see FR-010 to FR-012) |
+| Network effect | `AP_StoryComplete()` → `StatusUpdate` `CLIENT_GOAL` (status 30), at most once per session (per connection) |
 
 ## 9. Integrations and Dependencies
 
@@ -95,8 +98,11 @@ No new persisted data, location id, item, slot-data key, or table row. The only 
   1. `ArchipelagoClient* const client = g_instance.load();`
   2. Return "no report" when `client == nullptr` or `!client->m_archipelagoModeSelected`.
   3. Return "no report" when `bossType` is not a goal boss (initially: not 41).
-  4. Otherwise call `client->completeStory()` and return "reported".
-- `completeStory()` is a non-static member; the static entry point calls it on the active `client`. Its existing `isConnected()` guard handles the not-connected case, so the entry point does **not** duplicate a connection check (FR-005). This intentionally differs from the `notify*` family's `connectState() == Ready` + dedupe discipline, because goal completion has no location id to dedupe and a repeated `CLIENT_GOAL` is harmless (see section 17).
+  4. Return "no report" when the once-per-session guard is already set (FR-010).
+  5. Return "no report" when the client is not connected (`!isConnected()`), without setting the guard (FR-011).
+  6. Otherwise call `client->completeStory()`, set the once-per-session guard, and return "reported".
+- `completeStory()` is a non-static member; the static entry point calls it on the active `client`. The entry point checks `isConnected()` before setting the guard (step 5) so that a not-connected defeat does not consume the one allowed report; `completeStory()`'s own `isConnected()` guard remains as a second line of defense and is not modified. The connection check is `isConnected()` (true for both `Connected` and `Authenticated`), matching `completeStory()`'s contract rather than the `notify*` family's `connectState() == Ready`; see section 17 for why this difference is accepted.
+- The once-per-session guard is a new client flag (working name `m_goalReported`) reset in `onItemClear` on every (re)connection, exactly like `m_scoutsRequested` and `m_sessionBound`. It replaces the location-id dedupe used by the `notify*` family (goal completion has no location id to dedupe).
 - The call site in `fallen` passes `level->bossType`. The boss-selection decision lives entirely inside the client, so the future slot-data story changes only step 3 (FR-003).
 - No change to headers beyond the new method declaration in `ArchipelagoClient.h` (documented in the `notify*` doc-comment style).
 
@@ -123,7 +129,7 @@ Negligible: one extra function call and at most one `StatusUpdate` per Lich defe
 
 ## 15. Observability
 
-- `completeStory()` already logs success ("Story marked as complete"), the not-connected warning, and the failure path. This story adds no new required logging. A trace/info log in the entry point when it recognizes the goal boss is optional and may be added for parity with the `detectLocation` logging (plan decision, not required).
+- `completeStory()` already logs success ("Story marked as complete"), the not-connected warning, and the failure path. This story adds no new required logging. A trace/info log in the entry point when it recognizes the goal boss, or when it suppresses a repeat via the once-per-session guard, is optional and may be added for parity with the `detectLocation` logging (plan decision, not required).
 
 ## 16. Configuration and Environment
 
@@ -131,12 +137,12 @@ No new configuration or slot-data key in this story. The future slot-data goal s
 
 ## 17. Implementation Considerations
 
-- **Guard asymmetry is deliberate.** The `notify*` family uses `connectState() == Ready` and a per-session dedupe set (`CheckedLocations`) because each sends a dedupable location id. Goal completion has no location id, so it reuses `completeStory()`'s `isConnected()` guard and does not dedupe. The plan must not "fix" this into a `Ready`+dedupe path; a repeated harmless `CLIENT_GOAL` is the accepted trade.
-- **`isConnected()` vs `Ready`.** `isConnected()` is true for both `Connected` and `Authenticated`; `completeStory()` therefore may send while merely `Connected`. This matches the existing `completeStory()` contract and is accepted; the server only honors `CLIENT_GOAL` once authenticated anyway.
+- **Guard asymmetry is deliberate.** The `notify*` family uses `connectState() == Ready` and a per-session dedupe set (`CheckedLocations`) keyed by location id. Goal completion has no location id, so it uses `completeStory()`'s `isConnected()` guard plus a single once-per-session boolean (`m_goalReported`, reset on reconnect like `m_scoutsRequested`) instead of the `CheckedLocations` set. The plan must keep this shape: do not route goal completion through `CheckedLocations` or add a synthetic location id, and do not raise the connection gate to `Ready` (see next point).
+- **`isConnected()` vs `Ready` (accepted).** `isConnected()` is true for both `Connected` and `Authenticated`, so a report may be attempted while merely `Connected`. The server only honors `CLIENT_GOAL` once authenticated, so a report in the brief `Connected`-but-not-`Authenticated` window may have no server effect. This is accepted (it matches `completeStory()`'s existing contract) and is why the once-per-session guard is set only after a connected attempt (FR-011) rather than before: it avoids the pathological case where the single allowed report is consumed by an attempt the server ignores. In practice `fallen` runs deep in gameplay, long after authentication, so the window is not expected to occur.
 - **Boss type source.** Use `level->bossType` from the `LevelInfo` already fetched at the top of `fallen`. Confirm the Lich is 41 across the data (LegendItems row and mirror-shard spec agree). Do not introduce a parallel boss-id source.
-- **Testability.** Add a way to observe the goal report without a live server, matching `setSendObserverForTest`/`setDetectionObserverForTest`. The plan decides whether to reuse an existing seam or add a `completeStory` observer; tests must be able to assert "reported for 41, not for other types" without APCpp.
+- **Testability (decided).** Add a `completeStory` test observer on `ArchipelagoClient` (working name `setGoalObserverForTest`) that, when set, intercepts the report instead of calling `AP_StoryComplete()`, mirroring `setSendObserverForTest`. Tests assert "reported once for 41 while connected", "not reported for other types", "not reported when mode off / no client / not connected", and "not reported a second time within a session; reported again after a simulated reconnect (`ingestItemClearForTest`)" — all without APCpp. The `std::optional` return is also asserted where it distinguishes "reported" from "not a goal boss".
 - **No existing test should break.** This adds a new method and one call; it must not change existing `notify*`, shard, or boss-sequence test expectations. If any boss-sequence test would now also trigger a goal report, it must be verified that the test has no active Archipelago client (so the entry point no-ops) — matching how `fallen` already tolerates `notifyShardEarned` in those tests.
-- **Process.** One conventional commit with a `Jira:` reference. No Jira ticket supplied yet; obtain or create one before committing per AGENTS.md.
+- **Process.** One conventional commit on the current branch (`feat/archipelago`). Per the user, this work is not tracked by a Jira ticket; the commit body records `Jira: none` in place of the AGENTS.md-required reference. (The intent and spec were committed this way as `442fa113`.)
 
 ## 18. Acceptance Criteria
 
@@ -144,18 +150,19 @@ Each criterion has a test strategy. All are automated unless noted.
 
 | # | Criterion | Strategy | Type |
 |-|-|-|-|
-| AC-1 | Lich defeat (`bossType` 41) in Archipelago mode, connected, reports goal completion (`completeStory()`/`CLIENT_GOAL` invoked). | Unit test on the entry point with a test observer; mode on, active client, connected/Ready override. | Automated |
+| AC-1 | Lich defeat (`bossType` 41) in Archipelago mode, connected, reports goal completion exactly once (goal observer sees one report). | Unit test with `setGoalObserverForTest`; mode on, active client, connected. | Automated |
 | AC-2 | Defeating any non-Lich boss type reports nothing. | Unit test: call the entry point for a sampling of other `bossType` values; observer sees no report. | Automated |
 | AC-3 | With Archipelago mode off, the entry point reports nothing. | Unit test: mode off, `bossType` 41; observer empty; returns "no report". | Automated |
 | AC-4 | With no active client, the entry point reports nothing and does not crash. | Unit test: no `markActive()`; returns "no report". | Automated |
-| AC-5 | When not connected, the Lich defeat does not send; `completeStory()`'s guard handles it with no crash. | Unit test: mode on, active client, not connected; observer empty / guard warning path. | Automated |
+| AC-5 | When not connected, the Lich defeat does not report and does not set the once-per-session guard, so a later defeat once connected still reports. | Unit test: not connected → observer empty; then connected → one report (FR-011). | Automated |
 | AC-6 | The entry point returns a value distinguishing "reported" from "not a goal boss". | Unit test on the return for 41 vs a non-goal type. | Automated |
 | AC-7 | `BossSequence::fallen` calls the entry point with the defeated boss's `bossType`, once per defeat, next to `notifyShardEarned`. | Unit/integration test or code inspection of the call site; boss-sequence tests still pass. | Automated |
 | AC-8 | The local Lich defeat outcome (shard grant, victory sequence, wizard, tower return) is unchanged. | Run existing boss-sequence / shard / victory tests unchanged; they still pass. | Automated |
-| AC-9 | Repeating the Lich defeat does not crash; a repeated report is tolerated. | Unit test: call the entry point twice; no error, observer may see two reports. | Automated |
-| AC-10 | No new location id or `LocationChecks` send is introduced for this event. | Code inspection + location-check tests unchanged (no new id in the table). | Automated |
+| AC-9 | A second Lich defeat within the same session sends no second report; re-entry does not crash. | Unit test: call the entry point twice while connected; observer sees exactly one report. | Automated |
+| AC-10 | After a simulated reconnect, the goal can be reported again. | Unit test: report once, `ingestItemClearForTest()`, report again; observer sees two reports total. | Automated |
+| AC-11 | No new location id or `LocationChecks` send is introduced for this event. | Code inspection + location-check tests unchanged (no new id in the table). | Automated |
 
-Edge cases covered: mode off, no active client, not connected, non-goal boss types, and a repeated defeat.
+Edge cases covered: mode off, no active client, not connected (guard not consumed), non-goal boss types, a repeated defeat within a session (suppressed), and a reconnect (re-armed).
 
 ## 19. Requirements Traceability
 
@@ -165,8 +172,8 @@ Edge cases covered: mode off, no active client, not connected, non-goal boss typ
 | FR-003, FR-009, G3 | Intent: boss-keyed seam for a future slot-data goal; `std::optional` return matches the `notify*` family. |
 | FR-004, FR-005, FR-006 | Intent + codebase: reuse mode gate and `completeStory()`; no new location id. |
 | FR-007, FR-008 | Intent: local gameplay and party-member-agnostic trigger unchanged; `fallen`'s single-fire guard. |
-| FR-010 | Intent: rewind/replay must not error; repeated `CLIENT_GOAL` acceptable. |
-| Section 10, 17 guard asymmetry | Codebase: `completeStory()` guards on `isConnected()`; `notify*` on `Ready`+dedupe. |
+| FR-010, FR-011, FR-012 | Ambiguity review: report at most once per session via a guard set only after a connected attempt and reset on reconnect (user choice 3b). |
+| Section 10, 17 guard asymmetry | Codebase: `completeStory()` guards on `isConnected()`; `notify*` on `Ready`+`CheckedLocations`. Goal uses `isConnected()` + a once-per-session boolean (user choices 2a, 3b). |
 
 ## 20. Decisions and Assumptions
 
@@ -176,15 +183,16 @@ Edge cases covered: mode off, no active client, not connected, non-goal boss typ
 - D2. Mechanism = `completeStory()` / `AP_StoryComplete` / `CLIENT_GOAL`; no new location id (user choice 3b).
 - D3. Call site = `BossSequence::fallen`, beside `notifyShardEarned` (user choice 2a, confirmed by tracing `fallen`).
 - D4. Slot-data-driven goal bosses are out of scope but the entry point is shaped to allow it (user's future note).
-- D5. The entry point reuses `completeStory()`'s `isConnected()` guard rather than adding a `Ready`+dedupe path.
+- D5. The entry point uses `completeStory()`'s `isConnected()` guard (not `Ready`), accepting that a report in the pre-authentication window may have no server effect (user choice 2a).
+- D6. The goal is reported at most once per session, via a once-per-session boolean guard set only after a connected report attempt and reset on every reconnect in `onItemClear` (user choice 3b).
+- D7. The goal report is made observable in tests by a dedicated `completeStory` observer (`setGoalObserverForTest`), mirroring `setSendObserverForTest` (user choice 1a).
 
 ### Assumptions (low impact)
 
-- A1. The entry point is named `notifyBossDefeated(int32_t bossType)` returning `std::optional<...>` ("reported" vs none). If the plan prefers a different name/return, only those change; the structure and call site stay.
+- A1. The entry point is named `notifyBossDefeated(int32_t bossType)` returning `std::optional<...>` ("reported" vs none), the guard flag is `m_goalReported`, and the observer is `setGoalObserverForTest`. If the plan prefers different names, only the names change; the structure, guards, and call site stay.
 - A2. The Lich's `bossType` is 41 everywhere it is read. Confirmed from `LegendItems.cpp` and the mirror-shard spec; to be re-confirmed against the generated level data during implementation.
-- A3. The test seam mirrors the existing `*ForTest` observers; the exact seam is a plan decision.
-- A4. No Jira ticket yet; one is obtained/created before committing per AGENTS.md.
+- A3. The simulated-reconnect test seam reuses the existing `ingestItemClearForTest()` to reset the guard, as the scout/session one-shot flags already rely on `onItemClear`.
 
 ## 21. Open Questions
 
-There are no known open questions. The only deliberately deferred items (future slot-data goal selection, the exact entry-point name/return, and the test seam) are recorded as D4 and A1/A3 and do not block implementation.
+There are no open questions. All findings from the ambiguity review were resolved (test seam, connection-state semantics, and once-per-session reporting); the only deferred item is the future slot-data goal selection, recorded as D4 and explicitly out of scope, which does not block implementation.
