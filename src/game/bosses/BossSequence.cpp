@@ -266,6 +266,9 @@ void BossSequence::fallen(const Vec3& where, const Bosses& bosses,
     }
     // In Archipelago mode with shard randomization on, beating the boss checks this realm's
     // mirror-shard location (self-gated and deduped inside the client; once per boss event).
+    // Defeating a goal boss (currently only the Lich) reports the seed's goal to the server
+    // (self-gated, connection-checked and once per session inside the client).
+    archipelago::ArchipelagoClient::notifyBossDefeated(level->bossType);
     archipelago::ArchipelagoClient::notifyShardEarned(order);
     // The realm's runestones are those its levels' records number, from one.
     u16 inRealm = 0;
