@@ -175,3 +175,134 @@ TEST_CASE("checkLevelLocation does not send a chest location when chest randomiz
     gdl::game::checkLevelLocation("LEVELG1", 30);
     REQUIRE(sent.empty());
 }
+
+TEST_CASE("checkLevelLocation sends each of the 13 runestone locations",
+          "[archipelago][location-check][runestone]") {
+    struct Row {
+        const char* level;
+        int64_t instance;
+        int64_t id;
+    };
+    const auto row =
+        GENERATE(Row{"LEVELG1", 466, 62}, Row{"LEVELG4", 453, 1565}, Row{"LEVELB1", 97, 2520},
+                 Row{"LEVELA3", 251, 7050}, Row{"LEVELK3", 475, 9090}, Row{"LEVELK1", 192, 10129},
+                 Row{"LEVELD2", 347, 11571}, Row{"LEVELC1", 429, 13574}, Row{"LEVELI2", 505, 16604},
+                 Row{"LEVELI3", 596, 17095}, Row{"LEVELJ6", 609, 20116}, Row{"LEVELJ4", 439, 20566},
+                 Row{"LEVELH3", 545, 24588});
+    CAPTURE(row.level, row.instance, row.id);
+
+    ArchipelagoClient::resetSessionForTest();
+    ArchipelagoClient client;
+    client.markActive();
+    client.setArchipelagoModeSelected(true);
+    client.setConnectStateForTest(ArchipelagoClient::ConnectState::Ready);
+    ArchipelagoClient::ingestValidLocationsForTest("[" + std::to_string(row.id) + "]");
+    std::vector<int64_t> sent;
+    client.setSendObserverForTest([&](int64_t id) { sent.push_back(id); });
+
+    gdl::game::checkLevelLocation(row.level, row.instance);
+    CHECK(sent == std::vector<int64_t>{row.id});
+    gdl::game::checkLevelLocation(row.level, row.instance); // once only
+    CHECK(sent == std::vector<int64_t>{row.id});
+    ArchipelagoClient::resetSessionForTest();
+}
+
+TEST_CASE("notifyBossDefeated reports the goal for the Lich when connected",
+          "[archipelago][check][goal]") {
+    ArchipelagoClient::resetSessionForTest();
+    ArchipelagoClient client;
+    client.markActive();
+    client.setArchipelagoModeSelected(true);
+    client.setConnectStateForTest(ArchipelagoClient::ConnectState::Ready);
+    int reports = 0;
+    client.setGoalObserverForTest([&] { ++reports; });
+
+    const auto result = ArchipelagoClient::notifyBossDefeated(41); // the Lich
+    CHECK(result.has_value());
+    CHECK(reports == 1);
+    client.setGoalObserverForTest({});
+}
+
+TEST_CASE("notifyBossDefeated does nothing for a non-goal boss", "[archipelago][check][goal]") {
+    ArchipelagoClient::resetSessionForTest();
+    ArchipelagoClient client;
+    client.markActive();
+    client.setArchipelagoModeSelected(true);
+    client.setConnectStateForTest(ArchipelagoClient::ConnectState::Ready);
+    int reports = 0;
+    client.setGoalObserverForTest([&] { ++reports; });
+
+    CHECK_FALSE(ArchipelagoClient::notifyBossDefeated(35).has_value()); // the Dragon
+    CHECK_FALSE(ArchipelagoClient::notifyBossDefeated(42).has_value()); // the Temple's boss
+    CHECK(reports == 0);
+    client.setGoalObserverForTest({});
+}
+
+TEST_CASE("notifyBossDefeated does nothing when mode is off", "[archipelago][check][goal]") {
+    ArchipelagoClient::resetSessionForTest();
+    ArchipelagoClient client;
+    client.markActive();
+    client.setArchipelagoModeSelected(false);
+    client.setConnectStateForTest(ArchipelagoClient::ConnectState::Ready);
+    int reports = 0;
+    client.setGoalObserverForTest([&] { ++reports; });
+    CHECK_FALSE(ArchipelagoClient::notifyBossDefeated(41).has_value());
+    CHECK(reports == 0);
+    client.setGoalObserverForTest({});
+}
+
+TEST_CASE("notifyBossDefeated does nothing when there is no active client",
+          "[archipelago][check][goal]") {
+    ArchipelagoClient::resetSessionForTest(); // leaves no active client
+    CHECK_FALSE(ArchipelagoClient::notifyBossDefeated(41).has_value());
+}
+
+TEST_CASE("notifyBossDefeated does not consume the guard when not connected",
+          "[archipelago][check][goal]") {
+    ArchipelagoClient::resetSessionForTest();
+    ArchipelagoClient client;
+    client.markActive();
+    client.setArchipelagoModeSelected(true);
+    int reports = 0;
+    client.setGoalObserverForTest([&] { ++reports; });
+
+    client.setConnectStateForTest(ArchipelagoClient::ConnectState::Connecting); // not connected
+    CHECK_FALSE(ArchipelagoClient::notifyBossDefeated(41).has_value());
+    CHECK(reports == 0);
+
+    client.setConnectStateForTest(ArchipelagoClient::ConnectState::Ready); // now connected
+    CHECK(ArchipelagoClient::notifyBossDefeated(41).has_value());
+    CHECK(reports == 1);
+    client.setGoalObserverForTest({});
+}
+
+TEST_CASE("notifyBossDefeated reports at most once per session", "[archipelago][check][goal]") {
+    ArchipelagoClient::resetSessionForTest();
+    ArchipelagoClient client;
+    client.markActive();
+    client.setArchipelagoModeSelected(true);
+    client.setConnectStateForTest(ArchipelagoClient::ConnectState::Ready);
+    int reports = 0;
+    client.setGoalObserverForTest([&] { ++reports; });
+
+    CHECK(ArchipelagoClient::notifyBossDefeated(41).has_value());
+    CHECK_FALSE(ArchipelagoClient::notifyBossDefeated(41).has_value()); // suppressed
+    CHECK(reports == 1);
+    client.setGoalObserverForTest({});
+}
+
+TEST_CASE("notifyBossDefeated re-arms after a reconnect", "[archipelago][check][goal]") {
+    ArchipelagoClient::resetSessionForTest();
+    ArchipelagoClient client;
+    client.markActive();
+    client.setArchipelagoModeSelected(true);
+    client.setConnectStateForTest(ArchipelagoClient::ConnectState::Ready);
+    int reports = 0;
+    client.setGoalObserverForTest([&] { ++reports; });
+
+    CHECK(ArchipelagoClient::notifyBossDefeated(41).has_value());
+    ArchipelagoClient::ingestItemClearForTest(); // simulate a (re)connection
+    CHECK(ArchipelagoClient::notifyBossDefeated(41).has_value());
+    CHECK(reports == 2);
+    client.setGoalObserverForTest({});
+}

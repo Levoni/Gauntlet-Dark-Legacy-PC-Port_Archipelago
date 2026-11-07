@@ -281,6 +281,17 @@ public:
      */
     static std::optional<int64_t> notifyShardEarned(int32_t order);
 
+    /**
+     * A boss was just defeated (its WorldLayout bossType). When Archipelago mode is selected,
+     * the client is connected, the boss is a goal boss (currently only the Lich, bossType 41),
+     * and the goal has not already been reported this session, reports goal completion via
+     * completeStory() (AP_StoryComplete / CLIENT_GOAL), sets the once-per-session guard, and
+     * returns the bossType. Returns nullopt in every other case; a defeat while not connected does
+     * not use up the guard. The guard is reset on each (re)connection, so a reconnect can report
+     * again. Game thread only.
+     */
+    static std::optional<int32_t> notifyBossDefeated(int32_t bossType);
+
     /** Marks this client as the active, session-wide instance returned by current(). */
     void markActive();
 
@@ -495,6 +506,10 @@ public:
     /** TEST ONLY: observes every id checkLocation would send (instead of hitting APCpp). */
     void setSendObserverForTest(std::function<void(int64_t)> observer);
 
+    /** TEST ONLY: observes every goal report completeStory() would make (instead of hitting
+     * APCpp). An empty function removes it. */
+    void setGoalObserverForTest(std::function<void()> observer);
+
 private:
     bool m_initialized = false;
     bool m_connected = false;
@@ -523,6 +538,11 @@ private:
     // One-shot bind-on-connect guard; set on the game thread (pollScouts), reset on the network
     // thread at every (re)connection (onItemClear), like m_scoutsRequested.
     std::atomic<bool> m_sessionBound{false};
+    // One-shot guard for notifyBossDefeated(); set on the game thread after a connected report,
+    // reset on the network thread at every (re)connection (onItemClear), like m_scoutsRequested.
+    std::atomic<bool> m_goalReported{false};
+    // isConnected(), except that a TEST-ONLY connect state override (Ready = connected) wins.
+    bool connectedForGoal() const;
     std::optional<int> m_ownSlotOverride; // TEST ONLY, game thread only
     std::optional<ConnectState> m_connectStateOverride; // TEST ONLY, game thread only
     bool m_loggedUnknownSlot = false;                   // game thread only

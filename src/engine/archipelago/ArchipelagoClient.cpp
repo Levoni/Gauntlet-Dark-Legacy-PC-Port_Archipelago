@@ -55,6 +55,7 @@ std::atomic<ArchipelagoClient*> g_instance{nullptr};
 ArchipelagoClient* g_session = nullptr;
 
 std::function<void(int64_t)> g_detectionObserver; // TEST ONLY, game thread
+std::function<void()> g_goalObserver;             // TEST ONLY, game thread
 
 // ASCII case-insensitive string equality.
 bool equalsIgnoreCase(std::string_view a, std::string_view b) {
@@ -509,9 +510,21 @@ bool ArchipelagoClient::loadCheckedLocations(const std::string& json) {
     return m_checked.loadJson(json);
 }
 
+bool ArchipelagoClient::connectedForGoal() const {
+    if (m_connectStateOverride) {
+        return *m_connectStateOverride == ConnectState::Ready;
+    }
+    return isConnected();
+}
+
 void ArchipelagoClient::completeStory() {
-    if (!isConnected()) {
+    if (!connectedForGoal()) {
         log::warn("Archipelago: Cannot complete story - client not connected");
+        return;
+    }
+
+    if (g_goalObserver) {
+        g_goalObserver();
         return;
     }
 
@@ -787,6 +800,7 @@ void ArchipelagoClient::onItemClear() {
     self->storeValidLocations({}, false);
     self->m_scoutsRequested.store(false);
     self->m_sessionBound.store(false);
+    self->m_goalReported.store(false);
     // Every connection starts from a clean slate: options come back with the slot data and
     // the owned items are replayed one by one.
     self->m_progression.reset();
@@ -1041,6 +1055,27 @@ std::optional<int64_t> ArchipelagoClient::detectLocation(int64_t locationId) con
 
 void ArchipelagoClient::setDetectionObserverForTest(std::function<void(int64_t)> observer) {
     g_detectionObserver = std::move(observer);
+}
+
+void ArchipelagoClient::setGoalObserverForTest(std::function<void()> observer) {
+    g_goalObserver = std::move(observer);
+}
+
+std::optional<int32_t> ArchipelagoClient::notifyBossDefeated(int32_t bossType) {
+    constexpr int32_t kLichBossType = 41; // the town realm's boss; the only goal boss for now
+    ArchipelagoClient* const client = g_instance.load();
+    if (client == nullptr || !client->m_archipelagoModeSelected || bossType != kLichBossType) {
+        return std::nullopt;
+    }
+    if (client->m_goalReported.load()) {
+        return std::nullopt; // already reported this session
+    }
+    if (!client->connectedForGoal()) {
+        return std::nullopt; // not connected: keep the one allowed report for later
+    }
+    client->completeStory();
+    client->m_goalReported.store(true);
+    return bossType;
 }
 
 std::optional<int64_t> ArchipelagoClient::notifyLevelBeaten(int32_t realmId, int32_t levelIndex) {
