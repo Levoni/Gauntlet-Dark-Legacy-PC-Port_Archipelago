@@ -1,9 +1,11 @@
 #include <array>
+
 #include <catch2/catch_test_macros.hpp>
+
 #include "../../engine/world/SampleLevel.h"
 #include "FakeRenderDevice.h"
-#include "game/world/Chests.h"
-#include "game/world/LevelWorld.h"
+#include "game/level/Chests.h"
+#include "game/level/LevelWorld.h"
 namespace {
 using namespace gdl;
 using namespace gdl::game;

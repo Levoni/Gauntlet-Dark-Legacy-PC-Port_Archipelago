@@ -179,12 +179,12 @@ add_library(game STATIC
     characters/Inventory.h
     characters/Inventory.cpp
     players/MikeyDecoy.cpp
-    players/Relics.h
-    players/Relics.cpp
+    characters/Relics.h
+    characters/Relics.cpp
     players/ProgressionView.h
     players/ProgressionView.cpp
-    players/LevelRecord.h
-    players/LevelRecord.cpp
+    characters/LevelRecord.h
+    characters/LevelRecord.cpp
     players/ItemPickup.h
     players/ItemPickup.cpp
     players/PickupVoices.cpp
@@ -284,12 +284,12 @@ add_library(game STATIC
     bosses/LegendItems.cpp
     level/Chests.h
     level/Chests.cpp
-    world/ArchipelagoItemTable.h
-    world/ArchipelagoItemTable.cpp
-    world/ArchipelagoLocationChecks.h
-    world/ArchipelagoLocationChecks.cpp
-    world/ArchipelagoItemArt.h
-    world/ArchipelagoItemArt.cpp
+    level/ArchipelagoItemTable.h
+    level/ArchipelagoItemTable.cpp
+    level/ArchipelagoLocationChecks.h
+    level/ArchipelagoLocationChecks.cpp
+    level/ArchipelagoItemArt.h
+    level/ArchipelagoItemArt.cpp
     level/LockedGates.h
     level/LockedGates.cpp
     level/Traps.h

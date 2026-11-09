@@ -12,10 +12,10 @@
 
 #include "FakeRenderDevice.h"
 #include "TestSupport.h"
+#include "game/level/LevelCatalog.h"
+#include "game/level/LevelTriggers.h"
+#include "game/party/PartyPickups.h"
 #include "game/players/PlayerActor.h"
-#include "game/screens/PartyPickups.h"
-#include "game/world/LevelCatalog.h"
-#include "game/world/LevelTriggers.h"
 
 // The in-level path (FR-023): the crystal that completes a gate outside the tower, with realm
 // unlocks on, queues no "gate opened" scroll but still detects the gate's crystal location.

@@ -6,11 +6,11 @@
 #include "engine/core/Types.h"
 #include "engine/io/NativeStateDigest.h"
 
-#include "game/players/LevelRecord.h"
+#include "game/characters/LevelRecord.h"
+#include "game/characters/Relics.h"
+#include "game/level/LevelCatalog.h"
+#include "game/level/TowerAccess.h"
 #include "game/players/ProgressionView.h"
-#include "game/players/Relics.h"
-#include "game/world/LevelCatalog.h"
-#include "game/world/TowerAccess.h"
 
 namespace gdl::game {
 

@@ -3,8 +3,8 @@
 #include <algorithm>
 #include <cmath>
 
+#include "game/level/LevelCatalog.h"
 #include "game/players/ProgressionView.h"
-#include "game/world/LevelCatalog.h"
 
 namespace gdl::game {
 

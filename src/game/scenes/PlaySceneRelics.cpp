@@ -4,10 +4,10 @@
 
 #include "engine/archipelago/ArchipelagoClient.h"
 
-#include "game/players/CharacterSave.h"
+#include "game/characters/CharacterSave.h"
+#include "game/party/PlayerPowerups.h"
 #include "game/players/ProgressionView.h"
-#include "game/screens/PlayScene.h"
-#include "game/screens/PlayerPowerups.h"
+#include "game/scenes/PlayScene.h"
 
 namespace gdl::game {
 bool PlayScene::relicCeremonyOn() const {

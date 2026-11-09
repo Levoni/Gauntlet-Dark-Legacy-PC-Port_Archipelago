@@ -14,7 +14,7 @@
 
 #include "../../engine/world/SampleLevel.h"
 #include "FakeRenderDevice.h"
-#include "game/world/LevelTriggers.h"
+#include "game/level/LevelTriggers.h"
 
 namespace {
 

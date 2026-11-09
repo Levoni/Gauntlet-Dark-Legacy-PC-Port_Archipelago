@@ -24,16 +24,12 @@
 #include "game/effects/DynamicLights.h"
 #include "game/enemies/EnemyKinds.h"
 #include "game/hud/HelpMessages.h"
+#include "game/level/ArchipelagoLocationChecks.h"
 #include "game/level/ImportedLevel.h"
 #include "game/level/NativeStateResources.h"
 #include "game/party/PlayerPowerups.h"
 #include "game/players/ItemPickup.h"
 #include "game/players/PowerupEffects.h"
-#include "game/screens/HelpMessages.h"
-#include "game/screens/PlayerPowerups.h"
-#include "game/world/ArchipelagoLocationChecks.h"
-#include "game/world/DynamicLights.h"
-#include "game/world/NativeStateResources.h"
 namespace gdl::game {
 namespace {
 /** Logs one Archipelago chest swap: the location, what it held and what it holds now. */

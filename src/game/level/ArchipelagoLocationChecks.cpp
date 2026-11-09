@@ -1,4 +1,4 @@
-#include "game/world/ArchipelagoLocationChecks.h"
+#include "game/level/ArchipelagoLocationChecks.h"
 
 #include "engine/archipelago/ArchipelagoClient.h"
 

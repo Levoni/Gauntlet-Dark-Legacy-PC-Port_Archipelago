@@ -8,11 +8,11 @@
 #include "engine/archipelago/ArchipelagoClient.h"
 #include "engine/core/Types.h"
 
-#include "game/players/CharacterSave.h"
-#include "game/players/ClassData.h"
-#include "game/players/Party.h"
-#include "game/players/Progression.h"
-#include "game/world/TowerAccess.h"
+#include "game/characters/CharacterSave.h"
+#include "game/characters/ClassData.h"
+#include "game/characters/Party.h"
+#include "game/characters/Progression.h"
+#include "game/level/TowerAccess.h"
 
 namespace {
 

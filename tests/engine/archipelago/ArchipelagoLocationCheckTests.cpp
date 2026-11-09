@@ -1,11 +1,13 @@
+#include <string>
 #include <vector>
 
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 
 #include "engine/archipelago/ArchipelagoClient.h"
 #include "engine/archipelago/ProgressionItems.h"
 
-#include "game/world/ArchipelagoLocationChecks.h"
+#include "game/level/ArchipelagoLocationChecks.h"
 
 using namespace gdl::archipelago;
 

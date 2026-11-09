@@ -23,10 +23,10 @@
 |-|-|
 | `src/engine/assets/WorldLayout.h/.cpp` | Add `retargetItemInstance` |
 | `src/engine/archipelago/ArchipelagoClient.h/.cpp` | Scout valid runestones, add `applyRunestoneOverrides`, include runestones in `assignedRecordNames`, only valid runestones resolve |
-| `src/game/world/LevelWorld.h/.cpp` | Add `applyArchipelagoRunestones`, called before `m_placedItems.bind` |
+| `src/game/level/LevelWorld.h/.cpp` | Add `applyArchipelagoRunestones`, called before `m_placedItems.bind` |
 | `tests/engine/assets/WorldLayoutTests.cpp` | Retarget tests |
 | `tests/engine/archipelago/ArchipelagoClientTests.cpp` | Runestone client tests |
-| `tests/game/world/ArchipelagoLevelWorldTests.cpp` | Real-G1 replacement tests |
+| `tests/game/level/ArchipelagoLevelWorldTests.cpp` | Real-G1 replacement tests |
 | Docs and comments | Two stale "table-only" statements |
 
 ---
@@ -352,8 +352,8 @@ In `assignedRecordNames`, replace the single `forEachLevelLocation(...)` call wi
 ### Task 3: LevelWorld replaces the runestone before pickups and opponents bind
 
 **Files:**
-- Modify: `src/game/world/LevelWorld.h` (private, next to `appendArchipelagoItems`), `src/game/world/LevelWorld.cpp`
-- Test: `tests/game/world/ArchipelagoLevelWorldTests.cpp`
+- Modify: `src/game/level/LevelWorld.h` (private, next to `appendArchipelagoItems`), `src/game/level/LevelWorld.cpp`
+- Test: `tests/game/level/ArchipelagoLevelWorldTests.cpp`
 
 Mapping of assigned item to record: ordinary items use their own record; **Time Bomb becomes `GAPPLE`** (Rotten Apple); **Death stays `DEATH`**, which the vanilla loader stands as a frozen statue (its first parameter, the strength, is 0, so it sleeps); a **Scroll** needs page 1 in its first parameter; progression items already map to `APPLE`.
 
@@ -558,7 +558,7 @@ Add `#include <array>` and `#include <format>` to `LevelWorld.cpp` if absent. Al
 
 - [ ] **Step 1: Fix the stale spec text.** In `Doc/10-31-2026_archipelago-progression-items-locations/Spec.md`, line 139 says gargoyle keys, "Like runestones and legend items, ... are table-only". Change "Like runestones and legend items, they are" to "Like legend items, they are" and append "Runestones are item-swapped, see `Doc/11-2-2026_runestone-location-randomization/Spec.md`." Line 142 ("Types 5 and 6 are not chest locations") stays.
 
-- [ ] **Step 2: Format.** Run clang-format over the touched C++ files, for example `clang-format -i src/engine/assets/WorldLayout.cpp src/engine/assets/WorldLayout.h src/engine/archipelago/ArchipelagoClient.cpp src/engine/archipelago/ArchipelagoClient.h src/game/world/LevelWorld.cpp src/game/world/LevelWorld.h tests/engine/assets/WorldLayoutTests.cpp tests/engine/archipelago/ArchipelagoClientTests.cpp tests/game/world/ArchipelagoLevelWorldTests.cpp`. Rebuild.
+- [ ] **Step 2: Format.** Run clang-format over the touched C++ files, for example `clang-format -i src/engine/assets/WorldLayout.cpp src/engine/assets/WorldLayout.h src/engine/archipelago/ArchipelagoClient.cpp src/engine/archipelago/ArchipelagoClient.h src/game/level/LevelWorld.cpp src/game/level/LevelWorld.h tests/engine/assets/WorldLayoutTests.cpp tests/engine/archipelago/ArchipelagoClientTests.cpp tests/game/level/ArchipelagoLevelWorldTests.cpp`. Rebuild.
 
 - [ ] **Step 3: Full test run.** `ctest --preset windows-ninja-debug`. Expected: all pass. Existing tests must be unedited (`git diff --stat -- tests` shows only additions in the three test files above).
 
@@ -567,7 +567,7 @@ Add `#include <array>` and `#include <format>` to `LevelWorld.cpp` if absent. Al
 - [ ] **Step 5: Commit on the current branch.**
 
 ```
-git add Doc/11-2-2026_runestone-location-randomization Doc/10-31-2026_archipelago-progression-items-locations/Spec.md src/engine/assets/WorldLayout.h src/engine/assets/WorldLayout.cpp src/engine/archipelago/ArchipelagoClient.h src/engine/archipelago/ArchipelagoClient.cpp src/game/world/LevelWorld.h src/game/world/LevelWorld.cpp tests/engine/assets/WorldLayoutTests.cpp tests/engine/archipelago/ArchipelagoClientTests.cpp tests/game/world/ArchipelagoLevelWorldTests.cpp
+git add Doc/11-2-2026_runestone-location-randomization Doc/10-31-2026_archipelago-progression-items-locations/Spec.md src/engine/assets/WorldLayout.h src/engine/assets/WorldLayout.cpp src/engine/archipelago/ArchipelagoClient.h src/engine/archipelago/ArchipelagoClient.cpp src/game/level/LevelWorld.h src/game/level/LevelWorld.cpp tests/engine/assets/WorldLayoutTests.cpp tests/engine/archipelago/ArchipelagoClientTests.cpp tests/game/level/ArchipelagoLevelWorldTests.cpp
 git commit -m "feat: randomize standing runestones from Archipelago assignments" -m "Replaces each seed-listed runestone with its assigned item. No location check is sent. No Jira ticket for this work."
 ```
 

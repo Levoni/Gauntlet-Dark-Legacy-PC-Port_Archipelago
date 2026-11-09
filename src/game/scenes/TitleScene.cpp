@@ -474,7 +474,7 @@ void TitleScene::openTitleMenu(bool startMenu) {
     std::vector<MainMenuEntry> entries;
     if (startMenu) {
         entries = {{std::string(text("menu.local")), kMenuLocal},
-                   {std::string(text("menu.netplay")), kMenuNetplay}
+                   {std::string(text("menu.netplay")), kMenuNetplay},
                    {std::string(text("menu.archipelago")), kMenuArchipelago}};
     } else {
         entries = {{std::string(text("menu.start")), kMenuStart},

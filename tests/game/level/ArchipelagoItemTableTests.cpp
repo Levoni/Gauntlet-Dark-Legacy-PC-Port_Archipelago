@@ -5,11 +5,12 @@
 
 #include <catch2/catch_test_macros.hpp>
 
-#include "../../TestSupport.h"
 #include "engine/archipelago/ArchipelagoClient.h"
 #include "engine/assets/WorldLayout.h"
-#include "game/world/ArchipelagoItemArt.h"
-#include "game/world/ArchipelagoItemTable.h"
+
+#include "../../TestSupport.h"
+#include "game/level/ArchipelagoItemArt.h"
+#include "game/level/ArchipelagoItemTable.h"
 
 namespace {
 

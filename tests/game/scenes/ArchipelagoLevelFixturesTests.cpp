@@ -2,12 +2,13 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include "engine/archipelago/ArchipelagoClient.h"
+
 #include "../../engine/world/SampleLevel.h"
 #include "FakeRenderDevice.h"
-#include "engine/archipelago/ArchipelagoClient.h"
-#include "game/screens/LevelFixtures.h"
-#include "game/world/ArchipelagoItemArt.h"
-#include "game/world/LevelWorld.h"
+#include "game/level/ArchipelagoItemArt.h"
+#include "game/level/LevelFixtures.h"
+#include "game/level/LevelWorld.h"
 
 namespace {
 using namespace gdl;

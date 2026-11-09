@@ -51,15 +51,15 @@ $o | Select-String "All tests passed|test cases:|failed"
 
 **Game — world-side replacement (the actual barrel contents swap):**
 
-- Modify `src/game/world/Breakables.h` — declare `applyArchipelagoItem(s32 instance, s32 record, s32 count)`.
-- Modify `src/game/world/Breakables.cpp` — implement it: find the matching standing, Holding barrel by instance id and set its contents/count.
-- Modify `src/game/screens/LevelFixtures.h` — declare `applyArchipelagoBarrels()`.
-- Modify `src/game/screens/LevelFixtures.cpp` — implement `applyArchipelagoBarrels()` mirroring `applyArchipelagoChests()`, and call it right after the barrels bind.
+- Modify `src/game/level/Breakables.h` — declare `applyArchipelagoItem(s32 instance, s32 record, s32 count)`.
+- Modify `src/game/level/Breakables.cpp` — implement it: find the matching standing, Holding barrel by instance id and set its contents/count.
+- Modify `src/game/level/LevelFixtures.h` — declare `applyArchipelagoBarrels()`.
+- Modify `src/game/level/LevelFixtures.cpp` — implement `applyArchipelagoBarrels()` mirroring `applyArchipelagoChests()`, and call it right after the barrels bind.
 
 **Tests:**
 
 - Modify `tests/engine/archipelago/ArchipelagoClientTests.cpp` — toggle behavior, scouting, apply-pass gating, and `assignedRecordNames` coverage for barrels. Add a `runBarrels()` helper.
-- Modify `tests/game/world/ArchipelagoLevelWorldTests.cpp` OR add barrel coverage where the barrel replacement is observable. (See Task 7 note: the replacement is in `LevelFixtures`/`Breakables`; pick the harness that can observe barrel contents.)
+- Modify `tests/game/level/ArchipelagoLevelWorldTests.cpp` OR add barrel coverage where the barrel replacement is observable. (See Task 7 note: the replacement is in `LevelFixtures`/`Breakables`; pick the harness that can observe barrel contents.)
 
 **No data changes.** `tools/archipelago/gen_archipelago_locations.py` already enumerates only item-holding container barrels (type 2, subtype 43) and excludes exploding/poison barrels. Task 8 is a verification task only.
 
@@ -492,13 +492,13 @@ Expect `All tests passed` and `exit=0`.
 
 **Files:**
 
-- Modify: `src/game/world/Breakables.h` (declare `applyArchipelagoItem`)
-- Modify: `src/game/world/Breakables.cpp` (implement it)
-- Test: `tests/game/world/BreakablesTests.cpp` (existing) — add a unit test for the new method
+- Modify: `src/game/level/Breakables.h` (declare `applyArchipelagoItem`)
+- Modify: `src/game/level/Breakables.cpp` (implement it)
+- Test: `tests/game/level/BreakablesTests.cpp` (existing) — add a unit test for the new method
 
 Barrels are owned by `Breakables`, not `Chests` (`Chests::bind` explicitly skips subtype 43). A bound item-holding barrel has `kind == BreakableStrike::Kind::Holding`, a `contents` record index, a `count`, and an `instance` (its layout `ItemInstance` index). The new method finds the matching standing Holding barrel by instance id and sets its `contents`/`count`.
 
-> First inspect `tests/game/world/BreakablesTests.cpp` to confirm the existing test harness and how a `Breakables` is bound in tests (what `bind` inputs the tests use, e.g. a `SampleLevel`). Model the new test on the existing binding test. If no unit harness can bind a Holding barrel conveniently, SKIP the standalone unit test here and rely on the integration test in Task 7; note that choice in the commit message. Do NOT weaken or fabricate a test to force it.
+> First inspect `tests/game/level/BreakablesTests.cpp` to confirm the existing test harness and how a `Breakables` is bound in tests (what `bind` inputs the tests use, e.g. a `SampleLevel`). Model the new test on the existing binding test. If no unit harness can bind a Holding barrel conveniently, SKIP the standalone unit test here and rely on the integration test in Task 7; note that choice in the commit message. Do NOT weaken or fabricate a test to force it.
 
 - [ ] **Step 1: Declare the method in `Breakables.h`.** In the `public:` section, after `void changeContents(usize index, s32 record)`, add:
 
@@ -509,7 +509,7 @@ Barrels are owned by `Breakables`, not `Chests` (`Chests::bind` explicitly skips
     bool applyArchipelagoItem(s32 instance, s32 record, s32 count);
 ```
 
-- [ ] **Step 2: Write the failing test** in `tests/game/world/BreakablesTests.cpp` (adapt the fixture to however that file binds a `Breakables` — the assertions below are the contract). The test binds a level that has at least one Holding barrel, records that barrel's `instance` and `contents`, applies a new record, and checks the contents changed; and checks a non-matching instance returns false and changes nothing:
+- [ ] **Step 2: Write the failing test** in `tests/game/level/BreakablesTests.cpp` (adapt the fixture to however that file binds a `Breakables` — the assertions below are the contract). The test binds a level that has at least one Holding barrel, records that barrel's `instance` and `contents`, applies a new record, and checks the contents changed; and checks a non-matching instance returns false and changes nothing:
 
 ```cpp
 // Pseudocode contract — adapt binding to the existing BreakablesTests harness:
@@ -550,9 +550,9 @@ $o = & build\windows-ninja-debug\bin\tests.exe "[breakable],[barrel]" 2>&1
 $o | Select-String "All tests passed|test cases:|failed"
 ```
 
-> First confirm the Breakables tests' actual tag by running `build\windows-ninja-debug\bin\tests.exe --list-tests "[breakable]"`; if that tag is empty, open `tests/game/world/BreakablesTests.cpp` and use its real tag. Expect `All tests passed` and `exit=0`.
+> First confirm the Breakables tests' actual tag by running `build\windows-ninja-debug\bin\tests.exe --list-tests "[breakable]"`; if that tag is empty, open `tests/game/level/BreakablesTests.cpp` and use its real tag. Expect `All tests passed` and `exit=0`.
 
-- [ ] **Step 6: Format changed lines and commit:** `git add src/game/world/Breakables.h src/game/world/Breakables.cpp tests/game/world/BreakablesTests.cpp` then `git commit -m "feat: add Breakables barrel Archipelago replacement"`.
+- [ ] **Step 6: Format changed lines and commit:** `git add src/game/level/Breakables.h src/game/level/Breakables.cpp tests/game/level/BreakablesTests.cpp` then `git commit -m "feat: add Breakables barrel Archipelago replacement"`.
 
 ---
 
@@ -560,8 +560,8 @@ $o | Select-String "All tests passed|test cases:|failed"
 
 **Files:**
 
-- Modify: `src/game/screens/LevelFixtures.h` (declare `applyArchipelagoBarrels`)
-- Modify: `src/game/screens/LevelFixtures.cpp` (implement + call it after barrels bind)
+- Modify: `src/game/level/LevelFixtures.h` (declare `applyArchipelagoBarrels`)
+- Modify: `src/game/level/LevelFixtures.cpp` (implement + call it after barrels bind)
 
 This mirrors `applyArchipelagoChests()`. The barrels are bound inside `LevelFixtures::bind` (the method containing `applyArchipelagoChests();` after `m_chests.bind(...)`). Find where `m_barrels.bind(...)` is called in that same method and add `applyArchipelagoBarrels();` right after it. Use the floor-pickup fallbacks: substitute `GAPPLE` for `TIMEBOMB` (barrel contents land on the floor), and leave vanilla when the record or its art is unavailable.
 
@@ -630,7 +630,7 @@ $o | Select-String "All tests passed|test cases:|failed"
 
 Expect `All tests passed` and `exit=0`.
 
-- [ ] **Step 6: Format changed lines and commit:** `git add src/game/screens/LevelFixtures.h src/game/screens/LevelFixtures.cpp` then `git commit -m "feat: apply barrel item overrides at level setup"`.
+- [ ] **Step 6: Format changed lines and commit:** `git add src/game/level/LevelFixtures.h src/game/level/LevelFixtures.cpp` then `git commit -m "feat: apply barrel item overrides at level setup"`.
 
 ---
 
@@ -638,11 +638,11 @@ Expect `All tests passed` and `exit=0`.
 
 **Files:**
 
-- Test: `tests/game/world/ArchipelagoLevelWorldTests.cpp` (or the fixtures-level test file that can observe barrel contents)
+- Test: `tests/game/level/ArchipelagoLevelWorldTests.cpp` (or the fixtures-level test file that can observe barrel contents)
 
 This is the end-to-end acceptance test for AC-001 through AC-006. It must observe the barrel's actual contents after level load with the toggle on and a valid, own-slot assignment.
 
-- [ ] **Step 1: Choose the harness.** Barrel replacement runs inside `LevelFixtures::bind`, not `LevelWorld::load`. Inspect `tests/game/world/ArchipelagoLevelWorldTests.cpp` and the fixtures test files (search for a test that constructs a `LevelFixtures` and binds a real level, e.g. grep `tests` for `LevelFixtures` + `bind`). Use the harness that both (a) binds `LevelFixtures` against real G1 and (b) can read a barrel's contents (via `Breakables::barrel(index).contents` or a strike result). If `ArchipelagoLevelWorldTests.cpp` only exercises `LevelWorld`, add the integration test to the fixtures-level suite instead. Model the setup on the `GargoyleKeyG1` fixture struct (own slot, mode on, toggle via `ingestSlotOptionForTest(kBarrelRandomizationKey, "true")`, `ingestValidLocationsForTest`, `cacheAssignmentForTest`).
+- [ ] **Step 1: Choose the harness.** Barrel replacement runs inside `LevelFixtures::bind`, not `LevelWorld::load`. Inspect `tests/game/level/ArchipelagoLevelWorldTests.cpp` and the fixtures test files (search for a test that constructs a `LevelFixtures` and binds a real level, e.g. grep `tests` for `LevelFixtures` + `bind`). Use the harness that both (a) binds `LevelFixtures` against real G1 and (b) can read a barrel's contents (via `Breakables::barrel(index).contents` or a strike result). If `ArchipelagoLevelWorldTests.cpp` only exercises `LevelWorld`, add the integration test to the fixtures-level suite instead. Model the setup on the `GargoyleKeyG1` fixture struct (own slot, mode on, toggle via `ingestSlotOptionForTest(kBarrelRandomizationKey, "true")`, `ingestValidLocationsForTest`, `cacheAssignmentForTest`).
 
 - [ ] **Step 2: Write the failing/real test.** Using Barrel 1 of G1 (location id 29, layout instance 14, realm `LEVELG1`), assign a distinctive item (e.g. `"Apple"` → record `APPLE`) and assert the bound barrel's contents resolve to that record. Also assert the toggle-off and not-listed cases keep vanilla contents. Concretely (adapt the fixture type to the chosen harness):
 
@@ -664,7 +664,7 @@ $o | Select-String "All tests passed|test cases:|failed|skipped"
 
 Expect `All tests passed` and `exit=0`. Per verification-reference.md §8, if the summary says `skipped`, the game data was absent — note it; a skip is not a pass. On the implementer's machine the real G1 data is present, so it should run.
 
-- [ ] **Step 4: Format changed lines and commit:** `git add tests/game/world/ArchipelagoLevelWorldTests.cpp` (or the chosen file) then `git commit -m "test: barrel randomization yields the assigned item end to end"`.
+- [ ] **Step 4: Format changed lines and commit:** `git add tests/game/level/ArchipelagoLevelWorldTests.cpp` (or the chosen file) then `git commit -m "test: barrel randomization yields the assigned item end to end"`.
 
 ---
 

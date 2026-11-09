@@ -3,8 +3,8 @@
 #include "engine/archipelago/ArchipelagoClient.h"
 #include "engine/core/Types.h"
 
+#include "game/characters/Relics.h"
 #include "game/players/ProgressionView.h"
-#include "game/players/Relics.h"
 
 namespace {
 

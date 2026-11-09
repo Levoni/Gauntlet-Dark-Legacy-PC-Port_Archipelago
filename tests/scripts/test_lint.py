@@ -240,11 +240,11 @@ class ChangedTests(unittest.TestCase):
         self.files = {
             "src/engine/core/Types.h": "",
             "src/engine/world/Scene.h": '#include "engine/core/Types.h"\n',
-            "src/game/world/Level.h": '#include "engine/world/Scene.h"\n',
+            "src/game/level/Level.h": '#include "engine/world/Scene.h"\n',
             "src/engine/world/Scene.cpp": '#include "engine/world/Scene.h"\n',
-            "src/game/world/Level.cpp": '#include "game/world/Level.h"\n',
+            "src/game/level/Level.cpp": '#include "game/level/Level.h"\n',
             "src/game/app/App.cpp": '#include "engine/core/Log.h"\n',
-            "tests/game/world/LevelTests.cpp": '#include "game/world/Level.h"\n',
+            "tests/game/level/LevelTests.cpp": '#include "game/level/Level.h"\n',
         }
         for name, text in self.files.items():
             path = self.root / name
@@ -261,12 +261,12 @@ class ChangedTests(unittest.TestCase):
 
     def test_changed_sources_and_includers_of_changed_headers_are_linted(self):
         self.assertEqual(self.affected("src/game/app/App.cpp"), ["src/game/app/App.cpp"])
-        self.assertEqual(self.affected("src/game/world/Level.h"),
-                         ["src/game/world/Level.cpp", "tests/game/world/LevelTests.cpp"])
+        self.assertEqual(self.affected("src/game/level/Level.h"),
+                         ["src/game/level/Level.cpp", "tests/game/level/LevelTests.cpp"])
         # A header reached through two other headers still counts.
         self.assertEqual(self.affected("src/engine/core/Types.h"),
-                         ["src/engine/world/Scene.cpp", "src/game/world/Level.cpp",
-                          "tests/game/world/LevelTests.cpp"])
+                         ["src/engine/world/Scene.cpp", "src/game/level/Level.cpp",
+                          "tests/game/level/LevelTests.cpp"])
         self.assertEqual(self.affected("docs/notes.md"), [])
 
     def test_quick_mode_keeps_one_unit_per_changed_header(self):
@@ -274,23 +274,23 @@ class ChangedTests(unittest.TestCase):
             self.roster, [self.root / c for c in changed], lint.header_roster())]
         # A header with a .cpp of its own is checked through that unit alone.
         self.assertEqual(quick("src/engine/world/Scene.h"), ["src/engine/world/Scene.cpp"])
-        self.assertEqual(quick("src/game/world/Level.h"), ["src/game/world/Level.cpp"])
+        self.assertEqual(quick("src/game/level/Level.h"), ["src/game/level/Level.cpp"])
         # One without is checked through the first unit that reaches it.
         self.assertEqual(quick("src/engine/core/Types.h"), ["src/engine/world/Scene.cpp"])
         # Changed units are always their own representatives; documents never are.
-        self.assertEqual(quick("src/game/app/App.cpp", "src/game/world/Level.h", "docs/a.md"),
-                         ["src/game/app/App.cpp", "src/game/world/Level.cpp"])
+        self.assertEqual(quick("src/game/app/App.cpp", "src/game/level/Level.h", "docs/a.md"),
+                         ["src/game/app/App.cpp", "src/game/level/Level.cpp"])
         self.assertEqual(quick("src/unused/Nothing.h"), [])
 
     def test_quick_mode_and_the_fast_profile_reach_clang_tidy(self):
         with mock.patch.object(lint, "find_clang_tidy", return_value="clang-tidy"), \
              mock.patch.object(lint, "translation_units", return_value=self.roster), \
-             mock.patch.object(lint, "changed_files", return_value=[self.root / "src/game/world/Level.h"]), \
+             mock.patch.object(lint, "changed_files", return_value=[self.root / "src/game/level/Level.h"]), \
              mock.patch.object(lint, "run_one", return_value=[]) as run, \
              contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(lint.main(["--changed", "a..b", "--quick", "--profile", "fast"]), 0)
         self.assertEqual([call.args[1:] for call in run.call_args_list],
-                         [(self.root / "src/game/world/Level.cpp", "fast")])
+                         [(self.root / "src/game/level/Level.cpp", "fast")])
         with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
             lint.main(["--quick"])
 
@@ -331,13 +331,13 @@ class ChangedTests(unittest.TestCase):
     def test_changed_mode_lints_only_the_affected_units(self):
         with mock.patch.object(lint, "find_clang_tidy", return_value="clang-tidy"), \
              mock.patch.object(lint, "translation_units", return_value=self.roster), \
-             mock.patch.object(lint, "changed_files", return_value=[self.root / "src/game/world/Level.h"]), \
+             mock.patch.object(lint, "changed_files", return_value=[self.root / "src/game/level/Level.h"]), \
              mock.patch.object(lint, "run_one", return_value=["Level.h:1:1: warning: x [c]"]) as run, \
              contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(lint.main(["--changed", "a..b"]), 1)
         self.assertCountEqual([call.args[1] for call in run.call_args_list],
-                              [self.root / "src/game/world/Level.cpp",
-                               self.root / "tests/game/world/LevelTests.cpp"])
+                              [self.root / "src/game/level/Level.cpp",
+                               self.root / "tests/game/level/LevelTests.cpp"])
 
 
 if __name__ == "__main__":

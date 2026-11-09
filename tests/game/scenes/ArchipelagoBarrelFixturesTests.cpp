@@ -6,8 +6,8 @@
 
 #include "../../engine/world/SampleLevel.h"
 #include "FakeRenderDevice.h"
-#include "game/screens/LevelFixtures.h"
-#include "game/world/LevelWorld.h"
+#include "game/level/LevelFixtures.h"
+#include "game/level/LevelWorld.h"
 
 namespace {
 using namespace gdl;

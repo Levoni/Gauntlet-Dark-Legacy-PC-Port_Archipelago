@@ -2,7 +2,7 @@
 
 #include "engine/core/Types.h"
 
-#include "game/players/Relics.h"
+#include "game/characters/Relics.h"
 
 namespace gdl::game {
 

@@ -116,8 +116,8 @@ bool validPlacement(const CritterStatues::Placement& p) {
 
 bool CritterStatues::Placement::operator==(const Placement& other) const {
     bool same = false;
-    visitNativeFields<12>(*this, [&](const auto&... left) {
-        visitNativeFields<12>(
+    visitNativeFields<14>(*this, [&](const auto&... left) {
+        visitNativeFields<14>(
             other, [&](const auto&... right) { same = (sameField(left, right) && ...); });
     });
     return same;
@@ -140,7 +140,7 @@ void visitNativeState(NativeStateDigest& digest, const CritterStatues::Placement
             digest.value(field);
         }
     };
-    visitNativeFields<12>(value, [&](const auto&... fields) { (append(fields), ...); });
+    visitNativeFields<14>(value, [&](const auto&... fields) { (append(fields), ...); });
 }
 
 void visitNativeState(NativeStateDigest& digest, const CritterStatues::Statue& value) {

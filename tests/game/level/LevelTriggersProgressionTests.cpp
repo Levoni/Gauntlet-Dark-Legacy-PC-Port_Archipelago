@@ -2,7 +2,7 @@
 
 #include "engine/archipelago/ArchipelagoClient.h"
 
-#include "game/world/LevelTriggers.h"
+#include "game/level/LevelTriggers.h"
 
 namespace {
 

@@ -7,8 +7,8 @@
 #include "engine/core/Types.h"
 #include "engine/math/PortableMath.h"
 
+#include "game/level/LevelTriggers.h"
 #include "game/players/ProgressionView.h"
-#include "game/world/LevelTriggers.h"
 
 namespace gdl::game {
 namespace {

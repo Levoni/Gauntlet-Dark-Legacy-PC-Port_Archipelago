@@ -31,12 +31,12 @@ You likely have no context on this codebase. Read this first.
 - **Client:** `src/engine/archipelago/ArchipelagoClient.{h,cpp}`, namespace `gdl::archipelago`, listed in `src/engine/CMakeLists.txt` (`add_library(engine STATIC` at the top). Wraps APCpp. `g_instance` (an `std::atomic<ArchipelagoClient*>` in the anonymous namespace) is the active client; `ArchipelagoClient::current()` returns it. `session()` is the process-wide client. Tests construct a local `ArchipelagoClient client; client.markActive();` (the destructor deactivates it) and use `...ForTest` static seams.
 - **Existing tables in the client .cpp:** `LOCATION_ROWS` is `#include "engine/archipelago/ArchipelagoLocations.inc"` (generated), copied into `LOCATION_NAME_TO_ID`. `ITEM_NAME_TO_MAPPING` holds item IDs 1000 to 1083. `ItemMapping{name, archipelagoId, gameItemType, gameItemSubId, recordName, priority}`.
 - **Slot data:** only `valid_locations` is parsed today, via `AP_RegisterSlotDataRawCallback(key, handler)` in `init()` (the callback gets the raw JSON text of the value). `onItemClear` runs first on every (re)connection, then slot data, then `onItemReceived` for each owned item. `onItemReceived` is a stub with a TODO.
-- **Tower gating:** `src/game/world/TowerAccess.{h,cpp}`. Public queries: `worldOpen(world)`, `portalOpen(world, gate)`, `startMarker`. `world` is the realm id (Town 7, Mountain 2, Castle 1, Sky 11, Forest 4, Desert 3, Ice 9, Dream 10, Temple 5, Underworld 6, Battlefield 8). `gate` is the level's 0-based position in the realm's `wdata` order, which equals `LevelRef::index` and the exit tag digit minus one. `visitNativeState` destructures **every data member** of `TowerAccess`, so **never add a data member to it**; this plan adds none.
+- **Tower gating:** `src/game/level/TowerAccess.{h,cpp}`. Public queries: `worldOpen(world)`, `portalOpen(world, gate)`, `startMarker`. `world` is the realm id (Town 7, Mountain 2, Castle 1, Sky 11, Forest 4, Desert 3, Ice 9, Dream 10, Temple 5, Underworld 6, Battlefield 8). `gate` is the level's 0-based position in the realm's `wdata` order, which equals `LevelRef::index` and the exit tag digit minus one. `visitNativeState` destructures **every data member** of `TowerAccess`, so **never add a data member to it**; this plan adds none.
 - **Crystal gates:** `TowerAccess::gateMet(gate)` and the static `LevelTriggers::crystalsMet(visitor, realm)` (the tower's physical doors, evaluated every frame by `LevelTriggers::update` through `qualifies`).
 - **Shards:** `Relics::shards` (bit per tower order: 1 Town, 2 Mountain, 3 Castle, 4 Sky, 5 Forest, 6 Desert, 7 Ice, 8 Dream, 9 Temple, 10 Underworld) and `Relics::pendingShards` (earned but window ceremony not yet shown; always a subset of `shards`, netplay validates this). `Relics::addShard(order)` sets both.
-- **Level beaten:** `recordLevelBeaten` in `src/game/players/Party.cpp` is the single choke point (called from `Gauntlet.cpp` twice and `NativeOnlinePlay.cpp`). Its `realm` is the realm id and `level` is the `LevelRef::index`.
-- **Crystal pickup:** `PartyPickups::collect` in `src/game/screens/PartyPickups.cpp`. `enough && !alreadyEnough` marks the moment a crystal type's gate count is first reached.
-- **Tower scene:** `PlayScene` (`src/game/screens/PlayScene.cpp`) builds `m_sim.towerAccess`, binds `m_portals` (`ExitPortals`), and `beginTowerRelics()` (in `PlaySceneRelics.cpp`) starts the shard ceremony once per scene.
+- **Level beaten:** `recordLevelBeaten` in `src/game/characters/Party.cpp` is the single choke point (called from `Gauntlet.cpp` twice and `NativeOnlinePlay.cpp`). Its `realm` is the realm id and `level` is the `LevelRef::index`.
+- **Crystal pickup:** `PartyPickups::collect` in `src/game/party/PartyPickups.cpp`. `enough && !alreadyEnough` marks the moment a crystal type's gate count is first reached.
+- **Tower scene:** `PlayScene` (`src/game/scenes/PlayScene.cpp`) builds `m_sim.towerAccess`, binds `m_portals` (`ExitPortals`), and `beginTowerRelics()` (in `PlaySceneRelics.cpp`) starts the shard ceremony once per scene.
 - **Code style:** `.clang-format`/`.clang-tidy` apply. Members use `m_`. Types: `s32/u16/u32/usize/f32/int64_t`. Keep functions small.
 
 ### Existing tests are the API contract (important)
@@ -63,7 +63,7 @@ You likely have no context on this codebase. Read this first.
 - `tests/scripts/test_gen_archipelago_locations.py`: checks the generated JSON.
 - `tests/engine/archipelago/ProgressionStateTests.cpp`: tables and state.
 - `tests/engine/archipelago/ArchipelagoProgressionTests.cpp`: client options, items, detection.
-- `tests/game/world/TowerAccessProgressionTests.cpp`, `tests/game/world/LevelTriggersProgressionTests.cpp`, `tests/game/world/ExitPortalsReopenTests.cpp`, `tests/game/players/ProgressionViewTests.cpp`.
+- `tests/game/level/TowerAccessProgressionTests.cpp`, `tests/game/level/LevelTriggersProgressionTests.cpp`, `tests/game/level/ExitPortalsReopenTests.cpp`, `tests/game/players/ProgressionViewTests.cpp`.
 
 **Modify**
 
@@ -71,11 +71,11 @@ You likely have no context on this codebase. Read this first.
 - `src/engine/archipelago/ArchipelagoLocations.inc` and the two JSON files under `Doc/10-29-2026_archipelago-chest-item-swap/`: regenerated.
 - `src/engine/archipelago/ArchipelagoClient.{h,cpp}`: options, owned items, `progression()`, `notify...`, item lookup fallback, test seams.
 - `src/engine/CMakeLists.txt`, `src/game/CMakeLists.txt`, `tests/CMakeLists.txt`: register files.
-- `src/game/world/TowerAccess.{h,cpp}`, `src/game/world/LevelTriggers.cpp`: gating overrides.
-- `src/game/players/Party.cpp`: beat-level detection.
-- `src/game/screens/PartyPickups.cpp`: crystal detection and announcement suppression.
-- `src/game/screens/InventoryPanel.cpp`, `PartyHud.cpp`, `RuneMeter.cpp`, `src/game/world/SumnerHints.cpp`, `PlaySceneRelics.cpp`, `BossSequence.cpp`: shard readers.
-- `src/game/world/ExitPortals.{h,cpp}`, `src/game/world/LevelWorld.{h,cpp}`, `src/game/screens/PlayScene.{h,cpp}`: live refresh.
+- `src/game/level/TowerAccess.{h,cpp}`, `src/game/level/LevelTriggers.cpp`: gating overrides.
+- `src/game/characters/Party.cpp`: beat-level detection.
+- `src/game/party/PartyPickups.cpp`: crystal detection and announcement suppression.
+- `src/game/hud/InventoryPanel.cpp`, `PartyHud.cpp`, `RuneMeter.cpp`, `src/game/tower/SumnerHints.cpp`, `PlaySceneRelics.cpp`, `BossSequence.cpp`: shard readers.
+- `src/game/level/ExitPortals.{h,cpp}`, `src/game/level/LevelWorld.{h,cpp}`, `src/game/scenes/PlayScene.{h,cpp}`: live refresh.
 
 **Task order:** 1 Generator and tables, 2 Progression data and state, 3 Client options/items/detection, 4 TowerAccess, 5 Crystal doors, 6 Shard readers, 7 Detection hooks and announcement suppression, 8 Live refresh in the tower, 9 Documentation and cleanup, 10 Verification and QA.
 
@@ -1494,11 +1494,11 @@ Wires the three slot toggles and received items into `ProgressionState`, exposes
 
 **Files:**
 
-- Modify: `src/game/world/TowerAccess.h`, `src/game/world/TowerAccess.cpp`
-- Create: `tests/game/world/TowerAccessProgressionTests.cpp`
+- Modify: `src/game/level/TowerAccess.h`, `src/game/level/TowerAccess.cpp`
+- Create: `tests/game/level/TowerAccessProgressionTests.cpp`
 - Modify: `tests/CMakeLists.txt`
 
-- [ ] **Step 1: Write the failing tests.** Create `tests/game/world/TowerAccessProgressionTests.cpp`:
+- [ ] **Step 1: Write the failing tests.** Create `tests/game/level/TowerAccessProgressionTests.cpp`:
 
   ```cpp
   #include <span>
@@ -1510,11 +1510,11 @@ Wires the three slot toggles and received items into `ProgressionState`, exposes
   #include "engine/archipelago/ArchipelagoClient.h"
   #include "engine/core/Types.h"
 
-  #include "game/players/CharacterSave.h"
-  #include "game/players/ClassData.h"
-  #include "game/players/Party.h"
-  #include "game/players/Progression.h"
-  #include "game/world/TowerAccess.h"
+  #include "game/characters/CharacterSave.h"
+  #include "game/characters/ClassData.h"
+  #include "game/characters/Party.h"
+  #include "game/characters/Progression.h"
+  #include "game/level/TowerAccess.h"
 
   namespace {
 
@@ -1682,11 +1682,11 @@ Wires the three slot toggles and received items into `ProgressionState`, exposes
   } // namespace
   ```
 
-- [ ] **Step 2: Register the test.** In `tests/CMakeLists.txt`, under `game/world/TowerAccessTests.cpp` inside `add_executable(tests`, add `game/world/TowerAccessProgressionTests.cpp`.
+- [ ] **Step 2: Register the test.** In `tests/CMakeLists.txt`, under `game/level/TowerAccessTests.cpp` inside `add_executable(tests`, add `game/level/TowerAccessProgressionTests.cpp`.
 
 - [ ] **Step 3: Run to verify it fails.** `cmake --build build/windows-ninja-debug --target tests` then `build/windows-ninja-debug/tests "[archipelago][tower-access]"`. Expected: it compiles (all APIs exist from Task 3) and the item-gated tests FAIL (the gates ignore items); the three "option off" tests pass.
 
-- [ ] **Step 4: Edit `src/game/world/TowerAccess.h`.**
+- [ ] **Step 4: Edit `src/game/level/TowerAccess.h`.**
 
   4a. Add to the includes: `#include "engine/archipelago/ProgressionState.h"`.
 
@@ -1702,7 +1702,7 @@ Wires the three slot toggles and received items into `ProgressionState`, exposes
 
   4c. Extend the class comment's last sentence with: `In Archipelago mode the seed can replace the crystal gates, the shards and the level-before-beaten rule with owned items (see ArchipelagoClient::progression()); the runestone and shard requirements of the temple, underworld and battlefield, and the battlefield's thirteen-runestone gate, stay as they are.`
 
-- [ ] **Step 5: Edit `src/game/world/TowerAccess.cpp`.**
+- [ ] **Step 5: Edit `src/game/level/TowerAccess.cpp`.**
 
   5a. Add `#include "engine/archipelago/ArchipelagoClient.h"` to the includes.
 
@@ -1793,7 +1793,7 @@ Wires the three slot toggles and received items into `ProgressionState`, exposes
 - [ ] **Step 7: Commit (when the developer asks).**
 
   ```powershell
-  git add src/game/world/TowerAccess.h src/game/world/TowerAccess.cpp tests/game/world/TowerAccessProgressionTests.cpp tests/CMakeLists.txt
+  git add src/game/level/TowerAccess.h src/game/level/TowerAccess.cpp tests/game/level/TowerAccessProgressionTests.cpp tests/CMakeLists.txt
   git commit -m "feat: let Archipelago items open tower realms, portals and shard-gated worlds" -m "Jira: none (confirmed by developer)"
   ```
 
@@ -1807,18 +1807,18 @@ The tower's crystal doors are evaluated every frame through the static `LevelTri
 
 **Files:**
 
-- Modify: `src/game/world/LevelTriggers.cpp`
-- Create: `tests/game/world/LevelTriggersProgressionTests.cpp`
+- Modify: `src/game/level/LevelTriggers.cpp`
+- Create: `tests/game/level/LevelTriggersProgressionTests.cpp`
 - Modify: `tests/CMakeLists.txt`
 
-- [ ] **Step 1: Write the failing tests.** Create `tests/game/world/LevelTriggersProgressionTests.cpp`:
+- [ ] **Step 1: Write the failing tests.** Create `tests/game/level/LevelTriggersProgressionTests.cpp`:
 
   ```cpp
   #include <catch2/catch_test_macros.hpp>
 
   #include "engine/archipelago/ArchipelagoClient.h"
 
-  #include "game/world/LevelTriggers.h"
+  #include "game/level/LevelTriggers.h"
 
   namespace {
 
@@ -1861,11 +1861,11 @@ The tower's crystal doors are evaluated every frame through the static `LevelTri
   } // namespace
   ```
 
-- [ ] **Step 2: Register the test.** In `tests/CMakeLists.txt`, under `game/world/LevelTriggersTests.cpp` (inside `add_executable(tests`), add `game/world/LevelTriggersProgressionTests.cpp`.
+- [ ] **Step 2: Register the test.** In `tests/CMakeLists.txt`, under `game/level/LevelTriggersTests.cpp` (inside `add_executable(tests`), add `game/level/LevelTriggersProgressionTests.cpp`.
 
 - [ ] **Step 3: Run to verify it fails.** Build and run `build/windows-ninja-debug/tests "[level-triggers][archipelago]"`. Expected: "with realm unlocks on..." fails at the first `CHECK_FALSE` (the Sumner and the crystals still open the door).
 
-- [ ] **Step 4: Edit `src/game/world/LevelTriggers.cpp`.** Add `#include "engine/archipelago/ArchipelagoClient.h"` to the includes, and replace `LevelTriggers::crystalsMet` with:
+- [ ] **Step 4: Edit `src/game/level/LevelTriggers.cpp`.** Add `#include "engine/archipelago/ArchipelagoClient.h"` to the includes, and replace `LevelTriggers::crystalsMet` with:
 
   ```cpp
   bool LevelTriggers::crystalsMet(const TriggerVisitor& visitor, s32 realm) {
@@ -1889,7 +1889,7 @@ The tower's crystal doors are evaluated every frame through the static `LevelTri
 - [ ] **Step 6: Commit (when the developer asks).**
 
   ```powershell
-  git add src/game/world/LevelTriggers.h src/game/world/LevelTriggers.cpp tests/game/world/LevelTriggersProgressionTests.cpp tests/CMakeLists.txt
+  git add src/game/level/LevelTriggers.h src/game/level/LevelTriggers.cpp tests/game/level/LevelTriggersProgressionTests.cpp tests/CMakeLists.txt
   git commit -m "feat: gate the tower's crystal doors on realm unlock items" -m "Jira: none (confirmed by developer)"
   ```
 
@@ -1905,7 +1905,7 @@ With the shard option on, the HUD, inventory panel, Sumner's hints, the rune met
 
 - Create: `src/game/players/ProgressionView.h`, `src/game/players/ProgressionView.cpp`, `tests/game/players/ProgressionViewTests.cpp`
 - Modify: `src/game/CMakeLists.txt`, `tests/CMakeLists.txt`
-- Modify: `src/game/screens/PartyHud.cpp`, `src/game/screens/InventoryPanel.cpp`, `src/game/world/SumnerHints.cpp`, `src/game/screens/RuneMeter.cpp`, `src/game/screens/PlaySceneRelics.cpp`, `src/game/screens/BossSequence.cpp`
+- Modify: `src/game/hud/PartyHud.cpp`, `src/game/hud/InventoryPanel.cpp`, `src/game/tower/SumnerHints.cpp`, `src/game/hud/RuneMeter.cpp`, `src/game/screens/PlaySceneRelics.cpp`, `src/game/bosses/BossSequence.cpp`
 
 - [ ] **Step 1: Write the failing tests.** Create `tests/game/players/ProgressionViewTests.cpp`:
 
@@ -1916,7 +1916,7 @@ With the shard option on, the HUD, inventory panel, Sumner's hints, the rune met
   #include "engine/core/Types.h"
 
   #include "game/players/ProgressionView.h"
-  #include "game/players/Relics.h"
+  #include "game/characters/Relics.h"
 
   namespace {
 
@@ -2017,7 +2017,7 @@ With the shard option on, the HUD, inventory panel, Sumner's hints, the rune met
 
   #include "engine/core/Types.h"
 
-  #include "game/players/Relics.h"
+  #include "game/characters/Relics.h"
 
   namespace gdl::game {
 
@@ -2101,19 +2101,19 @@ With the shard option on, the HUD, inventory panel, Sumner's hints, the rune met
 
 - [ ] **Step 6: Switch the readers.** Add `#include "game/players/ProgressionView.h"` to each file below and make exactly this change.
 
-  - `src/game/screens/PartyHud.cpp` (about line 229): `view.bossKeys = save.progress().relics.shards;` becomes `view.bossKeys = shardsSeen(save.progress().relics);`
-  - `src/game/screens/InventoryPanel.cpp` (about line 106): `contents.shards = progress.relics.shards;` becomes `contents.shards = shardsSeen(progress.relics);`
-  - `src/game/world/SumnerHints.cpp` (about line 71): `if (relics.hasShard(LevelRef::orderOf(world))) {` becomes `if (shardSeen(relics, LevelRef::orderOf(world))) {`
-  - `src/game/screens/RuneMeter.cpp` (about line 24): `: progress.relics.hasShard(LevelRef::orderOf(kTemple));` becomes `: shardSeen(progress.relics, LevelRef::orderOf(kTemple));`
+  - `src/game/hud/PartyHud.cpp` (about line 229): `view.bossKeys = save.progress().relics.shards;` becomes `view.bossKeys = shardsSeen(save.progress().relics);`
+  - `src/game/hud/InventoryPanel.cpp` (about line 106): `contents.shards = progress.relics.shards;` becomes `contents.shards = shardsSeen(progress.relics);`
+  - `src/game/tower/SumnerHints.cpp` (about line 71): `if (relics.hasShard(LevelRef::orderOf(world))) {` becomes `if (shardSeen(relics, LevelRef::orderOf(world))) {`
+  - `src/game/hud/RuneMeter.cpp` (about line 24): `: progress.relics.hasShard(LevelRef::orderOf(kTemple));` becomes `: shardSeen(progress.relics, LevelRef::orderOf(kTemple));`
   - `src/game/screens/PlaySceneRelics.cpp`, in `PlayScene::beginTowerRelics()`: `collection.push_back(runtime.actor.save().progress().relics);` becomes `collection.push_back(relicsSeen(runtime.actor.save().progress().relics));`. (`TowerRelics::begin` and `TowerCompletion::pending` then build the ceremony from the seen shards; the loop after it still clears the real pending bits.)
-  - `src/game/screens/BossSequence.cpp`, in the loop near line 256. Add `#include "engine/archipelago/ArchipelagoClient.h"`. Directly above `u16 found = 0;` add `const bool shardsFromItems = archipelago::ArchipelagoClient::progression().shards;` and change `if (runtime.life == PlayerLife::Standing) {` (the one guarding `addShard(order)`) to `if (runtime.life == PlayerLife::Standing && !shardsFromItems) {`. With the option on, a boss's fall no longer awards its shard (the item does).
+  - `src/game/bosses/BossSequence.cpp`, in the loop near line 256. Add `#include "engine/archipelago/ArchipelagoClient.h"`. Directly above `u16 found = 0;` add `const bool shardsFromItems = archipelago::ArchipelagoClient::progression().shards;` and change `if (runtime.life == PlayerLife::Standing) {` (the one guarding `addShard(order)`) to `if (runtime.life == PlayerLife::Standing && !shardsFromItems) {`. With the option on, a boss's fall no longer awards its shard (the item does).
 
 - [ ] **Step 7: Build and run.** `cmake --build build/windows-ninja-debug --target tests`; `build/windows-ninja-debug/tests "[progression-view]"` then `build/windows-ninja-debug/tests "[tower-relics],[tower-completion],[pickups]"` (existing; must pass unmodified).
 
 - [ ] **Step 8: Commit (when the developer asks).**
 
   ```powershell
-  git add src/game/players/ProgressionView.h src/game/players/ProgressionView.cpp src/game/CMakeLists.txt src/game/screens/PartyHud.cpp src/game/screens/InventoryPanel.cpp src/game/world/SumnerHints.cpp src/game/screens/RuneMeter.cpp src/game/screens/PlaySceneRelics.cpp src/game/screens/BossSequence.cpp tests/game/players/ProgressionViewTests.cpp tests/CMakeLists.txt
+  git add src/game/players/ProgressionView.h src/game/players/ProgressionView.cpp src/game/CMakeLists.txt src/game/hud/PartyHud.cpp src/game/hud/InventoryPanel.cpp src/game/tower/SumnerHints.cpp src/game/hud/RuneMeter.cpp src/game/screens/PlaySceneRelics.cpp src/game/bosses/BossSequence.cpp tests/game/players/ProgressionViewTests.cpp tests/CMakeLists.txt
   git commit -m "feat: read owned shard items everywhere the shards are read" -m "Jira: none (confirmed by developer)"
   ```
 
@@ -2128,7 +2128,7 @@ Calls `notifyLevelBeaten` from the single `recordLevelBeaten` choke point, `noti
 **Files:**
 
 - Modify: `src/engine/archipelago/ArchipelagoClient.h`, `ArchipelagoClient.cpp` (a test observer)
-- Modify: `src/game/players/Party.cpp`, `src/game/screens/PartyPickups.h`, `src/game/screens/PartyPickups.cpp`
+- Modify: `src/game/characters/Party.cpp`, `src/game/party/PartyPickups.h`, `src/game/party/PartyPickups.cpp`
 - Create: `tests/game/players/PartyArchipelagoTests.cpp`, `tests/game/screens/PartyPickupsArchipelagoTests.cpp`
 - Modify: `tests/CMakeLists.txt`
 
@@ -2142,8 +2142,8 @@ Calls `notifyLevelBeaten` from the single `recordLevelBeaten` choke point, `noti
 
   #include "engine/archipelago/ArchipelagoClient.h"
 
-  #include "game/players/CharacterSave.h"
-  #include "game/players/Party.h"
+  #include "game/characters/CharacterSave.h"
+  #include "game/characters/Party.h"
 
   namespace {
 
@@ -2214,9 +2214,9 @@ Calls `notifyLevelBeaten` from the single `recordLevelBeaten` choke point, `noti
   #include "engine/archipelago/ArchipelagoClient.h"
   #include "engine/core/Types.h"
 
-  #include "game/screens/PartyPickups.h"
-  #include "game/screens/PlayScene.h"
-  #include "game/world/LevelCatalog.h"
+  #include "game/party/PartyPickups.h"
+  #include "game/scenes/PlayScene.h"
+  #include "game/level/LevelCatalog.h"
 
   namespace {
 
@@ -2333,7 +2333,7 @@ Calls `notifyLevelBeaten` from the single `recordLevelBeaten` choke point, `noti
   }
   ```
 
-- [ ] **Step 4: Detect finished levels.** In `src/game/players/Party.cpp` add `#include "engine/archipelago/ArchipelagoClient.h"` and change the end of `recordLevelBeaten` to:
+- [ ] **Step 4: Detect finished levels.** In `src/game/characters/Party.cpp` add `#include "engine/archipelago/ArchipelagoClient.h"` and change the end of `recordLevelBeaten` to:
 
   ```cpp
       if (recorded > 0) {
@@ -2344,7 +2344,7 @@ Calls `notifyLevelBeaten` from the single `recordLevelBeaten` choke point, `noti
 
   Update the comment in `Party.h` above `recordLevelBeaten`: add `In Archipelago mode a recorded level is also reported to the client as an event (its "beat level" location).`
 
-- [ ] **Step 5: Detect full crystal types and silence the announcements.** In `src/game/screens/PartyPickups.h`, in the `public:` section directly after the declaration of `announceTowerUnlock`, add:
+- [ ] **Step 5: Detect full crystal types and silence the announcements.** In `src/game/party/PartyPickups.h`, in the `public:` section directly after the declaration of `announceTowerUnlock`, add:
 
   ```cpp
       /** A crystal pickup moved realm `realm`'s count: reports the Archipelago location of that
@@ -2352,7 +2352,7 @@ Calls `notifyLevelBeaten` from the single `recordLevelBeaten` choke point, `noti
       static void noteCrystalGate(s32 realm, bool enough, bool alreadyEnough);
   ```
 
-  In `src/game/screens/PartyPickups.cpp`:
+  In `src/game/party/PartyPickups.cpp`:
 
   - Add `#include "engine/archipelago/ArchipelagoClient.h"`.
   - Add the definition (anywhere in the namespace, e.g. before `announceUnlock`):
@@ -2390,7 +2390,7 @@ Calls `notifyLevelBeaten` from the single `recordLevelBeaten` choke point, `noti
 - [ ] **Step 7: Commit (when the developer asks).**
 
   ```powershell
-  git add src/engine/archipelago/ArchipelagoClient.h src/engine/archipelago/ArchipelagoClient.cpp src/game/players/Party.h src/game/players/Party.cpp src/game/screens/PartyPickups.h src/game/screens/PartyPickups.cpp tests/game/players/PartyArchipelagoTests.cpp tests/game/screens/PartyPickupsArchipelagoTests.cpp tests/CMakeLists.txt
+  git add src/engine/archipelago/ArchipelagoClient.h src/engine/archipelago/ArchipelagoClient.cpp src/game/characters/Party.h src/game/characters/Party.cpp src/game/party/PartyPickups.h src/game/party/PartyPickups.cpp tests/game/players/PartyArchipelagoTests.cpp tests/game/screens/PartyPickupsArchipelagoTests.cpp tests/CMakeLists.txt
   git commit -m "feat: detect beaten levels and full crystal types for Archipelago" -m "Jira: none (confirmed by developer)"
   ```
 
@@ -2406,13 +2406,13 @@ When an item arrives while the player is in the tower (FR-024): re-evaluate `Tow
 
 **Files:**
 
-- Modify: `src/game/world/ExitPortals.h`, `src/game/world/ExitPortals.cpp`
-- Modify: `src/game/world/LevelWorld.h`, `src/game/world/LevelWorld.cpp`
-- Modify: `src/game/screens/PlayScene.h`, `src/game/screens/PlayScene.cpp`, `src/game/screens/PlaySceneRelics.cpp`
-- Create: `tests/game/world/ExitPortalsReopenTests.cpp`
+- Modify: `src/game/level/ExitPortals.h`, `src/game/level/ExitPortals.cpp`
+- Modify: `src/game/level/LevelWorld.h`, `src/game/level/LevelWorld.cpp`
+- Modify: `src/game/scenes/PlayScene.h`, `src/game/scenes/PlayScene.cpp`, `src/game/screens/PlaySceneRelics.cpp`
+- Create: `tests/game/level/ExitPortalsReopenTests.cpp`
 - Modify: `tests/CMakeLists.txt`
 
-- [ ] **Step 1: Write the failing test.** Create `tests/game/world/ExitPortalsReopenTests.cpp`:
+- [ ] **Step 1: Write the failing test.** Create `tests/game/level/ExitPortalsReopenTests.cpp`:
 
   ```cpp
   #include <array>
@@ -2429,9 +2429,9 @@ When an item arrives while the player is in the tower (FR-024): re-evaluate `Tow
 
   #include "FakeRenderDevice.h"
   #include "TestSupport.h"
-  #include "game/players/Progression.h"
-  #include "game/world/ExitPortals.h"
-  #include "game/world/TowerAccess.h"
+  #include "game/characters/Progression.h"
+  #include "game/level/ExitPortals.h"
+  #include "game/level/TowerAccess.h"
 
   namespace {
 
@@ -2497,7 +2497,7 @@ When an item arrives while the player is in the tower (FR-024): re-evaluate `Tow
   } // namespace
   ```
 
-  In `tests/CMakeLists.txt` add `game/world/ExitPortalsReopenTests.cpp` under `game/world/ExitPortalsTests.cpp` (inside `add_executable(tests`).
+  In `tests/CMakeLists.txt` add `game/level/ExitPortalsReopenTests.cpp` under `game/level/ExitPortalsTests.cpp` (inside `add_executable(tests`).
 
 - [ ] **Step 2: Run to verify it fails.** Build; expected compile error: `no member named 'reopen' in 'ExitPortals'`.
 
@@ -2589,7 +2589,7 @@ When an item arrives while the player is in the tower (FR-024): re-evaluate `Tow
       void refreshProgression();
   ```
 
-  5b. `PlaySceneRelics.cpp`: add includes `#include <span>`, `#include <vector>`, `#include "engine/archipelago/ArchipelagoClient.h"`, `#include "game/players/CharacterSave.h"`, `#include "game/players/ProgressionView.h"`. At the very start of `PlayScene::beginTowerRelics()` add `grantOwnedShards();`. Then add:
+  5b. `PlaySceneRelics.cpp`: add includes `#include <span>`, `#include <vector>`, `#include "engine/archipelago/ArchipelagoClient.h"`, `#include "game/characters/CharacterSave.h"`, `#include "game/players/ProgressionView.h"`. At the very start of `PlayScene::beginTowerRelics()` add `grantOwnedShards();`. Then add:
 
   ```cpp
   bool PlayScene::grantOwnedShards() {
@@ -2640,7 +2640,7 @@ When an item arrives while the player is in the tower (FR-024): re-evaluate `Tow
 - [ ] **Step 8: Commit (when the developer asks).**
 
   ```powershell
-  git add src/game/world/ExitPortals.h src/game/world/ExitPortals.cpp src/game/world/LevelWorld.h src/game/world/LevelWorld.cpp src/game/screens/PlayScene.h src/game/screens/PlayScene.cpp src/game/screens/PlaySceneRelics.cpp tests/game/world/ExitPortalsReopenTests.cpp tests/CMakeLists.txt
+  git add src/game/level/ExitPortals.h src/game/level/ExitPortals.cpp src/game/level/LevelWorld.h src/game/level/LevelWorld.cpp src/game/scenes/PlayScene.h src/game/scenes/PlayScene.cpp src/game/screens/PlaySceneRelics.cpp tests/game/level/ExitPortalsReopenTests.cpp tests/CMakeLists.txt
   git commit -m "feat: apply Archipelago unlocks in the tower as items arrive" -m "Jira: none (confirmed by developer)"
   ```
 

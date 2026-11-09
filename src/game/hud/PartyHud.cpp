@@ -14,9 +14,7 @@
 #include "game/party/PartyNames.h"
 #include "game/players/PickupVoices.h"
 #include "game/players/PowerupEffects.h"
-#include "game/players/Progression.h"
 #include "game/players/ProgressionView.h"
-#include "game/screens/PartyNames.h"
 namespace gdl::game {
 namespace {
 constexpr std::string_view kScrollTexture = "SCROLL_A";

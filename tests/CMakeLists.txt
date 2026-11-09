@@ -119,7 +119,6 @@ add_executable(tests
     game/rollback/AnimationCheckpointTests.cpp
     game/rollback/RandomCheckpointTests.cpp
     game/enemies/EnemyMissilesPacketTests.cpp
-    game/netplay/EnemyMissilesCheckpointTests.cpp
     game/rollback/EnemyPoolCheckpointTests.cpp
     game/rollback/GeneratorCheckpointTests.cpp
     game/rollback/PlacedEnemyCheckpointTests.cpp
@@ -141,14 +140,14 @@ add_executable(tests
     game/enemies/CombatResourcesTests.cpp
     game/level/ChestsCheckpointTests.cpp
     game/level/ChestsTests.cpp
-    game/world/ChestsArchipelagoTests.cpp
-    game/world/ArchipelagoItemTableTests.cpp
-    game/world/ArchipelagoLevelWorldTests.cpp
-    game/screens/ArchipelagoLevelFixturesTests.cpp
-    game/screens/ArchipelagoBarrelFixturesTests.cpp
-    game/world/LockedGatesCheckpointTests.cpp
-    game/world/BreakablesCheckpointTests.cpp
-    game/world/BreakablesArchipelagoTests.cpp
+    game/level/ChestsArchipelagoTests.cpp
+    game/level/ArchipelagoItemTableTests.cpp
+    game/level/ArchipelagoLevelWorldTests.cpp
+    game/scenes/ArchipelagoLevelFixturesTests.cpp
+    game/scenes/ArchipelagoBarrelFixturesTests.cpp
+    game/level/LockedGatesCheckpointTests.cpp
+    game/level/BreakablesCheckpointTests.cpp
+    game/level/BreakablesArchipelagoTests.cpp
     game/level/SafeRocksCheckpointTests.cpp
     game/level/StaticSceneryCheckpointTests.cpp
     game/level/RubbleCheckpointTests.cpp
@@ -445,10 +444,10 @@ add_executable(tests
     game/menu/MenuInputTests.cpp
     game/menu/MainMenuFactoryTests.cpp
     game/menu/OptionMenuTests.cpp
-    game/screens/TitleSceneTests.cpp
-    game/screens/TitleSceneArchipelagoTests.cpp
-    game/screens/IdleScreenTests.cpp
-    game/screens/AttractSceneTests.cpp
+    game/scenes/TitleSceneTests.cpp
+    game/scenes/TitleSceneArchipelagoTests.cpp
+    game/scenes/IdleScreenTests.cpp
+    game/scenes/AttractSceneTests.cpp
     game/config/GameConfigTests.cpp
     game/characters/ClassDataTests.cpp
     game/characters/NativeClassDataTests.cpp
@@ -497,22 +496,22 @@ add_executable(tests
     game/players/ItemAttackTests.cpp
     game/players/KnockbackTests.cpp
     game/players/PlayerImpactTests.cpp
-    game/world/LevelWorldTests.cpp
-    game/world/LevelCatalogTests.cpp
-    game/world/LevelItemArchivesTests.cpp
-    game/world/TowerAccessTests.cpp
-    game/world/TowerAccessProgressionTests.cpp
-    game/players/LevelRecordTests.cpp
-    game/world/ExitPortalsTests.cpp
-    game/world/ExitPortalsReopenTests.cpp
-    game/world/LevelTransportersTests.cpp
-    game/screens/PlaySceneTransportTests.cpp
-    game/screens/PlaySceneSwitchTests.cpp
-    game/screens/SwitchCutsceneTests.cpp
-    game/world/LevelFixturesTests.cpp
-    game/world/RubbleTests.cpp
-    game/world/SafeRocksTests.cpp
-    game/players/LevelWatchTests.cpp
+    game/level/LevelWorldTests.cpp
+    game/level/LevelCatalogTests.cpp
+    game/level/LevelItemArchivesTests.cpp
+    game/level/TowerAccessTests.cpp
+    game/level/TowerAccessProgressionTests.cpp
+    game/characters/LevelRecordTests.cpp
+    game/level/ExitPortalsTests.cpp
+    game/level/ExitPortalsReopenTests.cpp
+    game/level/LevelTransportersTests.cpp
+    game/scenes/PlaySceneTransportTests.cpp
+    game/scenes/PlaySceneSwitchTests.cpp
+    game/level/SwitchCutsceneTests.cpp
+    game/level/LevelFixturesTests.cpp
+    game/level/RubbleTests.cpp
+    game/level/SafeRocksTests.cpp
+    game/characters/LevelWatchTests.cpp
     game/enemies/EnemyKindsTests.cpp
     game/enemies/EnemyAnimatorTests.cpp
     game/enemies/EnemyFeedbackTests.cpp
@@ -548,8 +547,8 @@ add_executable(tests
     game/party/MoveStrikesTests.cpp
     game/hud/HelpMessagesTests.cpp
     game/level/LevelTriggersTests.cpp
-    game/world/LevelTriggersProgressionTests.cpp
-    game/world/LevelTriggersRefusalArchipelagoTests.cpp
+    game/level/LevelTriggersProgressionTests.cpp
+    game/level/LevelTriggersRefusalArchipelagoTests.cpp
     game/level/LevelTriggersCheckpointTests.cpp
     game/level/HazardSurfacesTests.cpp
     game/level/RotatorsTests.cpp
@@ -577,7 +576,7 @@ add_executable(tests
     game/tower/TowerRelicsTests.cpp
     game/tower/TowerCompletionTests.cpp
     game/bosses/LegendPresentationTests.cpp
-    game/screens/PlaySceneProgressionTests.cpp
+    game/scenes/PlaySceneProgressionTests.cpp
     game/scenes/PlaySceneTests.cpp
     game/scenes/PlaySceneG4Tests.cpp
     game/scenes/MultiplayerJourneyTests.cpp
@@ -599,8 +598,8 @@ add_executable(tests
     game/tower/TowerWelcomeTests.cpp
     game/party/PartyPickupsTests.cpp
     game/level/LevelFixturesTests.cpp
-    game/screens/PartyPickupsArchipelagoTests.cpp
-    game/screens/PartyPickupsAnnounceArchipelagoTests.cpp
+    game/scenes/PartyPickupsArchipelagoTests.cpp
+    game/scenes/PartyPickupsAnnounceArchipelagoTests.cpp
     game/enemies/LevelOpponentsTests.cpp
     game/party/PlayerHealthTests.cpp
     game/party/PlayerAttacksTests.cpp

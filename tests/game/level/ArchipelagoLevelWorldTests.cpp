@@ -5,14 +5,15 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include "engine/archipelago/ArchipelagoClient.h"
+
 #include "../../TestSupport.h"
 #include "../../engine/world/SampleLevel.h"
 #include "FakeRenderDevice.h"
-#include "engine/archipelago/ArchipelagoClient.h"
-#include "game/world/ArchipelagoItemArt.h"
-#include "game/world/ArchipelagoItemTable.h"
-#include "game/world/LevelCatalog.h"
-#include "game/world/LevelWorld.h"
+#include "game/level/ArchipelagoItemArt.h"
+#include "game/level/ArchipelagoItemTable.h"
+#include "game/level/LevelCatalog.h"
+#include "game/level/LevelWorld.h"
 
 namespace {
 

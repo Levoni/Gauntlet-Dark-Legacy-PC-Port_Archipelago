@@ -12,11 +12,11 @@
 
 #include "FakeRenderDevice.h"
 #include "TestSupport.h"
+#include "game/characters/CharacterSave.h"
 #include "game/config/GameConfig.h"
-#include "game/players/CharacterSave.h"
-#include "game/screens/PlayScene.h"
-#include "game/world/LevelCatalog.h"
-#include "game/world/TowerAccess.h"
+#include "game/level/LevelCatalog.h"
+#include "game/level/TowerAccess.h"
+#include "game/scenes/PlayScene.h"
 
 // The live wiring of the progression items in the tower: an item received while the party
 // stands there takes effect on the next frame (FR-022, FR-024), through the scene's own

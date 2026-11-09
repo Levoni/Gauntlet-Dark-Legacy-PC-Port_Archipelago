@@ -11,9 +11,9 @@
 #include "game/characters/NameCheats.h"
 #include "game/hud/HelpMessages.h"
 #include "game/hud/PickupHud.h"
+#include "game/level/ArchipelagoLocationChecks.h"
 #include "game/players/ItemPickup.h"
 #include "game/players/PowerupEffects.h"
-#include "game/world/ArchipelagoLocationChecks.h"
 
 namespace gdl::game {
 
@@ -118,6 +118,14 @@ std::optional<TheftComplaint> theftComplaint(s32 opener, s32 taker,
         return TheftComplaint{index, std::format("S_{}STEAL", classCode(voice))};
     }
     return std::nullopt;
+}
+
+/** Reports the floor location a taken pickup stands for (barrel contents, runestone, legend,
+ * gargoyle key). checkLevelLocation enforces the per-type toggle, seed validity and once-only
+ * dedupe, so a pickup that is not a location, or whose toggle is off, sends nothing. */
+void reportTakenLocation(const LevelWorld& world, const Pickup& pickup) {
+    checkLevelLocation(world.ref().directoryName(),
+                       static_cast<int64_t>(world.placedItems().item(pickup.item).instance));
 }
 
 } // namespace
@@ -370,34 +378,37 @@ std::optional<s32> PartyPickups::take(const Pickup& pickup, std::span<PlayerRunt
         {35, pickup.item, 1, static_cast<u8>(players[pickup.collector].actor.player())}, 2);
     if (pickup.subtype == static_cast<s32>(ItemKind::Gold) ||
         pickup.subtype == static_cast<s32>(ItemKind::Keys)) {
-        return takeCurrency(pickup, players, services.world, services.fixtures, services.classes,
-                            [&](const CurrencyEvent& event) {
-                                const auto& recipient = players[event.recipient];
-                                switch (event.kind) {
-                                case CurrencyEvent::Kind::Help:
-                                    if (services.help) {
-                                        services.help(event.lesson, event.recipient);
-                                    }
-                                    break;
-                                case CurrencyEvent::Kind::ChallengeCoin:
-                                    if (services.challengeCoin) {
-                                        services.challengeCoin(event.item);
-                                    }
-                                    break;
-                                case CurrencyEvent::Kind::Card:
-                                    services.hud.pickups().addCard(recipient.actor.player(),
-                                                                   event.name);
-                                    break;
-                                case CurrencyEvent::Kind::NamedSound:
-                                    services.audio.playNamed(event.name);
-                                    break;
-                                case CurrencyEvent::Kind::CharacterBark:
-                                    services.audio.bark(recipient.figure->voice(), event.name);
-                                    break;
-                                }
-                                return true;
-                            })
-            .left;
+        const PickupDecision decision = takeCurrency(
+            pickup, players, services.world, services.fixtures, services.classes,
+            [&](const CurrencyEvent& event) {
+                const auto& recipient = players[event.recipient];
+                switch (event.kind) {
+                case CurrencyEvent::Kind::Help:
+                    if (services.help) {
+                        services.help(event.lesson, event.recipient);
+                    }
+                    break;
+                case CurrencyEvent::Kind::ChallengeCoin:
+                    if (services.challengeCoin) {
+                        services.challengeCoin(event.item);
+                    }
+                    break;
+                case CurrencyEvent::Kind::Card:
+                    services.hud.pickups().addCard(recipient.actor.player(), event.name);
+                    break;
+                case CurrencyEvent::Kind::NamedSound: services.audio.playNamed(event.name); break;
+                case CurrencyEvent::Kind::CharacterBark:
+                    services.audio.bark(recipient.figure->voice(), event.name);
+                    break;
+                }
+                return true;
+            });
+        // Taken means accepted with a remainder recorded: a refused pickup leaves `left`
+        // empty and a failed publish is not accepted, so neither reports.
+        if (decision.accepted && decision.left.has_value()) {
+            reportTakenLocation(services.world, pickup);
+        }
+        return decision.left;
     }
     const LevelWorld& world = services.world;
     PlayerRuntime& runtime = players[pickup.collector];
@@ -411,11 +422,7 @@ std::optional<s32> PartyPickups::take(const Pickup& pickup, std::span<PlayerRunt
         }
         return std::nullopt;
     }
-    // Report the floor location once the pickup is actually taken (barrel contents, runestone,
-    // legend, gargoyle key). checkLevelLocation enforces the per-type toggle, seed validity, and
-    // once-only dedupe, so a non-location or toggle-off pickup sends nothing.
-    checkLevelLocation(world.ref().directoryName(),
-                       static_cast<int64_t>(world.placedItems().item(pickup.item).instance));
+    reportTakenLocation(world, pickup);
     // Gold, keys, potions, good food and powerups are picked up with a gesture, out of the
     // tower; bad food is gagged on anywhere.
     const auto kind = static_cast<ItemKind>(pickup.subtype);

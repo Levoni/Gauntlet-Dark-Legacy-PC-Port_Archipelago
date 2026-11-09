@@ -18,10 +18,9 @@
 
 #include "game/bosses/BossDefinition.h"
 #include "game/effects/DynamicLights.h"
+#include "game/level/ArchipelagoItemArt.h"
+#include "game/level/ArchipelagoItemTable.h"
 #include "game/level/NativeStateResources.h"
-
-#include "game/world/ArchipelagoItemArt.h"
-#include "game/world/ArchipelagoItemTable.h"
 
 namespace gdl::game {
 

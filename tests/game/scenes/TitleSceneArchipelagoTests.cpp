@@ -10,8 +10,8 @@
 #include "TestSupport.h"
 #include "game/config/GameConfig.h"
 #include "game/menu/MenuInput.h"
-#include "game/screens/GameContext.h"
-#include "game/screens/TitleScene.h"
+#include "game/scenes/GameContext.h"
+#include "game/scenes/TitleScene.h"
 
 namespace {
 

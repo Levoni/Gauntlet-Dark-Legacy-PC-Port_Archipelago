@@ -48,8 +48,8 @@ This repo has specific tooling quirks. **Before building, testing, or formatting
 | `src/engine/assets/WorldLayout.h` | Item subtype constants | Add `ItemInfo::kLegend = 13` |
 | `src/engine/archipelago/ArchipelagoClient.h` | Client API + slot-data keys + members | Add `kLegendRandomizationKey`, `legendRandomization()`, `applyLegendOverrides()`, `onLegendOption()`, `m_legendRandomization` |
 | `src/engine/archipelago/ArchipelagoClient.cpp` | Slot-data intake, scouting, gating, apply | Register key; reset on reconnect; `scoutableLocationIds()` + `forEachLevelLocation()` Legend branch; `applyLegendOverrides`; `onLegendOption`; option-handler table; accessor; log strings |
-| `src/game/world/LevelWorld.h` | Level item-override hooks | Declare `applyArchipelagoLegends()` + `replaceLegend()` |
-| `src/game/world/LevelWorld.cpp` | In-level replacement | Call `applyArchipelagoLegends()`; implement it + `replaceLegend()` |
+| `src/game/level/LevelWorld.h` | Level item-override hooks | Declare `applyArchipelagoLegends()` + `replaceLegend()` |
+| `src/game/level/LevelWorld.cpp` | In-level replacement | Call `applyArchipelagoLegends()`; implement it + `replaceLegend()` |
 | `tests/engine/archipelago/ArchipelagoClientTests.cpp` | Client unit tests | Add Legend scouting/gating/apply tests mirroring runestone + gargoyle tests |
 
 **Reference files (read, do not edit unless noted):** `Doc/verification-reference.md`, and the spec `Doc/11-3-2026_archipelago-legend-item-randomization/Spec.md`.
@@ -467,8 +467,8 @@ Keep logs accurate now that Legend joins chests, runestones, and gargoyle keys.
 Add `applyArchipelagoLegends()` and `replaceLegend()` to `LevelWorld`, cloning the gargoyle-key pair, and call it during level load next to the runestone and gargoyle-key passes.
 
 **Files:**
-- Modify: `src/game/world/LevelWorld.h`
-- Modify: `src/game/world/LevelWorld.cpp`
+- Modify: `src/game/level/LevelWorld.h`
+- Modify: `src/game/level/LevelWorld.cpp`
 
 Note: this layer is validated by real-asset level tests (verification-reference §8). There is no cheap unit seam here, so verify by building and running the `[levelworld]` tag; the client-level behavior is already covered by Tasks 2-4.
 
@@ -565,7 +565,7 @@ Note: this layer is validated by real-asset level tests (verification-reference 
 
 - [ ] **Step 8: Commit.**
   ```powershell
-  git add src/game/world/LevelWorld.h src/game/world/LevelWorld.cpp
+  git add src/game/level/LevelWorld.h src/game/level/LevelWorld.cpp
   git commit -m "feat(archipelago): replace legend items in level when randomized"
   ```
 

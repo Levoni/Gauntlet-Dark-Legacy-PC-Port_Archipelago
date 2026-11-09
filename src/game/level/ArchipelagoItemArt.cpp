@@ -1,4 +1,4 @@
-#include "game/world/ArchipelagoItemArt.h"
+#include "game/level/ArchipelagoItemArt.h"
 
 #include <algorithm>
 #include <array>

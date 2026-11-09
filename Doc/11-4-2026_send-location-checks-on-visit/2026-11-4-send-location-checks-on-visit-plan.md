@@ -54,17 +54,17 @@ All build, test, lint and format commands, and the mistakes that cost round trip
 - **Send path (exists):** `void ArchipelagoClient::sendLocationCheck(int64_t locationId)` (`ArchipelagoClient.cpp` ~line 467) — warns if `!isConnected()`, else `AP_SendItem(locationId)` in a try/catch. Leave it as the low-level send; the new `checkLocation` wraps it.
 - **Detection (exists, detect-only today):**
   - `std::optional<int64_t> ArchipelagoClient::detectLocation(int64_t locationId) const` — returns the id when it is a known, valid location (logs), else `nullopt`; calls `g_detectionObserver` if set. Does **not** send.
-  - `notifyLevelBeaten(int32_t realmId, int32_t levelIndex)` → `detectLocation(findLevelRow(realmId, levelIndex)->beatLocationId)`. Called from `src/game/players/Party.cpp` `recordLevelBeaten` (guarded by `recorded > 0`).
-  - `notifyCrystalTypeComplete(int32_t gate)` → `detectLocation(crystalLocationId(gate))`. Called from `src/game/screens/PartyPickups.cpp` `noteCrystalGate` (guarded by `enough && !alreadyEnough`).
+  - `notifyLevelBeaten(int32_t realmId, int32_t levelIndex)` → `detectLocation(findLevelRow(realmId, levelIndex)->beatLocationId)`. Called from `src/game/characters/Party.cpp` `recordLevelBeaten` (guarded by `recorded > 0`).
+  - `notifyCrystalTypeComplete(int32_t gate)` → `detectLocation(crystalLocationId(gate))`. Called from `src/game/party/PartyPickups.cpp` `noteCrystalGate` (guarded by `enough && !alreadyEnough`).
 - **Lookups:** `findLocation(levelName, instanceId)` (case-insensitive level match, `localGameInstanceId == instanceId`), `findLocationById(id)`, `isValidLocation(id)` (seed validity, thread-safe), and toggle queries `chestRandomization()`, `barrelRandomization()`, `legendRandomization()`, `gargoyleKeyRandomization()` (atomics). `progression().shards` reports the shard-randomization toggle.
 - **Progression ids:** `src/engine/archipelago/ProgressionItems.{h,cpp}`. `crystalLocationId(gate)` = `kCrystalLocationBase(25501) + gate - kFirstCrystalGate(2)` for gates 2..8 else 0. `shardItemId(order)` exists but returns the ITEM id (1084-based), not a location id. Mirror-shard LOCATION rows are the contiguous block **25508..25517** (tower order 1..10), type 8 (`kLocationTypeMirrorShard`), each `localGameInstanceId == -1` (resolve by id/order, not instance).
-- **Chests:** `src/game/world/Chests.{h,cpp}`. `ChestEvent{Kind {Unlocked,Refused,Opened,Collected}; usize chest; usize visitor; s32 contents; s32 gold; bool explodes; Vec3 position}`. `chest` is the index into the chest vector; `Chests::chest(index).instance` is the **layout ItemInstance index** (what `findLocation` wants). `Kind::Opened` fires when the lid finishes; `event.explodes == true` for a trapped chest.
-- **Chest dispatch:** `src/game/screens/LevelFixtures.cpp` `dispatchChestEvent(...)` handles `Kind::Opened` (calls `detonateChest` when `event.explodes`). The **committed pass** is where `events != nullptr`; the speculative rewind pass has `events == nullptr` and calls `publishChest` instead (see the `for (const ChestEvent& event : m_chests.update(...))` loop ~line 781). Never send on the `events == nullptr` branch.
-- **Floor pickups:** `src/game/screens/PartyPickups.cpp` `PartyPickups::take(const Pickup& pickup, std::span<PlayerRuntime> players, const Services& services)` grants runestone/legend/gargoyle-key (and barrel contents become a normal pickup). `pickup.item` indexes `world.placedItems()`; `world.placedItems().item(pickup.item).instance` is the layout ItemInstance index. `pickup.subtype` is the `ItemKind`. `services.world.ref().directoryName()` is the "LEVELxx" level code.
+- **Chests:** `src/game/level/Chests.{h,cpp}`. `ChestEvent{Kind {Unlocked,Refused,Opened,Collected}; usize chest; usize visitor; s32 contents; s32 gold; bool explodes; Vec3 position}`. `chest` is the index into the chest vector; `Chests::chest(index).instance` is the **layout ItemInstance index** (what `findLocation` wants). `Kind::Opened` fires when the lid finishes; `event.explodes == true` for a trapped chest.
+- **Chest dispatch:** `src/game/level/LevelFixtures.cpp` `dispatchChestEvent(...)` handles `Kind::Opened` (calls `detonateChest` when `event.explodes`). The **committed pass** is where `events != nullptr`; the speculative rewind pass has `events == nullptr` and calls `publishChest` instead (see the `for (const ChestEvent& event : m_chests.update(...))` loop ~line 781). Never send on the `events == nullptr` branch.
+- **Floor pickups:** `src/game/party/PartyPickups.cpp` `PartyPickups::take(const Pickup& pickup, std::span<PlayerRuntime> players, const Services& services)` grants runestone/legend/gargoyle-key (and barrel contents become a normal pickup). `pickup.item` indexes `world.placedItems()`; `world.placedItems().item(pickup.item).instance` is the layout ItemInstance index. `pickup.subtype` is the `ItemKind`. `services.world.ref().directoryName()` is the "LEVELxx" level code.
 - **Barrel contents:** a randomized barrel's item is a normal floor pickup once the barrel breaks, so it flows through `take` like a runestone; its location resolves from the same `placedItems().item(pickup.item).instance`.
-- **Floor Death placement:** `src/game/screens/OpponentPlacements.cpp` `OpponentPlacements::load(...)` iterates `layout.itemInstances()`; for a `kPlacedEnemy` whose kind is `kDeathKind` it builds a `CritterStatues::Placement` (stashes `statue.instance = instance` — the `ItemInstance` **struct by value**, NOT its index) and calls `statues.add(...)`. The loop variable does not capture the index.
+- **Floor Death placement:** `src/game/enemies/OpponentPlacements.cpp` `OpponentPlacements::load(...)` iterates `layout.itemInstances()`; for a `kPlacedEnemy` whose kind is `kDeathKind` it builds a `CritterStatues::Placement` (stashes `statue.instance = instance` — the `ItemInstance` **struct by value**, NOT its index) and calls `statues.add(...)`. The loop variable does not capture the index.
 - **Floor Death wake:** `src/game/enemies/CritterStatues.{h,cpp}`. `CritterStatues::touch(position, radius, height)` sets `statue->woken = true` when a visitor is within sight (`wakesAt`). `wake(index)` also sets it. A woken statue rises in `update(...)` and is handed to the live Death spawn via `takeRisen()` in `src/game/screens/LevelOpponents.cpp`. The `CritterStatues::Statue`/`Placement` is the last structure holding the full `ItemInstance`; it has no layout index today.
-- **Boss shard grant:** `src/game/screens/BossSequence.cpp` (`fallen`): `const s32 order = LevelRef::orderOf(r.world.ref().realmId);`, `const bool shardsFromItems = archipelago::ArchipelagoClient::progression().shards;`, then per standing player `actor.save().progress().relics.addShard(order);` guarded by `runtime.life == Standing && !shardsFromItems`. `order` is tower order 1..10. `r.world.ref()` gives the level/realm.
+- **Boss shard grant:** `src/game/bosses/BossSequence.cpp` (`fallen`): `const s32 order = LevelRef::orderOf(r.world.ref().realmId);`, `const bool shardsFromItems = archipelago::ArchipelagoClient::progression().shards;`, then per standing player `actor.save().progress().relics.addShard(order);` guarded by `runtime.life == Standing && !shardsFromItems`. `order` is tower order 1..10. `r.world.ref()` gives the level/realm.
 - **Save JSON:** `src/game/players/CharacterSave.cpp`. `toJson()`/`fromJson(text)` with nlohmann::json; `kSaveFormatVersion = 1`. `SaveSlots::open(directory, count)` creates the save directory. **Do not** put the checked-set inside `CharacterSave` (it is per-character; the checked-set is run/session-global). It gets its own session store (Task 2).
 - **APCpp:** `external/APCpp/Archipelago.h`. `void AP_SendItem(int64_t location)` and `AP_SendItem(std::set<int64_t> const&)`. `void AP_SetLocationCheckedCallback(std::function<void(int64_t)>)` — the server's confirmation of a checked location (currently wired to `onLocationChecked`, a no-op log). We do not need the callback for correctness (we record on send), but Task 2 notes it.
 - **Code style:** `.clang-format`/`.clang-tidy`. Members `m_`; types `s32/u16/u32/usize/f32/int64_t`; small functions; complexity ≤ 10.
@@ -80,19 +80,19 @@ All build, test, lint and format commands, and the mistakes that cost round trip
 **Create**
 
 - `src/engine/archipelago/CheckedLocations.h` / `.cpp`: the session-scoped already-checked set and its JSON load/save (`gdl::archipelago::CheckedLocations`).
-- `src/game/world/ArchipelagoLocationChecks.h` / `.cpp`: thin game-side helpers `checkLevelLocation(levelName, instanceId)` and `checkChest(level, chestInstance)` that resolve + call `ArchipelagoClient::checkLocation`, so seams stay one-liners. (Namespace `gdl::game`.)
+- `src/game/level/ArchipelagoLocationChecks.h` / `.cpp`: thin game-side helpers `checkLevelLocation(levelName, instanceId)` and `checkChest(level, chestInstance)` that resolve + call `ArchipelagoClient::checkLocation`, so seams stay one-liners. (Namespace `gdl::game`.)
 - `tests/engine/archipelago/CheckedLocationsTests.cpp`: the set, persistence, session keying.
 - `tests/engine/archipelago/ArchipelagoLocationCheckTests.cpp`: `checkLocation` gating/dedupe, `shardLocationId`, `notify...` now send.
-- `tests/game/world/ArchipelagoFloorDeathChecksTests.cpp`: floor-Death instance-id propagation + wake-send.
+- `tests/game/level/ArchipelagoFloorDeathChecksTests.cpp`: floor-Death instance-id propagation + wake-send.
 
 **Modify**
 
 - `src/engine/archipelago/ProgressionItems.{h,cpp}`: add `shardLocationId(order)`.
 - `src/engine/archipelago/ArchipelagoClient.{h,cpp}`: add `checkLocation`, the checked-set member + accessors, session load/save hooks; switch `notifyLevelBeaten`/`notifyCrystalTypeComplete` to send; add `...ForTest` seams.
 - `src/engine/CMakeLists.txt`, `src/game/CMakeLists.txt`, `tests/CMakeLists.txt`: register new files (edit by hand; never clang-format CMake).
-- `src/game/screens/LevelFixtures.cpp`: send on the committed chest `Kind::Opened` (covers chest + bomb).
-- `src/game/screens/PartyPickups.cpp`: send on the floor-pickup grant in `take` (barrel/runestone/legend/gargoyle key).
-- `src/game/screens/OpponentPlacements.{h,cpp}`, `src/game/enemies/CritterStatues.h`, `src/game/screens/LevelOpponents.cpp`: thread the layout instance index to the statue and send on first wake of a randomized floor Death.
+- `src/game/level/LevelFixtures.cpp`: send on the committed chest `Kind::Opened` (covers chest + bomb).
+- `src/game/party/PartyPickups.cpp`: send on the floor-pickup grant in `take` (barrel/runestone/legend/gargoyle key).
+- `src/game/enemies/OpponentPlacements.{h,cpp}`, `src/game/enemies/CritterStatues.h`, `src/game/screens/LevelOpponents.cpp`: thread the layout instance index to the statue and send on first wake of a randomized floor Death.
 
 **Task order:** 1 shardLocationId, 2 CheckedLocations store, 3 client `checkLocation` + session wiring, 4 notify→send (level beaten + crystal type), 4b boss-defeat mirror-shard send, 5 chest/bomb seam, 6 floor-pickup seam, 7 floor-Death propagation + wake-send, 8 docs & final verification. (Task 4b is defined at the end of the plan, after the Self-Review, and slots in between Task 4 and Task 5.)
 
@@ -485,8 +485,8 @@ The two detect-only methods now send through `checkLocation`. Keep their existin
 ### Task 5: Chest and bomb seam (committed pass only)
 
 **Files:**
-- Create: `src/game/world/ArchipelagoLocationChecks.h`, `src/game/world/ArchipelagoLocationChecks.cpp`
-- Modify: `src/game/screens/LevelFixtures.cpp`, `src/game/CMakeLists.txt`
+- Create: `src/game/level/ArchipelagoLocationChecks.h`, `src/game/level/ArchipelagoLocationChecks.cpp`
+- Modify: `src/game/level/LevelFixtures.cpp`, `src/game/CMakeLists.txt`
 - Test: cover via `ArchipelagoLocationCheckTests.cpp` for the resolver helper (unit-level), plus manual/log verification for the dispatch wiring.
 
 Add a game-side resolver that maps (level, instance) to a location id and calls `checkLocation`, then call it from the committed chest `Kind::Opened` dispatch. `Kind::Opened` fires for every opened chest, trapped or not, so this single seam covers chests (FR-001) and bombs (FR-002). The blast-chain path (no opener) does not reach `dispatchChestEvent`, so it sends nothing (FR-003) with no extra work.
@@ -513,7 +513,7 @@ Add a game-side resolver that maps (level, instance) to a location id and calls 
   ```
   Replace `<INSTANCE>` with the actual value from the `.inc` row before running.
 - [ ] **Step 2: Register the test** (already registered file; just ensure the `[check]` cases build) and confirm the red (`checkLevelLocation` unresolved).
-- [ ] **Step 3: Create the resolver.** `src/game/world/ArchipelagoLocationChecks.h`:
+- [ ] **Step 3: Create the resolver.** `src/game/level/ArchipelagoLocationChecks.h`:
   ```cpp
   #pragma once
 
@@ -529,7 +529,7 @@ Add a game-side resolver that maps (level, instance) to a location id and calls 
 
   } // namespace gdl::game
   ```
-  `src/game/world/ArchipelagoLocationChecks.cpp` — the resolver MUST enforce the per-type
+  `src/game/level/ArchipelagoLocationChecks.cpp` — the resolver MUST enforce the per-type
   randomization toggle, because the seed's `valid_locations` set (what `checkLocation` checks
   via `isValidLocation`) does NOT exclude toggle-off types (verified against
   `forEachLevelLocation`/`scoutableLocationIds`: chest/barrel/legend/gargoyle-key each pair
@@ -537,7 +537,7 @@ Add a game-side resolver that maps (level, instance) to a location id and calls 
   `LocationInfo`, branch on `location.type`, and require the matching toggle before calling
   `checkLocation` (which then applies mode/Ready/valid/dedupe):
   ```cpp
-  #include "game/world/ArchipelagoLocationChecks.h"
+  #include "game/level/ArchipelagoLocationChecks.h"
 
   #include "engine/archipelago/ArchipelagoClient.h"
 
@@ -577,14 +577,14 @@ Add a game-side resolver that maps (level, instance) to a location id and calls 
   ```
   Register `world/ArchipelagoLocationChecks.cpp` in `src/game/CMakeLists.txt` (hand-edit).
 - [ ] **Step 4: Build and run the resolver test** (`tests.exe "[check]"`), confirm green.
-- [ ] **Step 5: Wire the committed chest dispatch.** In `src/game/screens/LevelFixtures.cpp`, inside `dispatchChestEvent`, in the `case ChestEvent::Kind::Opened:` branch (the committed pass — `dispatchChestEvent` is only called when `events != nullptr`), after the existing explode/remove handling, add:
+- [ ] **Step 5: Wire the committed chest dispatch.** In `src/game/level/LevelFixtures.cpp`, inside `dispatchChestEvent`, in the `case ChestEvent::Kind::Opened:` branch (the committed pass — `dispatchChestEvent` is only called when `events != nullptr`), after the existing explode/remove handling, add:
   ```cpp
   // Report the chest location the moment its lid is up (trapped or not). The blast-chain
   // detonation path never reaches dispatchChestEvent, so it sends nothing.
   checkLevelLocation(m_resources->world.ref().directoryName(),
                      m_chests.chest(event.chest).instance);
   ```
-  Add `#include "game/world/ArchipelagoLocationChecks.h"` to `LevelFixtures.cpp`. Confirm this line is NOT reachable from the `events == nullptr` speculative branch (that branch calls `publishChest`, not `dispatchChestEvent`) — do not add any send there (FR-014).
+  Add `#include "game/level/ArchipelagoLocationChecks.h"` to `LevelFixtures.cpp`. Confirm this line is NOT reachable from the `events == nullptr` speculative branch (that branch calls `publishChest`, not `dispatchChestEvent`) — do not add any send there (FR-014).
 - [ ] **Step 6: Build.** Build tests (`exit=0`). Run `tests.exe "[archipelago]"` and the game-screens fixtures tag if one exists (e.g. `tests.exe "[levelfixtures]"` — list tags with `--list-tests` if unsure). Confirm green; stop and report any pre-existing break.
 - [ ] **Step 7: Format changed lines; commit.**
   ```
@@ -598,7 +598,7 @@ Add a game-side resolver that maps (level, instance) to a location id and calls 
 ### Task 6: Floor-pickup seam (barrel, runestone, legend, gargoyle key)
 
 **Files:**
-- Modify: `src/game/screens/PartyPickups.cpp`
+- Modify: `src/game/party/PartyPickups.cpp`
 - Test: manual/log verification + the resolver already unit-tested in Task 5.
 
 Send the location check when a randomized floor pickup is granted in `PartyPickups::take`. The per-type toggle and validity gating already live in `checkLocation`/the seed, so the seam just resolves the pickup's instance and calls the resolver. `take` runs on the committed pickup pass.
@@ -610,7 +610,7 @@ Send the location check when a randomized floor pickup is granted in `PartyPicku
   checkLevelLocation(world.ref().directoryName(),
                      static_cast<int64_t>(world.placedItems().item(pickup.item).instance));
   ```
-  `world` is the `const LevelWorld&` already bound in `take`; `pickup.item` and `placedItems().item(...).instance` are available (the function already reads `placedItems().item(pickup.item).name`). Add `#include "game/world/ArchipelagoLocationChecks.h"` to `PartyPickups.cpp`.
+  `world` is the `const LevelWorld&` already bound in `take`; `pickup.item` and `placedItems().item(...).instance` are available (the function already reads `placedItems().item(pickup.item).name`). Add `#include "game/level/ArchipelagoLocationChecks.h"` to `PartyPickups.cpp`.
 - [ ] **Step 2: Confirm placement.** Ensure the send is on the real take path (not the currency/gold path `takeCurrency`, which returns earlier, and not the refusal path). Gold and keys are not randomized locations; a non-location instance simply resolves to `nullptr` in `findLocation` and sends nothing, so an over-broad call is still safe — but prefer placing it where `taking.took()` is true.
 - [ ] **Step 3: Build and run.** Build tests (`exit=0`). Run `tests.exe "[archipelago]"` and any pickup/partypickups tag. Confirm green; stop and report a pre-existing break.
 - [ ] **Step 4: Format changed lines; commit.**
@@ -625,8 +625,8 @@ Send the location check when a randomized floor pickup is granted in `PartyPicku
 ### Task 7: Floor-Death instance-id propagation and wake-send
 
 **Files:**
-- Modify: `src/game/screens/OpponentPlacements.h`, `src/game/screens/OpponentPlacements.cpp`, `src/game/enemies/CritterStatues.h`, `src/game/screens/LevelOpponents.cpp`
-- Test: `tests/game/world/ArchipelagoFloorDeathChecksTests.cpp` (create) for the id-propagation unit; wake-send verified by log/manual.
+- Modify: `src/game/enemies/OpponentPlacements.h`, `src/game/enemies/OpponentPlacements.cpp`, `src/game/enemies/CritterStatues.h`, `src/game/screens/LevelOpponents.cpp`
+- Test: `tests/game/level/ArchipelagoFloorDeathChecksTests.cpp` (create) for the id-propagation unit; wake-send verified by log/manual.
 
 Thread the layout `ItemInstance` index to the frozen Death statue so, when it is first woken, the location check can be sent. This is the one enemy-subsystem change. **Preserve vanilla Death spawn/wake/combat/death behavior exactly** — the only new effect is one `checkLocation` on first wake (FR-007a/FR-007b, Spec §10). Before writing code, confirm the reusable wake seam (do NOT invent new wake logic — Spec assumption / runestone-spec constraint): the statue's `woken` flip in `CritterStatues::touch`/`wake`.
 
@@ -647,7 +647,7 @@ Thread the layout `ItemInstance` index to the frozen Death statue so, when it is
   s32 layoutInstance = -1; ///< the Death's source layout ItemInstance index, for Archipelago checks; -1 if none
   ```
   Ensure it is copied wherever `Placement` → `Statue` is constructed. If `Statue` participates in native-state visiting (`visitNativeState`/`fields<N>`), bump the field count and include it so rewind/digest stay consistent (follow the existing pattern in that struct — read it first; do not guess the count).
-- [ ] **Step 3: Write the failing test for the wake-send.** Create `tests/game/world/ArchipelagoFloorDeathChecksTests.cpp`. Because wiring a full level is heavy, test the smallest observable unit: that waking a statue carrying a `layoutInstance` resolves and checks its location. If `CritterStatues` exposes a wake seam callable in a unit test (e.g. a hook invoked on `woken` transition), assert through `setSendObserverForTest`. If the statue cannot be exercised in isolation, instead add a tiny testable free function in `ArchipelagoLocationChecks` — `checkLevelLocation(level, instance)` is already that function — and unit-test that waking calls it by verifying the call site with a focused Catch2 case that constructs a `CritterStatues`, adds a statue with a known `layoutInstance`, calls `touch(...)` to wake it, and checks the observer recorded the expected id. Read `CritterStatuesTests` (if present) for the existing harness; mirror it. Example skeleton (adapt to the real `add`/`touch` signatures you read):
+- [ ] **Step 3: Write the failing test for the wake-send.** Create `tests/game/level/ArchipelagoFloorDeathChecksTests.cpp`. Because wiring a full level is heavy, test the smallest observable unit: that waking a statue carrying a `layoutInstance` resolves and checks its location. If `CritterStatues` exposes a wake seam callable in a unit test (e.g. a hook invoked on `woken` transition), assert through `setSendObserverForTest`. If the statue cannot be exercised in isolation, instead add a tiny testable free function in `ArchipelagoLocationChecks` — `checkLevelLocation(level, instance)` is already that function — and unit-test that waking calls it by verifying the call site with a focused Catch2 case that constructs a `CritterStatues`, adds a statue with a known `layoutInstance`, calls `touch(...)` to wake it, and checks the observer recorded the expected id. Read `CritterStatuesTests` (if present) for the existing harness; mirror it. Example skeleton (adapt to the real `add`/`touch` signatures you read):
   ```cpp
   #include <catch2/catch_test_macros.hpp>
   #include <vector>
@@ -740,7 +740,7 @@ Thread the layout `ItemInstance` index to the frozen Death statue so, when it is
 
 Insert between Task 4 and Task 5.
 
-**Files:** Modify `src/game/screens/BossSequence.cpp`. Test: `ArchipelagoLocationCheckTests.cpp` (shard send via observer).
+**Files:** Modify `src/game/bosses/BossSequence.cpp`. Test: `ArchipelagoLocationCheckTests.cpp` (shard send via observer).
 
 - [ ] **Step 1: Failing test.** Assert that, with shard randomization on and `shardLocationId(order)` valid, defeating the boss sends that id once. If `BossSequence::fallen` is hard to unit-test directly, add a minimal static helper on the client — `notifyShardEarned(int32_t order)` mirroring `notifyCrystalTypeComplete` — and unit-test that it sends `shardLocationId(order)`.
   ```cpp

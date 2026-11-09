@@ -58,10 +58,10 @@ Every command runs from the repository root. Do not run `cmake` directly from th
 | --- | --- | --- |
 | `src/engine/archipelago/ArchipelagoClient.h` | New `kGargoyleKeyRandomizationKey`, `gargoyleKeyRandomization()` getter, `m_gargoyleKeyRandomization` flag, `onGargoyleKeyOption` handler decl, `applyGargoyleKeyOverrides` decl | Modify |
 | `src/engine/archipelago/ArchipelagoClient.cpp` | Register the new slot callback, store/read the flag, add it to the option-handler table, scout Gargoyle keys when on, gate the type-7 resolution on toggle + valid-location, add `applyGargoyleKeyOverrides`, include type-7 in `assignedRecordNames` | Modify |
-| `src/game/world/LevelWorld.h` | `applyArchipelagoGargoyleKeys()` and `replaceGargoyleKey(...)` decls | Modify |
-| `src/game/world/LevelWorld.cpp` | Call `applyArchipelagoGargoyleKeys()` at level load; implement it and `replaceGargoyleKey` mirroring the runestone pair (validate subtype 16, Time Bomb → GAPPLE) | Modify |
+| `src/game/level/LevelWorld.h` | `applyArchipelagoGargoyleKeys()` and `replaceGargoyleKey(...)` decls | Modify |
+| `src/game/level/LevelWorld.cpp` | Call `applyArchipelagoGargoyleKeys()` at level load; implement it and `replaceGargoyleKey` mirroring the runestone pair (validate subtype 16, Time Bomb → GAPPLE) | Modify |
 | `tests/engine/archipelago/ArchipelagoProgressionTests.cpp` | Unit tests for the new toggle parse/default and gating of `scoutableLocationIds` | Modify (add tests only) |
-| `tests/game/world/ArchipelagoLevelWorldTests.cpp` | `GargoyleKeyG1` fixture + replacement/vanilla/trap cases on G1's Gargoyle key (loc 64, instance 465) | Modify (add tests only) |
+| `tests/game/level/ArchipelagoLevelWorldTests.cpp` | `GargoyleKeyG1` fixture + replacement/vanilla/trap cases on G1's Gargoyle key (loc 64, instance 465) | Modify (add tests only) |
 
 G1's Gargoyle key location (from `ArchipelagoLocations.inc`): `"Town - Fields - Gargoyle Key 1"`, archipelago id **64**, `localGameInstanceId` **465**, level `LEVELG1`, type **7**. Its vanilla record is a Gargoyle key figure (`ItemInfo::kGargoyleKey == 16`).
 
@@ -353,11 +353,11 @@ Extends the shared `forEachLevelLocation` so type-7 locations resolve like runes
 Mirrors the runestone trio: a `LevelWorld::applyArchipelagoGargoyleKeys()` pass called at level load, and `replaceGargoyleKey(...)` that validates the vanilla instance is a Gargoyle key pickup (subtype 16), applies the Time-Bomb → GAPPLE substitution, and retargets the instance. The end-to-end tests load the real G1 and assert on its Gargoyle key (loc 64, instance 465).
 
 **Files:**
-- Modify: `src/game/world/LevelWorld.h`
-- Modify: `src/game/world/LevelWorld.cpp`
-- Test: `tests/game/world/ArchipelagoLevelWorldTests.cpp`
+- Modify: `src/game/level/LevelWorld.h`
+- Modify: `src/game/level/LevelWorld.cpp`
+- Test: `tests/game/level/ArchipelagoLevelWorldTests.cpp`
 
-- [ ] **Step 1: Write the failing tests.** Append to `tests/game/world/ArchipelagoLevelWorldTests.cpp` a fixture mirroring `RunestoneG1`, plus cases. G1's Gargoyle key is loc **64**, instance **465**:
+- [ ] **Step 1: Write the failing tests.** Append to `tests/game/level/ArchipelagoLevelWorldTests.cpp` a fixture mirroring `RunestoneG1`, plus cases. G1's Gargoyle key is loc **64**, instance **465**:
   ```cpp
   /** Loads the real G1 with one assignment for its gargoyle key: location 64, layout instance
    * 465. The toggle is on unless @p randomize is false. */
@@ -549,7 +549,7 @@ Mirrors the runestone trio: a `LevelWorld::applyArchipelagoGargoyleKeys()` pass 
 
 - [ ] **Step 6: Format changed lines and commit.**
   ```powershell
-  git add src/game/world/LevelWorld.h src/game/world/LevelWorld.cpp tests/game/world/ArchipelagoLevelWorldTests.cpp
+  git add src/game/level/LevelWorld.h src/game/level/LevelWorld.cpp tests/game/level/ArchipelagoLevelWorldTests.cpp
   git commit -m "feat: replace gargoyle key pickups with assigned Archipelago items"
   ```
 

@@ -4,7 +4,7 @@
 
 #include "../../engine/world/SampleLevel.h"
 #include "FakeRenderDevice.h"
-#include "game/world/Breakables.h"
+#include "game/level/Breakables.h"
 
 namespace {
 using namespace gdl;

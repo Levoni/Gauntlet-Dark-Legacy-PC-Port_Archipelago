@@ -24,13 +24,13 @@ You likely have zero context on this codebase. Read this before starting.
   - Existing file-static `ArchipelagoClient* g_instance` in the anonymous namespace of `ArchipelagoClient.cpp` is set to `this` in `init()` and cleared in `shutdown()`. The static C-style callbacks (`onItemClear`, `onItemReceived`, `onLocationChecked`, `onLocationInfo`) dispatch through it.
   - Two constant maps in the anonymous namespace of `ArchipelagoClient.cpp`: `LOCATION_NAME_TO_ID` (`std::map<std::string, LocationInfo>`) and `ITEM_NAME_TO_MAPPING` (`std::map<std::string, ItemMapping>`).
   - `LocationInfo { std::string name; int64_t archipelagoId; int64_t localGameInstanceId; }` and `ItemMapping { std::string name; int64_t archipelagoId; int32_t gameItemType; int32_t gameItemSubId; }` are declared in `ArchipelagoClient.h`.
-- **Chests** live in `src/game/world/Chests.{h,cpp}`, namespace `gdl::game`, class `Chests`.
+- **Chests** live in `src/game/level/Chests.{h,cpp}`, namespace `gdl::game`, class `Chests`.
   - `Chests::Chest` has `s32 instance` (the `ItemInstance` index in the level layout — the mapping key) and `s32 contents` (an index into the level's `ItemInfo` table).
   - `Chests::bind(RenderDevice&, const WorldLayout&, const AssetScope&, const WorldCollision*)` builds the chest roster; afterwards every chest is `state == kShut`.
   - `Chests::size()` and `Chests::chest(usize)` give read access to the roster.
   - `Chests::changeContents(usize index, s32 record, RenderDevice&, const WorldLayout&, const AssetScope&, const WorldCollision*, std::string_view figure = {})` already sets `chest.contents = record` and, when `figure` names a tree resolvable via `scope.findTree(figure)`, re-places the chest figure for a visual swap. It takes a **roster index**, not an instance id, and guards `shown && !gone && state == kShut`.
 - **`ItemInfo`** (in `src/engine/assets/WorldLayout.h`, namespace `gdl`): fields include `s32 type`, `s32 subtype`, `std::string name`, `s32 value`. Type constants: `kPowerup = 1`, `kContainer = 2`, `kGate = 7`, `kChoiceList = -1`. Subtype constants: `kGold = 1`, `kRunestone = 10`. `WorldLayout::itemInfos()` returns `const std::vector<ItemInfo>&`.
-- **Level load seam:** `LevelFixtures::bind(const Resources&)` in `src/game/screens/LevelFixtures.cpp` calls `m_chests.bind(device, world.layout(), scope, &world.collision());`. `scope` is `world.itemScope()` (type `AssetScope`, by value). This is the single point where the chest roster exists, the layout/scope/collision are in hand, and nothing is opened yet. `LevelFixtures` owns `Chests m_chests` and exposes `Chests& chests()`.
+- **Level load seam:** `LevelFixtures::bind(const Resources&)` in `src/game/level/LevelFixtures.cpp` calls `m_chests.bind(device, world.layout(), scope, &world.collision());`. `scope` is `world.itemScope()` (type `AssetScope`, by value). This is the single point where the chest roster exists, the layout/scope/collision are in hand, and nothing is opened yet. `LevelFixtures` owns `Chests m_chests` and exposes `Chests& chests()`.
 - **`AssetScope::findTree(std::string_view)`** returns `std::optional<TreeHit>`; used to check whether an item's model exists in the current scope.
 - **`TitleScene`** (`src/game/screens/TitleScene.{h,cpp}`) currently owns `std::unique_ptr<gdl::archipelago::ArchipelagoClient> m_archipelagoClient`, creates it on the `kMenuArchipelago` choice, and polls `updateDebugInfo()`.
 - **Code style:** The repo uses `.clang-format` and `.clang-tidy` with `complexity: 10` max. Keep functions small. Member fields use `m_` prefix. Use `s32`/`u32`/`usize`/`f32`/`int64_t` types as the surrounding code does.
@@ -52,11 +52,11 @@ Ask the user for the ticket number if you do not have it; per `AGENTS.md` every 
 
 - **Modify `src/engine/archipelago/ArchipelagoClient.h`** — add: public startup-mode flag accessor + setter, static `current()` accessor, `applyChestOverrides(...)` method declaration, assignment-cache and scout-request method declarations, and (Task 2) extend `ItemMapping` with a model/record name field. Add a forward declaration for the chest-application callback type.
 - **Modify `src/engine/archipelago/ArchipelagoClient.cpp`** — implement the above; extend `LOCATION_NAME_TO_ID`/`ITEM_NAME_TO_MAPPING`; make `onLocationInfo` cache assignments; issue scouts after connect.
-- **Modify `src/game/world/Chests.h` / `Chests.cpp`** — add `overrideContentsByInstance(...)` that maps an instance id to a roster index and performs the data+visual swap at bind time.
-- **Modify `src/game/screens/LevelFixtures.cpp`** — after `m_chests.bind(...)`, invoke the client's apply step (guarded by the startup-mode flag) through the chests.
+- **Modify `src/game/level/Chests.h` / `Chests.cpp`** — add `overrideContentsByInstance(...)` that maps an instance id to a roster index and performs the data+visual swap at bind time.
+- **Modify `src/game/level/LevelFixtures.cpp`** — after `m_chests.bind(...)`, invoke the client's apply step (guarded by the startup-mode flag) through the chests.
 - **Modify `src/game/screens/TitleScene.h` / `TitleScene.cpp`** — set the startup-mode flag and make the client persistent instead of title-scoped.
 - **Create `tests/engine/archipelago/ArchipelagoClientTests.cpp`** — unit tests for the flag, mapping resolution, instance→roster join, and assignment cache behavior.
-- **Create `tests/game/world/ChestsArchipelagoTests.cpp`** — unit tests for `overrideContentsByInstance` data+visual swap and fallback.
+- **Create `tests/game/level/ChestsArchipelagoTests.cpp`** — unit tests for `overrideContentsByInstance` data+visual swap and fallback.
 - **Modify `tests/CMakeLists.txt`** — register both new test files in the `tests` executable source list.
 
 Dependency order between tasks: Task 1 (accessor+flag) → Task 2 (mapping model name) → Task 3 (instance→roster chest override) → Task 4 (assignment cache + scout) → Task 5 (client apply method) → Task 6 (LevelFixtures wiring) → Task 7 (TitleScene persistence + flag).
@@ -243,12 +243,12 @@ Adds a method that maps an `ItemInstance` id (the Archipelago mapping key) to a 
 
 **Files:**
 
-- Modify: `src/game/world/Chests.h`
-- Modify: `src/game/world/Chests.cpp`
-- Create: `tests/game/world/ChestsArchipelagoTests.cpp`
+- Modify: `src/game/level/Chests.h`
+- Modify: `src/game/level/Chests.cpp`
+- Create: `tests/game/level/ChestsArchipelagoTests.cpp`
 - Modify: `tests/CMakeLists.txt`
 
-- [ ] **Step 1: Write the failing test.** Create `tests/game/world/ChestsArchipelagoTests.cpp`. This test exercises the instance→roster join via the public API without needing GPU assets by checking the return value (true only when a chest with the given instance exists and is eligible). Full data+visual assertions are covered by the integration behavior; here we lock the join contract:
+- [ ] **Step 1: Write the failing test.** Create `tests/game/level/ChestsArchipelagoTests.cpp`. This test exercises the instance→roster join via the public API without needing GPU assets by checking the return value (true only when a chest with the given instance exists and is eligible). Full data+visual assertions are covered by the integration behavior; here we lock the join contract:
 
   ```cpp
   #include <catch2/catch_test_macros.hpp>
@@ -258,7 +258,7 @@ Adds a method that maps an `ItemInstance` id (the Archipelago mapping key) to a 
   #include "engine/world/WorldCollision.h"
 
   #include "FakeRenderDevice.h"
-  #include "game/world/Chests.h"
+  #include "game/level/Chests.h"
 
   using namespace gdl;
   using namespace gdl::game;
@@ -277,15 +277,15 @@ Adds a method that maps an `ItemInstance` id (the Archipelago mapping key) to a 
   }
   ```
 
-  Register it in `tests/CMakeLists.txt` in the `add_executable(tests` source list, near the other `game/world/...` chest entries (for example right after `game/world/ChestsCheckpointTests.cpp`):
+  Register it in `tests/CMakeLists.txt` in the `add_executable(tests` source list, near the other `game/level/...` chest entries (for example right after `game/level/ChestsCheckpointTests.cpp`):
 
   ```cmake
-      game/world/ChestsArchipelagoTests.cpp
+      game/level/ChestsArchipelagoTests.cpp
   ```
 
 - [ ] **Step 2: Run the test to verify it fails.** `cmake --build build/windows-ninja-debug --target tests` — expect a compile error (`overrideContentsByInstance` does not exist).
 
-- [ ] **Step 3: Declare the method.** In `src/game/world/Chests.h`, in the `public:` section after the `changeContents(...)` declaration, add:
+- [ ] **Step 3: Declare the method.** In `src/game/level/Chests.h`, in the `public:` section after the `changeContents(...)` declaration, add:
 
   ```cpp
       /** Replaces the contents (and, when `figure` names a resolvable tree, the on-chest
@@ -297,7 +297,7 @@ Adds a method that maps an `ItemInstance` id (the Archipelago mapping key) to a 
                                       s32 instance, s32 record, std::string_view figure = {});
   ```
 
-- [ ] **Step 4: Implement the method.** In `src/game/world/Chests.cpp`, add (next to `changeContents`):
+- [ ] **Step 4: Implement the method.** In `src/game/level/Chests.cpp`, add (next to `changeContents`):
 
   ```cpp
   bool Chests::overrideContentsByInstance(RenderDevice& device, const WorldLayout& layout,
@@ -317,7 +317,7 @@ Adds a method that maps an `ItemInstance` id (the Archipelago mapping key) to a 
 
 - [ ] **Step 5: Run the test to verify it passes.** `cmake --build build/windows-ninja-debug --target tests` then `build/windows-ninja-debug/tests "[archipelago][chests]"` — expect the case passing.
 
-- [ ] **Step 6: Commit.** Stage `src/game/world/Chests.h`, `src/game/world/Chests.cpp`, `tests/game/world/ChestsArchipelagoTests.cpp`, `tests/CMakeLists.txt` and commit with `feat: add instance-keyed chest content override` plus a `Jira:` trailer.
+- [ ] **Step 6: Commit.** Stage `src/game/level/Chests.h`, `src/game/level/Chests.cpp`, `tests/game/level/ChestsArchipelagoTests.cpp`, `tests/CMakeLists.txt` and commit with `feat: add instance-keyed chest content override` plus a `Jira:` trailer.
 
 ---
 
@@ -553,9 +553,9 @@ Calls the client's `applyChestOverrides` immediately after chests are built in `
 
 **Files:**
 
-- Modify: `src/game/screens/LevelFixtures.cpp`
+- Modify: `src/game/level/LevelFixtures.cpp`
 
-- [ ] **Step 1: Add the include.** At the top of `src/game/screens/LevelFixtures.cpp`, with the other `#include`s, add:
+- [ ] **Step 1: Add the include.** At the top of `src/game/level/LevelFixtures.cpp`, with the other `#include`s, add:
 
   ```cpp
   #include "engine/archipelago/ArchipelagoClient.h"
@@ -615,7 +615,7 @@ Calls the client's `applyChestOverrides` immediately after chests are built in `
 
 - [ ] **Step 4: Build and run the fixture tests.** `cmake --build build/windows-ninja-debug --target tests` then `build/windows-ninja-debug/tests "[fixtures],[chests],[archipelago]"`. The non-Archipelago path is unchanged (the guard is false when no active client or mode not selected), so existing `LevelFixtures`/`Chests` tests must still pass. Run the broader suite too: `ctest --preset windows-ninja-debug`.
 
-- [ ] **Step 5: Commit.** Stage `src/game/screens/LevelFixtures.cpp` and commit with `feat: apply Archipelago chest overrides on level load` plus a `Jira:` trailer.
+- [ ] **Step 5: Commit.** Stage `src/game/level/LevelFixtures.cpp` and commit with `feat: apply Archipelago chest overrides on level load` plus a `Jira:` trailer.
 
 ---
 
@@ -763,7 +763,7 @@ Key facts from research:
 - Digests: Chests/PlacedItems/Breakables digest `m_infos.size()` + 19 fields per record. Both peers append the same constant table. With Archipelago off nothing is appended, so digests are unchanged.
 
 ### Task 6: Baked Archipelago item table
-- Create `src/game/world/ArchipelagoItemTable.{h,cpp}` (namespace gdl::game) exposing `std::span<const ItemInfo> archipelagoItemInfos()`. It's generated from LEVELT2 world.json: one record per distinct name, first occurrence, for every mapped `recordName` plus `CHEST` and `CHESTEXP`. Record fields come from the native loader's ItemInfo fields, and `choices` stays empty for non-list records.
+- Create `src/game/level/ArchipelagoItemTable.{h,cpp}` (namespace gdl::game) exposing `std::span<const ItemInfo> archipelagoItemInfos()`. It's generated from LEVELT2 world.json: one record per distinct name, first occurrence, for every mapped `recordName` plus `CHEST` and `CHESTEXP`. Record fields come from the native loader's ItemInfo fields, and `choices` stays empty for non-list records.
 - Commit the generator script as `scripts/gen_archipelago_items.py` (reads `assets/unpacked/LEVELS/LEVELT2/world.json`, writes the .cpp).
 - Register the .cpp in `src/game/CMakeLists.txt`. The user has uncommitted edits in that file, so stage only the added line, using a patch.
 - Tests: names unique; every `ArchipelagoClient::getAllItemMappings()` recordName is present with matching type/subtype; CHEST is 2/46 and CHESTEXP is 2/44; rune values 0..12.

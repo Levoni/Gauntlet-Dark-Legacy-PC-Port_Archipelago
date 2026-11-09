@@ -5,8 +5,8 @@
 
 #include "engine/archipelago/ArchipelagoClient.h"
 
-#include "game/players/CharacterSave.h"
-#include "game/players/Party.h"
+#include "game/characters/CharacterSave.h"
+#include "game/characters/Party.h"
 
 namespace {
 

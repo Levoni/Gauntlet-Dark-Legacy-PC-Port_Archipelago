@@ -13,14 +13,14 @@
 #include "FakeRenderDevice.h"
 #include "TestSupport.h"
 #include "fixtures/NativeModelFixture.h"
-#include "game/players/Party.h"
-#include "game/players/Relics.h"
-#include "game/screens/BossSequence.h"
-#include "game/screens/InventoryPanel.h"
-#include "game/screens/PartyHud.h"
-#include "game/screens/RuneMeter.h"
-#include "game/world/LevelCatalog.h"
-#include "game/world/SumnerHints.h"
+#include "game/bosses/BossSequence.h"
+#include "game/characters/Party.h"
+#include "game/characters/Relics.h"
+#include "game/hud/InventoryPanel.h"
+#include "game/hud/PartyHud.h"
+#include "game/hud/RuneMeter.h"
+#include "game/level/LevelCatalog.h"
+#include "game/tower/SumnerHints.h"
 
 // Every reader of the shard bits goes through ProgressionView (FR-013). These tests set an
 // earned shard that is not owned and an owned shard that is not earned, and ask each reader
