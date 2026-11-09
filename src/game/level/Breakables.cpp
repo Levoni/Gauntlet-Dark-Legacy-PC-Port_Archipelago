@@ -152,6 +152,7 @@ void Breakables::clear() {
     m_collision = nullptr;
     m_sim.barrels.clear();
     m_infos.clear();
+    m_swapped.clear();
     m_sim.seed = kSeedStart;
 }
 
@@ -272,9 +273,31 @@ bool Breakables::applyArchipelagoItem(s32 instance, s32 record, s32 count) {
         }
         barrel.contents = record;
         barrel.count = count;
+        m_swapped.push_back(instance);
         return true;
     }
     return false;
+}
+
+bool Breakables::swapped(s32 instance) const {
+    return std::ranges::find(m_swapped, instance) != m_swapped.end();
+}
+
+void Breakables::noteReleased(usize index, usize item) {
+    if (index >= m_sim.barrels.size() ||
+        m_sim.barrels[index].kind != BreakableStrike::Kind::Holding) {
+        return;
+    }
+    m_sim.barrels[index].released = static_cast<s32>(item);
+}
+
+std::optional<s32> Breakables::instanceReleasing(usize item) const {
+    for (const Barrel& barrel : m_sim.barrels) {
+        if (barrel.released >= 0 && static_cast<usize>(barrel.released) == item) {
+            return barrel.instance;
+        }
+    }
+    return std::nullopt;
 }
 
 std::vector<usize> Breakables::update(f32 seconds) {

@@ -79,10 +79,11 @@ public:
         ItemFigure figure;
         Obstacle box;
         ItemSupport support;
+        s32 released = -1; ///< placed item number of what it dropped, once it broke
         bool operator==(const Barrel&) const = default;
         template <class Visitor>
         friend void visitNativeState(Visitor& visitor, const Barrel& value) {
-            visitor.template fields<17>(value);
+            visitor.template fields<18>(value);
         }
     };
 
@@ -101,6 +102,16 @@ public:
      * @p record with @p count (Archipelago replacement). False, leaving it vanilla, when no such
      * standing Holding barrel matches. */
     bool applyArchipelagoItem(s32 instance, s32 record, s32 count);
+    /** Whether applyArchipelagoItem replaced the contents of the barrel whose ItemInstance
+     * index is @p instance. Fixed once the level is bound, so it is not rewind state. */
+    bool swapped(s32 instance) const;
+    /** Records that the item-holding barrel at roster @p index dropped placed item number
+     * @p item (what it released lies on the floor until taken). Ignored for an out-of-range
+     * index or a barrel that holds no item. */
+    void noteReleased(usize index, usize item);
+    /** The ItemInstance index of the barrel that dropped placed item number @p item, or nullopt
+     * when no barrel did. A taken barrel pickup reports its barrel's location through this. */
+    std::optional<s32> instanceReleasing(usize item) const;
     const Barrel& barrel(usize index) const { return m_sim.barrels[index]; }
     MissileTarget target(usize index, s32 id) const;
     void setPlayerCount(s32 players);
@@ -158,6 +169,7 @@ private:
     // Bound definitions are immutable; only each barrel's chosen contents and
     // the choice RNG belong in native rewind history.
     std::vector<ItemInfo> m_infos;
+    std::vector<s32> m_swapped; ///< ItemInstance indices Archipelago replaced; fixed after bind
     const WorldCollision* m_collision = nullptr;
     const WorldLayout* m_layout = nullptr;
     std::shared_ptr<const u8> m_checkpointBinding = std::make_shared<const u8>(0);

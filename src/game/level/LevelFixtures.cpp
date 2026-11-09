@@ -1245,6 +1245,7 @@ bool LevelFixtures::releaseBarrelContents(const BreakableStrike& struck, s32 byP
     // chest's, so keys numbering more than one come out as the key ring).
     const s32 contents = Chests::contentsRecord(m_resources->world.layout().itemInfos(),
                                                 struck.contents, struck.count);
+    const usize itemsBefore = m_resources->world.placedItems().size();
     bool released =
         events.releaseEnemy && events.releaseEnemy(contents, struck.position, struck.count);
     if (!released) {
@@ -1256,6 +1257,12 @@ bool LevelFixtures::releaseBarrelContents(const BreakableStrike& struck, s32 byP
             return false;
         }
         released = *placed;
+    }
+    // What came out lies loose; remember which barrel dropped it so that taking it reports the
+    // barrel's location (a chest does the same through Chests::hold).
+    const usize itemsAfter = m_resources->world.placedItems().size();
+    if (released && itemsAfter > itemsBefore) {
+        m_barrels.noteReleased(struck.index, itemsAfter - 1);
     }
     if (released) {
         for (usize i = 0; i < players.size(); ++i) {

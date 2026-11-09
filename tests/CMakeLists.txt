@@ -601,6 +601,7 @@ add_executable(tests
     game/party/ReceivedItemApplierTests.cpp
     game/level/LevelFixturesTests.cpp
     game/scenes/PartyPickupsArchipelagoTests.cpp
+    game/scenes/ArchipelagoBarrelCheckTests.cpp
     game/scenes/PartyPickupsAnnounceArchipelagoTests.cpp
     game/enemies/LevelOpponentsTests.cpp
     game/party/PlayerHealthTests.cpp

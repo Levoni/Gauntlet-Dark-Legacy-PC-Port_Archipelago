@@ -690,7 +690,7 @@ template <class A, class T> void field(A& a, T& v) {
     } else if constexpr (std::is_same_v<V, BreakablesCheckpoint::Barrel>) {
         fields(a, v.instance, v.placement, v.kind, v.health, v.armor, v.contents, v.count,
                v.minPlayers, v.state, v.breakingSeconds, v.shown, v.gone, v.radius, v.height,
-               v.collisionOffset, v.figure, v.box, v.support);
+               v.collisionOffset, v.figure, v.box, v.support, v.released);
     } else if constexpr (std::is_same_v<V, SafeRocksCheckpoint::State>) {
         fields(a, v.rocks, v.textureSlots, v.animations);
         index(a, v.resolvedAnimations);

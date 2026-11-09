@@ -36,6 +36,7 @@ public:
         ItemFigureCheckpoint::State figure;
         Obstacle box;
         Support support;
+        s32 released = -1;
         bool operator==(const Barrel& /*other*/) const;
     };
     struct State {

@@ -72,7 +72,7 @@ auto barrelValues(const BreakablesCheckpoint::Barrel& value) {
     return std::tie(value.instance, value.kind, value.health, value.armor, value.contents,
                     value.count, value.minPlayers, value.state, value.breakingSeconds, value.shown,
                     value.gone, value.radius, value.height, value.collisionOffset, value.figure,
-                    value.support);
+                    value.support, value.released);
 }
 std::optional<BreakableStrike::Kind> kindOf(const ItemInfo& info) {
     using Kind = BreakableStrike::Kind;
@@ -135,8 +135,8 @@ bool BreakablesCheckpoint::State::valid() const {
             barrel.state > Breakables::kBroken || !scalar(barrel.breakingSeconds) ||
             barrel.breakingSeconds < 0 || !scalar(barrel.radius) || barrel.radius <= 0 ||
             !scalar(barrel.height) || barrel.height <= 0 || !vector(barrel.collisionOffset) ||
-            !barrel.figure.valid() || !shapeValid(barrel.box) || !barrel.support.valid() ||
-            (!collision && barrel.support.object >= 0)) {
+            barrel.released < -1 || !barrel.figure.valid() || !shapeValid(barrel.box) ||
+            !barrel.support.valid() || (!collision && barrel.support.object >= 0)) {
             return false;
         }
         const auto& info = infos[static_cast<usize>(placement.info)];
@@ -218,7 +218,8 @@ std::optional<BreakablesCheckpoint::State> BreakablesCheckpoint::checkpoint() co
              source.collisionOffset,
              std::move(*figure),
              source.box,
-             {support.m_object, support.m_local, support.m_boxOffset, support.m_boxYaw}});
+             {support.m_object, support.m_local, support.m_boxOffset, support.m_boxYaw},
+             source.released});
     }
     return result.valid() ? std::optional{std::move(result)} : std::nullopt;
 }
@@ -281,6 +282,7 @@ BreakablesCheckpoint::prepareRestore(const State& state) const {
         barrel.support.m_local = saved.support.local;
         barrel.support.m_boxOffset = saved.support.boxOffset;
         barrel.support.m_boxYaw = saved.support.boxYaw;
+        barrel.released = saved.released;
         data->barrels.push_back(std::move(barrel));
     }
     Prepared prepared{std::move(data)};
