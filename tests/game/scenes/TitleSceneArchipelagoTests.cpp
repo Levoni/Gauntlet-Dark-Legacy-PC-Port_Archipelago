@@ -1,4 +1,6 @@
 #include <filesystem>
+#include <string>
+#include <utility>
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -9,6 +11,7 @@
 #include "FakeRenderDevice.h"
 #include "TestSupport.h"
 #include "game/config/GameConfig.h"
+#include "game/menu/ArchipelagoConnectMenu.h"
 #include "game/menu/MenuInput.h"
 #include "game/scenes/GameContext.h"
 #include "game/scenes/TitleScene.h"
@@ -71,6 +74,216 @@ s32 ticksToStart(TitleScene& scene, s32 limit, const MenuInput& input = MenuInpu
     return limit + 1;
 }
 
+MenuInput down() {
+    MenuInput input;
+    input.down = true;
+    return input;
+}
+
+MenuInput confirm() {
+    MenuInput input;
+    input.select = true;
+    return input;
+}
+
+MenuInput typedText(std::string text) {
+    MenuInput input;
+    input.typed = std::move(text);
+    return input;
+}
+
+/** Opens the title menus and chooses Archipelago, as a player would. */
+void chooseArchipelago(TitleScene& scene) {
+    scene.step(1, press(true));        // Press Start
+    scene.step(1, press(false, true)); // Start -> Local / Netplay / Archipelago
+    REQUIRE(scene.startMenuOpen());
+    scene.step(1, down());
+    scene.step(1, down());
+    scene.step(1, confirm());
+}
+
+/** On the open form: appends `extra` to the player name, then selects Connect. */
+void connectAs(TitleScene& scene, const std::string& extra) {
+    scene.step(1, down());
+    scene.step(1, down()); // Player name
+    scene.step(1, confirm());
+    scene.step(1, typedText(extra));
+    scene.step(1, confirm()); // finish editing
+    scene.step(1, down());
+    scene.step(1, down()); // Connect
+    scene.step(1, confirm());
+}
+
+/** A connector that records what it was given and starts a fake Connecting session. */
+struct FakeConnector {
+    int calls = 0;
+    ArchipelagoConnection seen;
+    bool succeeds = true;
+
+    TitleScene::Connector fn() {
+        return [this](const ArchipelagoConnection& connection) {
+            ++calls;
+            seen = connection;
+            if (succeeds) {
+                archipelagoSession(State::Connecting);
+            }
+            return succeeds;
+        };
+    }
+};
+
+GameContext titleContext(const Fixture& f) {
+    return f.context(test::assetOrSkip("TITLE/textures.ngc").parent_path().parent_path());
+}
+
+TEST_CASE("choosing Archipelago opens the connection form and connects to nothing",
+          "[game][title][archipelago][assets]") {
+    const SessionGuard guard;
+    test::FakeRenderDevice device;
+    const Fixture f;
+    TitleScene scene;
+    REQUIRE(scene.open(device, titleContext(f)));
+    FakeConnector connector;
+    scene.setConnectorForTest(connector.fn());
+
+    chooseArchipelago(scene);
+
+    CHECK(scene.connectFormOpen());
+    CHECK_FALSE(scene.menuOpen());
+    CHECK_FALSE(scene.loading());
+    CHECK(connector.calls == 0);
+    const auto* client = ArchipelagoClient::current();
+    CHECK((client == nullptr || !client->archipelagoModeSelected()));
+    CHECK(scene.connectForm().selection() == 0); // the address row
+    CHECK(scene.connectForm().values().address == "localhost");
+    CHECK(scene.connectForm().values().port == "38281");
+}
+
+TEST_CASE("Connect hands the entries to the client and holds on a connecting screen",
+          "[game][title][archipelago][assets]") {
+    const SessionGuard guard;
+    test::FakeRenderDevice device;
+    const Fixture f;
+    TitleScene scene;
+    REQUIRE(scene.open(device, titleContext(f)));
+    FakeConnector connector;
+    scene.setConnectorForTest(connector.fn());
+    chooseArchipelago(scene);
+
+    connectAs(scene, "Ann");
+
+    CHECK(connector.calls == 1);
+    CHECK(connector.seen.address == "localhost");
+    CHECK(connector.seen.port == "38281");
+    CHECK(connector.seen.playerName == "Ann");
+    CHECK_FALSE(scene.connectFormOpen());
+    CHECK(scene.loading());
+    CHECK(scene.loadingText() == "Connecting to localhost, port 38281...");
+    CHECK(ticksToStart(scene, kHoldTicks) == kHoldTicks + 1);
+
+    ArchipelagoClient::current()->setConnectStateForTest(State::Ready);
+    CHECK(ticksToStart(scene, 3) <= 3);
+}
+
+TEST_CASE("Connect with an unusable entry stays on the form and does not connect",
+          "[game][title][archipelago][assets]") {
+    const SessionGuard guard;
+    test::FakeRenderDevice device;
+    const Fixture f;
+    TitleScene scene;
+    REQUIRE(scene.open(device, titleContext(f)));
+    FakeConnector connector;
+    scene.setConnectorForTest(connector.fn());
+    chooseArchipelago(scene);
+
+    // Straight to Connect with the player name still empty.
+    for (int i = 0; i < 4; ++i) {
+        scene.step(1, down());
+    }
+    scene.step(1, confirm());
+
+    CHECK(scene.connectFormOpen());
+    CHECK(connector.calls == 0);
+    CHECK(scene.connectForm().status() == "Enter your player name.");
+}
+
+TEST_CASE("a client that cannot start leaves the form open with a message",
+          "[game][title][archipelago][assets]") {
+    const SessionGuard guard;
+    test::FakeRenderDevice device;
+    const Fixture f;
+    TitleScene scene;
+    REQUIRE(scene.open(device, titleContext(f)));
+    FakeConnector connector;
+    connector.succeeds = false;
+    scene.setConnectorForTest(connector.fn());
+    chooseArchipelago(scene);
+
+    connectAs(scene, "Ann");
+
+    CHECK(connector.calls == 1);
+    CHECK(scene.connectFormOpen());
+    CHECK_FALSE(scene.loading());
+    CHECK(scene.connectForm().status() == TitleScene::kMessageNotStarted);
+    CHECK(scene.connectForm().values().playerName == "Ann");
+}
+
+TEST_CASE("after a refusal the next Connect uses the edited entries",
+          "[game][title][archipelago][assets]") {
+    const SessionGuard guard;
+    test::FakeRenderDevice device;
+    const Fixture f;
+    TitleScene scene;
+    REQUIRE(scene.open(device, titleContext(f)));
+    FakeConnector connector;
+    scene.setConnectorForTest(connector.fn());
+    chooseArchipelago(scene);
+    connectAs(scene, "Ann");
+    REQUIRE(connector.seen.playerName == "Ann");
+
+    ArchipelagoClient::current()->setConnectStateForTest(State::Refused);
+    scene.step(1, MenuInput{});
+    REQUIRE(scene.connectFormOpen());
+
+    connectAs(scene, "B"); // appends to the kept name
+
+    CHECK(connector.calls == 2);
+    CHECK(connector.seen.playerName == "AnnB");
+    CHECK(scene.loading());
+}
+
+TEST_CASE("Back on the form returns to the mode choice without connecting",
+          "[game][title][archipelago][assets]") {
+    const SessionGuard guard;
+    test::FakeRenderDevice device;
+    const Fixture f;
+    TitleScene scene;
+    REQUIRE(scene.open(device, titleContext(f)));
+    FakeConnector connector;
+    scene.setConnectorForTest(connector.fn());
+    chooseArchipelago(scene);
+    for (int i = 0; i < 5; ++i) {
+        scene.step(1, down());
+    }
+    scene.step(1, confirm()); // the Back row
+
+    CHECK_FALSE(scene.connectFormOpen());
+    CHECK(scene.startMenuOpen());
+    CHECK(connector.calls == 0);
+    const auto* client = ArchipelagoClient::current();
+    CHECK((client == nullptr || !client->archipelagoModeSelected()));
+}
+
+TEST_CASE("the loading text is plain unless an Archipelago attempt is under way",
+          "[game][title][archipelago][assets]") {
+    const SessionGuard guard;
+    test::FakeRenderDevice device;
+    const Fixture f;
+    TitleScene scene;
+    REQUIRE(scene.open(device, titleContext(f)));
+    CHECK(scene.loadingText() == "Loading...");
+}
+
 TEST_CASE("a connecting Archipelago game stays on the loading screen",
           "[game][title][archipelago][assets]") {
     const SessionGuard guard;
@@ -92,7 +305,7 @@ TEST_CASE("a connecting Archipelago game stays on the loading screen",
     CHECK(ticksToStart(scene, 3) <= 3);
 }
 
-TEST_CASE("a refused connection returns to the title menu and clears the mode",
+TEST_CASE("a refused connection returns to the connection form and clears the mode",
           "[game][title][archipelago][assets]") {
     const SessionGuard guard;
     test::FakeRenderDevice device;
@@ -109,11 +322,13 @@ TEST_CASE("a refused connection returns to the title menu and clears the mode",
     CHECK(scene.step(1, MenuInput{}) == TitleOutcome::Running);
     CHECK_FALSE(scene.loading());
     CHECK_FALSE(ArchipelagoClient::current()->archipelagoModeSelected());
-    CHECK(scene.startMenuOpen());
+    CHECK(scene.connectFormOpen());
+    CHECK_FALSE(scene.startMenuOpen());
+    CHECK(scene.connectForm().status() == TitleScene::kMessageRefused);
     CHECK(ticksToStart(scene, kHoldTicks) == kHoldTicks + 1);
 }
 
-TEST_CASE("a client that never started also returns to the title menu",
+TEST_CASE("a client that never started also returns to the connection form",
           "[game][title][archipelago][assets]") {
     const SessionGuard guard;
     test::FakeRenderDevice device;
@@ -128,7 +343,9 @@ TEST_CASE("a client that never started also returns to the title menu",
     CHECK(scene.step(1, MenuInput{}) == TitleOutcome::Running);
     CHECK_FALSE(scene.loading());
     CHECK_FALSE(ArchipelagoClient::current()->archipelagoModeSelected());
-    CHECK(scene.startMenuOpen());
+    CHECK(scene.connectFormOpen());
+    CHECK_FALSE(scene.startMenuOpen());
+    CHECK(scene.connectForm().status() == TitleScene::kMessageNotStarted);
 }
 
 TEST_CASE("backing out while waiting cancels the Archipelago start",
@@ -147,7 +364,9 @@ TEST_CASE("backing out while waiting cancels the Archipelago start",
     CHECK(scene.step(1, press(false, false, true)) == TitleOutcome::Running);
     CHECK_FALSE(scene.loading());
     CHECK_FALSE(ArchipelagoClient::current()->archipelagoModeSelected());
-    CHECK(scene.startMenuOpen());
+    CHECK(scene.connectFormOpen());
+    CHECK_FALSE(scene.startMenuOpen());
+    CHECK(scene.connectForm().status() == TitleScene::kMessageCancelled);
 }
 
 TEST_CASE("choosing Local is never held, even while Archipelago is connecting",

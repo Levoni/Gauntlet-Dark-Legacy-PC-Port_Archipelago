@@ -147,13 +147,15 @@ MenuInput readPlayerMenuInput(const Input& input, const GameConfig& config, s32 
     source.text = typing;
     return readMenuInput(input, menuBindings(config, player), source);
 }
-MenuInput readSharedMenuInput(const Input& input, const GameConfig& config) {
+MenuInput readSharedMenuInput(const Input& input, const GameConfig& config, bool typing) {
     // Keyboard recovery remains available at the title even if every player is unassigned.
     const auto devices = controlDevices(config, input);
     const bool assignedKeyboard = std::ranges::any_of(devices, &ControlDevice::keyboard);
-    auto result = readMenuInput(input, config.menu, {!assignedKeyboard, MenuInputSource::kNoPad});
+    MenuInputSource shared{!assignedKeyboard, MenuInputSource::kNoPad};
+    shared.text = typing;
+    auto result = readMenuInput(input, config.menu, shared);
     for (s32 player = 0; player < 4; ++player) {
-        const auto lane = readPlayerMenuInput(input, config, player);
+        const auto lane = readPlayerMenuInput(input, config, player, typing);
         result.up |= lane.up;
         result.down |= lane.down;
         result.left |= lane.left;
@@ -167,6 +169,13 @@ MenuInput readSharedMenuInput(const Input& input, const GameConfig& config) {
         result.downHeld |= lane.downHeld;
         result.leftHeld |= lane.leftHeld;
         result.rightHeld |= lane.rightHeld;
+    }
+    if (typing) {
+        // Whatever keyboard is in use types, whichever player it is assigned to.
+        const auto keys = readMenuInput(input, config.menu,
+                                        MenuInputSource{true, MenuInputSource::kNoPad}.typing());
+        result.typed = keys.typed;
+        result.erase = keys.erase;
     }
     return result;
 }

@@ -2,7 +2,10 @@
 
 #include <array>
 #include <filesystem>
+#include <functional>
 #include <memory>
+#include <optional>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -20,6 +23,7 @@
 #include "engine/ui/ModelSprite.h"
 #include "engine/ui/TextPainter.h"
 
+#include "game/menu/ArchipelagoConnectMenu.h"
 #include "game/menu/BurnDialogueScroll.h"
 #include "game/menu/MenuInput.h"
 #include "game/menu/OptionMenu.h"
@@ -62,6 +66,26 @@ public:
     /** Whether the menu is asking before quitting to the desktop. */
     bool quitConfirmOpen() const { return menuOpen() && m_quitConfirm; }
     bool optionsOpen() const { return m_optionsMenu.isOpen(); }
+    /** Whether the Archipelago server form is showing. */
+    bool connectFormOpen() const { return m_connectMenu.isOpen(); }
+    /** What the player is told when an Archipelago attempt ends without a connection. */
+    static constexpr std::string_view kMessageCancelled = "Connection cancelled.";
+    static constexpr std::string_view kMessageRefused =
+        "The server refused the connection. Check the player name and password.";
+    static constexpr std::string_view kMessageNotStarted =
+        "Could not start the connection. Check the address and port.";
+
+    /** The loading-screen text: the connecting label during an Archipelago attempt. */
+    std::string loadingText() const;
+
+    /** Starts the connection for the entered details; false when it could not start. */
+    using Connector = std::function<bool(const ArchipelagoConnection&)>;
+    /** TEST ONLY: replaces the real network start so scene tests open no socket. */
+    void setConnectorForTest(Connector connector) { m_connector = std::move(connector); }
+
+    /** Whether a form field is taking keys, so typing keys belong to it. */
+    bool typing() const { return m_connectMenu.editing(); }
+    const ArchipelagoConnectMenu& connectForm() const { return m_connectMenu; }
     bool loading() const { return m_loadingTimer > 0; }
     /**
      * TEST ONLY: enters the loading countdown as choosing Archipelago does, without calling
@@ -87,10 +111,12 @@ private:
     void loadFireFrames(RenderDevice& device);
     const Texture* staticTexture(std::string_view name, u32 frame = 0);
     void drawGlowText(s32 x, s32 y, std::string_view label);
-    enum class LoadHold : u8 { None, Wait, Cancel };
+    enum class LoadHold : u8 { None, Wait, Cancelled, Refused, NotStarted };
     static LoadHold archipelagoHold(const MenuInput& input);
     TitleOutcome stepLoading(s32 ticks, const MenuInput& input);
-    void cancelLoading();
+    void cancelLoading(LoadHold cause);
+    void openConnectForm();
+    void stepConnectForm(const MenuInput& rawInput);
     void openTitleMenu(bool startMenu = false);
     void openQuitConfirm();
     void openOptionsMenu();
@@ -122,6 +148,9 @@ private:
     Mat4 m_pointerTransform{1};
     MenuTextures m_menuTextures;
     OptionMenu m_titleMenu;
+    ArchipelagoConnectMenu m_connectMenu;
+    std::optional<ArchipelagoConnection> m_lastConnection; ///< what the player last connected with
+    Connector m_connector; ///< TEST ONLY; empty means the real client
     SettingsMenu m_optionsMenu;
     BurnDialogueScroll m_fire;
     std::vector<const Image*> m_fireMasks;

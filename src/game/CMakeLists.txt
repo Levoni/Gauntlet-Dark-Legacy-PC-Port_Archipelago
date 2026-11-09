@@ -11,6 +11,7 @@
 add_library(game STATIC
     netplay/AssetDigest.cpp
     menu/NetplayMenu.cpp
+    menu/ArchipelagoConnectMenu.cpp
     netplay/HostedRoom.cpp
     rollback/InputCommand.cpp
     rollback/InputTimeline.cpp

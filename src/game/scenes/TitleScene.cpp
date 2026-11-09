@@ -50,6 +50,7 @@ constexpr s32 kMenuQuit = 15;
 constexpr s32 kMenuArchipelago = 20;
 constexpr s32 kConfirmYes = 1;
 constexpr usize kQuitRow = 2; ///< where Quit to Desktop stands in the title menu
+constexpr usize kArchipelagoRow = 2; ///< where Archipelago stands in the Local / Netplay menu
 constexpr Rect kOptionsBurnArea{290.0f, 142.0f, 224.0f, 172.0f};
 constexpr Color kGlowColor = Color::rgba(130, 0, 234);
 
@@ -73,22 +74,29 @@ void clearArchipelagoMode() {
     }
 }
 
-/** Selects Archipelago mode on the session client and connects it; false on failure. */
-bool selectArchipelago() {
+/**
+ * Selects Archipelago mode on the session client and connects it to the server the player
+ * entered; false on failure. A client left over from an earlier attempt is shut down first so
+ * the new address, name and password take effect.
+ */
+bool selectArchipelago(const ArchipelagoConnection& connection) {
     auto& client = archipelago::ArchipelagoClient::session();
+    if (client.isInitialized()) {
+        client.shutdown();
+    }
     client.setArchipelagoModeSelected(true);
-    if (!client.isInitialized() &&
-        !client.init("Gauntlet Dark Legacy", "localhost:38281", "LevonGDL", "")) {
+    if (!client.init("Gauntlet Dark Legacy", connection.serverUrl(), connection.playerName,
+                     connection.password)) {
         log::error("Archipelago: Failed to initialize client");
         client.setArchipelagoModeSelected(false);
         return false;
     }
-    if (!client.isConnected() && !client.start()) {
+    if (!client.start()) {
         log::error("Archipelago: Failed to start connection");
         client.setArchipelagoModeSelected(false);
         return false;
     }
-    log::info("Archipelago: Successfully connected to server");
+    log::info("Archipelago: Connecting to {} as {}", connection.serverUrl(), connection.playerName);
     return true;
 }
 
@@ -139,6 +147,7 @@ void TitleScene::close() {
     }
     m_music = kNoSound;
     m_titleMenu.close();
+    m_connectMenu.close();
     m_startMenu = false;
     m_quitConfirm = false;
     m_optionsMenu.close();
@@ -356,6 +365,11 @@ TitleOutcome TitleScene::step(s32 ticks, const MenuInput& rawInput) {
         return TitleOutcome::Running;
     }
 
+    if (m_connectMenu.isOpen()) {
+        stepConnectForm(rawInput);
+        return TitleOutcome::Running;
+    }
+
     if (m_titleMenu.isOpen()) {
         const MenuEvent event = m_titleMenu.update(input, ticks);
         if (m_quitConfirm) {
@@ -388,10 +402,7 @@ TitleOutcome TitleScene::step(s32 ticks, const MenuInput& rawInput) {
             return TitleOutcome::Netplay;
         } else if (event.action == MenuAction::Choice && event.code == kMenuArchipelago) {
             playMenuSound(kSoundSelect);
-            if (selectArchipelago()) {
-                m_titleMenu.close();
-                m_loadingTimer = kLoadingTicks;
-            }
+            openConnectForm();
         } else if (event.action == MenuAction::Choice && event.code == kMenuOptions) {
             playMenuSound(kSoundSelect);
             openOptionsMenu();
@@ -434,16 +445,17 @@ TitleScene::LoadHold TitleScene::archipelagoHold(const MenuInput& input) {
     switch (client->connectState()) {
     case archipelago::ArchipelagoClient::ConnectState::Ready: return LoadHold::None;
     case archipelago::ArchipelagoClient::ConnectState::Connecting:
-        return input.back || input.pointerBack ? LoadHold::Cancel : LoadHold::Wait;
-    default: return LoadHold::Cancel; // Refused, or Idle because init/start failed
+        return input.back || input.pointerBack ? LoadHold::Cancelled : LoadHold::Wait;
+    case archipelago::ArchipelagoClient::ConnectState::Refused: return LoadHold::Refused;
+    default: return LoadHold::NotStarted; // Idle: init/start failed
     }
 }
 
 /** Counts the loading screen down; starts the game once any Archipelago hold is released. */
 TitleOutcome TitleScene::stepLoading(s32 ticks, const MenuInput& input) {
     const LoadHold hold = archipelagoHold(input);
-    if (hold == LoadHold::Cancel) {
-        cancelLoading();
+    if (hold != LoadHold::None && hold != LoadHold::Wait) {
+        cancelLoading(hold);
         return TitleOutcome::Running;
     }
     // Waiting for slot data keeps the loading screen up: the timer never reaches 0.
@@ -453,19 +465,69 @@ TitleOutcome TitleScene::stepLoading(s32 ticks, const MenuInput& input) {
     return m_loadingTimer == 0 ? TitleOutcome::StartGame : TitleOutcome::Running;
 }
 
-/** Abandons an Archipelago start and returns to the Local / Netplay / Archipelago menu. */
-void TitleScene::cancelLoading() {
-    log::warn("Archipelago: connection refused or cancelled; returning to the title menu");
+/**
+ * Abandons an Archipelago start and returns to the connection form with the entries kept and
+ * a message saying why. The attempt is stopped so it cannot keep retrying behind the menu.
+ */
+void TitleScene::cancelLoading(LoadHold cause) {
+    log::warn("Archipelago: connection did not complete; returning to the connection form");
     m_loadingTimer = 0;
     clearArchipelagoMode();
+    archipelago::ArchipelagoClient::shutdownSession();
     m_glowHidden = false;
     m_idle = kIdleTicks;
-    openTitleMenu(true);
+    m_startMenu = false;
+    m_quitConfirm = false;
+    std::string_view message = kMessageNotStarted;
+    if (cause == LoadHold::Cancelled) {
+        message = kMessageCancelled;
+    } else if (cause == LoadHold::Refused) {
+        message = kMessageRefused;
+    }
+    m_connectMenu.open(m_lastConnection, std::string(message));
+}
+
+/** Choosing Archipelago asks for the server details first; nothing connects until Connect. */
+void TitleScene::openConnectForm() {
+    m_titleMenu.close();
+    m_connectMenu.open(m_lastConnection);
+}
+
+/** Drives the connection form; Connect starts Archipelago mode and the loading hold. */
+void TitleScene::stepConnectForm(const MenuInput& rawInput) {
+    m_glowHidden = true;
+    m_idle = kIdleTicks;
+    const auto event = m_connectMenu.update(rawInput);
+    if (event.action == ArchipelagoConnectMenu::Action::Back) {
+        playMenuSound(kSoundSelect);
+        m_connectMenu.close();
+        openTitleMenu(true);
+        m_titleMenu.focus(kArchipelagoRow);
+    } else if (event.action == ArchipelagoConnectMenu::Action::Connect) {
+        playMenuSound(kSoundSelect);
+        m_lastConnection = m_connectMenu.values();
+        const bool started =
+            m_connector ? m_connector(*m_lastConnection) : selectArchipelago(*m_lastConnection);
+        if (started) {
+            m_connectMenu.close();
+            m_loadingTimer = kLoadingTicks;
+        } else {
+            m_connectMenu.setStatus(std::string(kMessageNotStarted));
+        }
+    }
 }
 
 void TitleScene::beginLoadingForTest() {
     m_titleMenu.close();
     m_loadingTimer = kLoadingTicks;
+}
+
+std::string TitleScene::loadingText() const {
+    const auto* const client = archipelago::ArchipelagoClient::current();
+    if (m_lastConnection.has_value() && client != nullptr && client->archipelagoModeSelected()) {
+        return connectingLabel(*m_lastConnection);
+    }
+    return std::string(text("title.loading"));
 }
 
 void TitleScene::openTitleMenu(bool startMenu) {
@@ -564,8 +626,9 @@ void TitleScene::render(RenderDevice& device, const Mat4& frameProjection, f32 f
                       Color::white().withAlpha(m_glowOpacity));
     }
     if (m_loadingTimer > 0) {
-        drawGlowText(kTextCenterX, kTextY, text("title.loading"));
-    } else if (!m_titleMenu.isOpen() && !m_optionsMenu.isOpen() && !m_fire.active()) {
+        drawGlowText(kTextCenterX, kTextY, loadingText());
+    } else if (!m_titleMenu.isOpen() && !m_optionsMenu.isOpen() && !m_fire.active() &&
+               !m_connectMenu.isOpen()) {
         drawGlowText(kTextCenterX, kTextY, text("title.pressStart"));
     }
     m_fire.draw(m_canvas);
@@ -575,6 +638,7 @@ void TitleScene::render(RenderDevice& device, const Mat4& frameProjection, f32 f
         m_titleMenu.draw(m_canvas, m_text, m_menuTextures);
     }
     m_canvas.end();
+    m_connectMenu.render(device, frameProjection, frameWidth, frameHeight);
 }
 
 } // namespace gdl::game

@@ -72,7 +72,9 @@ MenuInput readMenuInput(const Input& input, const MenuBindings& bindings,
 MenuInputSource playerInputSource(const Input& input, const GameConfig& config, s32 player);
 MenuInput readPlayerMenuInput(const Input& input, const GameConfig& config, s32 player,
                               bool typing = false);
-MenuInput readSharedMenuInput(const Input& input, const GameConfig& config);
+/** With `typing`, letter, digit, space and Backspace keys type or erase (`typed`, `erase`)
+ * instead of steering, for a text field on a shared screen. */
+MenuInput readSharedMenuInput(const Input& input, const GameConfig& config, bool typing = false);
 /** Movie controls: a primary mouse press acts as Start; held buttons do not skip again.
  * Without a player, use the shared menu bindings; otherwise retain that player's bindings. */
 MenuInput readMovieMenuInput(const Input& input, const GameConfig& config,

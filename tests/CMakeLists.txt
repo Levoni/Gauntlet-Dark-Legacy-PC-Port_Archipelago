@@ -446,6 +446,7 @@ add_executable(tests
     game/menu/MenuInputTests.cpp
     game/menu/MainMenuFactoryTests.cpp
     game/menu/OptionMenuTests.cpp
+    game/menu/ArchipelagoConnectMenuTests.cpp
     game/scenes/TitleSceneTests.cpp
     game/scenes/TitleSceneArchipelagoTests.cpp
     game/scenes/IdleScreenTests.cpp

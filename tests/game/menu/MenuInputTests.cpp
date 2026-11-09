@@ -487,5 +487,23 @@ TEST_CASE("a text field takes the typing keys away from the menu", "[game][menu]
     REQUIRE(menu.typed.empty());
 }
 
+TEST_CASE("a shared menu read in typing mode delivers typed text and keeps Enter",
+          "[game][menu][input][archipelago]") {
+    const gdl::game::GameConfig config;
+    Input input;
+    input.beginPoll();
+    input.addTypedChar('w');
+    input.setKey(Key::Backspace, true);
+    input.setKey(Key::Enter, true);
 
+    const auto typing = gdl::game::readSharedMenuInput(input, config, true);
+    CHECK(typing.typed == "w");
+    CHECK(typing.erase);
+    CHECK_FALSE(typing.back); // Backspace erases instead of going back
+    CHECK(typing.select);     // Enter still confirms
+
+    const auto plain = gdl::game::readSharedMenuInput(input, config);
+    CHECK(plain.typed.empty());
+    CHECK_FALSE(plain.erase);
+}
 } // namespace

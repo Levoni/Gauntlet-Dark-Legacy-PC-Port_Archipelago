@@ -342,7 +342,8 @@ void Gauntlet::onUpdate(f64 deltaSeconds) {
     // Gameplay and editable menus own Escape; only passive screens treat it as quit.
     if (readMenuInput(input(), m_config.menu).escape && !m_play->scene.isOpen() &&
         !m_pause.isOpen() && !m_journey.has_value() &&
-        !(m_title.isOpen() && m_title.optionsOpen()) && !(m_select.isOpen() && m_select.typing())) {
+        !(m_title.isOpen() && (m_title.optionsOpen() || m_title.connectFormOpen())) &&
+        !(m_select.isOpen() && m_select.typing())) {
         requestQuit();
     }
 
@@ -444,7 +445,7 @@ void Gauntlet::updateMovie(f64 deltaSeconds) {
 
 void Gauntlet::updateTitle(f64 deltaSeconds) {
     const TitleOutcome outcome =
-        m_title.update(deltaSeconds, readSharedMenuInput(input(), m_config));
+        m_title.update(deltaSeconds, readSharedMenuInput(input(), m_config, m_title.typing()));
     if (outcome == TitleOutcome::Running) {
         return;
     }
