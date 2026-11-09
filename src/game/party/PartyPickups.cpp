@@ -120,24 +120,12 @@ std::optional<TheftComplaint> theftComplaint(s32 opener, s32 taker,
     return std::nullopt;
 }
 
-/** Reports the location a taken pickup stands for: the chest it came out of, the barrel it
- * came out of, else the floor location itself (runestone, legend, gargoyle key).
- * checkLevelLocation enforces the per-type toggle, seed validity and once-only dedupe, so a
- * pickup that is not a location, or whose toggle is off, sends nothing. */
+/** Reports the location a taken pickup stands for (a chest's, a barrel's or the floor
+ * location's own); see checkTakenPickupLocation. */
 void reportTakenLocation(const LevelWorld& world, const Chests& chests, const Breakables& barrels,
                          const Pickup& pickup) {
-    const std::string_view level = world.ref().directoryName();
-    if (const auto chest = chests.instanceHolding(pickup.item)) {
-        checkLevelLocation(level, *chest); // a chest's item reports the chest's location
-        return;
-    }
-    if (const auto barrel = barrels.instanceReleasing(pickup.item)) {
-        // The player was handed the seed's item only when the barrel was swapped; a listed
-        // barrel that kept its vanilla contents leaves the server's item to arrive by echo.
-        checkLevelLocation(level, *barrel, barrels.swapped(*barrel));
-        return;
-    }
-    checkLevelLocation(level, static_cast<int64_t>(world.placedItems().item(pickup.item).instance));
+    checkTakenPickupLocation(world.ref().directoryName(), chests, barrels, pickup.item,
+                             static_cast<int64_t>(world.placedItems().item(pickup.item).instance));
 }
 
 } // namespace

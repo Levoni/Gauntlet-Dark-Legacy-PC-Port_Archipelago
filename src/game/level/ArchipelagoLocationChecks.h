@@ -3,7 +3,12 @@
 #include <cstdint>
 #include <string_view>
 
+#include "engine/core/Types.h"
+
 namespace gdl::game {
+
+class Breakables;
+class Chests;
 
 /** Resolves (levelName, layout instanceId) to its Archipelago location and reports it checked,
  * enforcing the location type's randomization toggle. No-op when there is no active client, no
@@ -14,5 +19,14 @@ namespace gdl::game {
  * for a location reported without handing over its item (a chest destroyed with its item
  * still inside). Game thread only. */
 void checkLevelLocation(std::string_view levelName, int64_t instanceId, bool obtained = true);
+
+/** Reports the location a taken pickup stands for. @p item is the placed item number taken.
+ * It stands for the chest that holds it, else the barrel that dropped it (the seed's item was
+ * handed over only if the barrel was swapped to it; a listed barrel that kept its vanilla
+ * contents leaves the server's item to arrive by echo), else the floor location whose layout
+ * instance is @p placedInstance (-1 for a pickup that is not a layout instance). A pickup that
+ * is no location sends nothing. Game thread only. */
+void checkTakenPickupLocation(std::string_view levelName, const Chests& chests,
+                              const Breakables& barrels, usize item, int64_t placedInstance);
 
 } // namespace gdl::game

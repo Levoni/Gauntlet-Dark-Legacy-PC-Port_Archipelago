@@ -96,6 +96,9 @@ public:
     void changeContents(usize index, s32 record) {
         if (index < m_sim.barrels.size() && standing(index)) {
             m_sim.barrels[index].contents = record;
+            // The seed's item is no longer what the barrel gives, so taking it must not
+            // swallow the server's echo of the seed's item (it is delivered by the echo).
+            std::erase(m_swapped, m_sim.barrels[index].instance);
         }
     }
     /** Points the standing item-holding barrel whose ItemInstance index is @p instance at record

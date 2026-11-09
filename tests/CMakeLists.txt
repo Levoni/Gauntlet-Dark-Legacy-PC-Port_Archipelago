@@ -148,6 +148,7 @@ add_executable(tests
     game/level/LockedGatesCheckpointTests.cpp
     game/level/BreakablesCheckpointTests.cpp
     game/level/BreakablesArchipelagoTests.cpp
+    game/level/ArchipelagoTakenPickupTests.cpp
     game/level/SafeRocksCheckpointTests.cpp
     game/level/StaticSceneryCheckpointTests.cpp
     game/level/RubbleCheckpointTests.cpp

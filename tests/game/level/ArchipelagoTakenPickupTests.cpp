@@ -1,0 +1,219 @@
+#include <cstdint>
+#include <filesystem>
+#include <string>
+#include <string_view>
+#include <vector>
+
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
+
+#include "engine/archipelago/ArchipelagoClient.h"
+
+#include "../../engine/world/SampleLevel.h"
+#include "FakeRenderDevice.h"
+#include "game/level/ArchipelagoLocationChecks.h"
+#include "game/level/Breakables.h"
+#include "game/level/Chests.h"
+
+// These tests need no game data: they drive the report a taken pickup makes with a synthetic
+// level, so the barrel-to-location wiring stays covered where the real-level tests skip.
+namespace {
+using namespace gdl;
+using namespace gdl::game;
+using gdl::archipelago::ArchipelagoClient;
+
+constexpr s32 kBarrelInstance = 14; // "Town - Fields - Barrel 1", location 29 of LEVELG1
+constexpr s32 kBarrelLocation = 29;
+constexpr s32 kRunestoneInstance = 466; // "Town - Fields - Runestone", location 62 of LEVELG1
+constexpr s32 kRunestoneLocation = 62;
+constexpr int64_t kAppleItem = 1010;
+constexpr usize kDroppedItem = 5; // the placed item number the barrel's drop would have
+constexpr usize kOtherItem = 6;
+constexpr s32 kSomeRecord = 1;
+
+/** A client one connection in, with a send observer and the Apple the seed put at the
+ * barrel's location. */
+struct Session {
+    ArchipelagoClient client;
+    std::vector<int64_t> sent;
+
+    explicit Session(bool ready = true) {
+        ArchipelagoClient::resetSessionForTest();
+        client.markActive();
+        client.setArchipelagoModeSelected(true);
+        if (ready) {
+            client.setConnectStateForTest(ArchipelagoClient::ConnectState::Ready);
+        }
+        client.setOwnSlotForTest(ArchipelagoClient::kTestOwnSlot);
+        ArchipelagoClient::ingestItemClearForTest();
+        client.bindCheckedSession("seed", 1);
+        client.loadReceivedLedger("");
+        ArchipelagoClient::ingestValidLocationsForTest("[29,62]");
+        client.cacheAssignmentForTest(kBarrelLocation, "Apple");
+        client.setSendObserverForTest([this](int64_t id) { sent.push_back(id); });
+    }
+    ~Session() { ArchipelagoClient::resetSessionForTest(); }
+    Session(const Session&) = delete;
+    Session& operator=(const Session&) = delete;
+
+    static void barrelsOn(std::string_view value = "true") {
+        ArchipelagoClient::ingestSlotOptionForTest(ArchipelagoClient::kBarrelRandomizationKey,
+                                                   std::string{value});
+    }
+    /** The item ids the server's echoes left pending for the player. */
+    std::vector<int64_t> pending() {
+        client.pumpReceipts();
+        std::vector<int64_t> ids;
+        for (const auto& item : client.takePendingItems()) {
+            ids.push_back(item.itemId);
+        }
+        return ids;
+    }
+};
+
+/** One item-holding barrel at ItemInstance index 14, in a level of fourteen fillers. */
+struct OneBarrel {
+    test::FakeRenderDevice device;
+    WorldLayout layout;
+    ItemArchive items;
+    Breakables barrels;
+    Chests chests;
+
+    explicit OneBarrel(std::string_view name) {
+        const auto directory = test::sampleLevel(name);
+        std::string instances;
+        for (s32 i = 0; i < kBarrelInstance; ++i) {
+            instances += R"({"info":1,"position":[500,0,0],"params":[0,0,0,0,0,0,0,0,0,0,0,0]},)";
+        }
+        instances += R"({"info":0,"position":[0,0,0],"params":[1,0,0,0,0,0,0,0,0,0,0,0]})";
+        writeTextFile(directory / "world.json",
+                      R"({"objects":[{"name":"WALL","position":[0,0,0],"flags":4100}],
+          "itemInfos":[
+            {"type":2,"subtype":43,"name":"BARREL","radius":1,"height":3,"armor":1,"hitPoints":5},
+            {"type":1,"subtype":2,"name":"KEY","radius":1,"value":1}],
+          "itemInstances":[)" +
+                          instances + "]}");
+        writeTextFile(directory / "animations.json", R"({"trees":[
+          {"name":"BARREL","nodes":[{"name":"ROOT","object":"WALL","parent":-1,"position":[0,0,0]}],
+           "sequences":[{"name":"WHOLE","frames":2,"rate":30},
+             {"name":"ACTIVE","frames":45,"rate":30,
+              "tracks":[{"node":0,"flags":2,"frames":[0,44],"values":[0,1.3]}]},
+             {"name":"DONE","frames":0}]}]})");
+        REQUIRE(layout.load(directory));
+        REQUIRE(items.load(directory));
+        REQUIRE(barrels.bind(device, layout, AssetScope(items), nullptr));
+        barrels.setPlayerCount(1);
+        REQUIRE(barrels.size() == 1);
+    }
+
+    /** The barrel dropped placed item kDroppedItem and the player took it. */
+    void take(usize item = kDroppedItem, int64_t placedInstance = -1) {
+        checkTakenPickupLocation("LEVELG1", chests, barrels, item, placedInstance);
+    }
+};
+} // namespace
+
+TEST_CASE("a taken swapped barrel item reports the barrel's location and swallows the echo",
+          "[archipelago][barrel][taken-pickup][receipts]") {
+    Session s;
+    Session::barrelsOn();
+    OneBarrel level("taken-swapped");
+    REQUIRE(level.barrels.applyArchipelagoItem(kBarrelInstance, kSomeRecord, 0));
+    level.barrels.noteReleased(0, kDroppedItem);
+    level.take();
+    CHECK(s.sent == std::vector<int64_t>{kBarrelLocation});
+    ArchipelagoClient::ingestItemReceivedForTest(kAppleItem); // the server's echo
+    CHECK(s.pending().empty());                               // the player already has it
+}
+
+TEST_CASE("a listed barrel that kept its contents reports and leaves the echo to arrive",
+          "[archipelago][barrel][taken-pickup][receipts]") {
+    Session s;
+    Session::barrelsOn();
+    OneBarrel level("taken-vanilla");
+    level.barrels.noteReleased(0, kDroppedItem); // never swapped
+    level.take();
+    CHECK(s.sent == std::vector<int64_t>{kBarrelLocation});
+    ArchipelagoClient::ingestItemReceivedForTest(kAppleItem);
+    CHECK(s.pending() == std::vector<int64_t>{kAppleItem}); // the seed's item is delivered
+}
+
+TEST_CASE("potion magic on a swapped barrel leaves the seed's item to arrive by echo",
+          "[archipelago][barrel][taken-pickup][receipts]") {
+    Session s;
+    Session::barrelsOn();
+    OneBarrel level("taken-perk");
+    REQUIRE(level.barrels.applyArchipelagoItem(kBarrelInstance, kSomeRecord, 0));
+    CHECK(level.barrels.swapped(kBarrelInstance));
+    level.barrels.changeContents(0, kSomeRecord + 1); // the perk turns it into something else
+    CHECK_FALSE(level.barrels.swapped(kBarrelInstance));
+    level.barrels.noteReleased(0, kDroppedItem);
+    level.take();
+    CHECK(s.sent == std::vector<int64_t>{kBarrelLocation});
+    ArchipelagoClient::ingestItemReceivedForTest(kAppleItem);
+    CHECK(s.pending() == std::vector<int64_t>{kAppleItem});
+}
+
+TEST_CASE("a barrel location is reported once however often its item is taken",
+          "[archipelago][barrel][taken-pickup]") {
+    Session s;
+    Session::barrelsOn();
+    OneBarrel level("taken-once");
+    level.barrels.noteReleased(0, kDroppedItem);
+    level.take();
+    level.take();
+    CHECK(s.sent == std::vector<int64_t>{kBarrelLocation});
+}
+
+TEST_CASE("with barrel randomization off, absent or invalid a taken barrel item sends nothing",
+          "[archipelago][barrel][taken-pickup]") {
+    Session s;
+    const auto value = GENERATE(as<std::string_view>{}, "", "false", "0", "maybe", "[1]");
+    if (!value.empty()) {
+        Session::barrelsOn(value);
+    }
+    OneBarrel level("taken-off");
+    level.barrels.noteReleased(0, kDroppedItem);
+    level.take();
+    CHECK(s.sent.empty());
+}
+
+TEST_CASE("a taken barrel item sends nothing when the location is not in the seed",
+          "[archipelago][barrel][taken-pickup]") {
+    Session s;
+    Session::barrelsOn();
+    ArchipelagoClient::ingestValidLocationsForTest("[62]");
+    OneBarrel level("taken-unlisted");
+    level.barrels.noteReleased(0, kDroppedItem);
+    level.take();
+    CHECK(s.sent.empty());
+}
+
+TEST_CASE("a taken barrel item sends nothing before the connection is ready",
+          "[archipelago][barrel][taken-pickup]") {
+    Session s(/*ready=*/false);
+    Session::barrelsOn();
+    OneBarrel level("taken-offline");
+    level.barrels.noteReleased(0, kDroppedItem);
+    level.take();
+    CHECK(s.sent.empty());
+}
+
+TEST_CASE("a pickup no barrel dropped still reports the floor location it stands for",
+          "[archipelago][barrel][taken-pickup]") {
+    Session s;
+    Session::barrelsOn();
+    OneBarrel level("taken-floor");
+    level.barrels.noteReleased(0, kDroppedItem);
+    level.take(kOtherItem, kRunestoneInstance); // a runestone, not the barrel's drop
+    CHECK(s.sent == std::vector<int64_t>{kRunestoneLocation});
+}
+
+TEST_CASE("a pickup that is no location sends nothing", "[archipelago][barrel][taken-pickup]") {
+    Session s;
+    Session::barrelsOn();
+    OneBarrel level("taken-none");
+    level.barrels.noteReleased(0, kDroppedItem);
+    level.take(kOtherItem, -1);
+    CHECK(s.sent.empty());
+}

@@ -2,6 +2,9 @@
 
 #include "engine/archipelago/ArchipelagoClient.h"
 
+#include "game/level/Breakables.h"
+#include "game/level/Chests.h"
+
 namespace gdl::game {
 
 namespace {
@@ -34,6 +37,19 @@ void checkLevelLocation(std::string_view levelName, int64_t instanceId, bool obt
         // server's echo of it must not be applied a second time.
         client->checkLocation(location->archipelagoId, obtained);
     }
+}
+
+void checkTakenPickupLocation(std::string_view levelName, const Chests& chests,
+                              const Breakables& barrels, usize item, int64_t placedInstance) {
+    if (const auto chest = chests.instanceHolding(item)) {
+        checkLevelLocation(levelName, *chest); // a chest's item reports the chest's location
+        return;
+    }
+    if (const auto barrel = barrels.instanceReleasing(item)) {
+        checkLevelLocation(levelName, *barrel, barrels.swapped(*barrel));
+        return;
+    }
+    checkLevelLocation(levelName, placedInstance);
 }
 
 } // namespace gdl::game

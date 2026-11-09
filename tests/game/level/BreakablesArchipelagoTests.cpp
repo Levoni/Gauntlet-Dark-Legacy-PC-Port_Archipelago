@@ -98,6 +98,18 @@ TEST_CASE("a swapped barrel reports as swapped and the others do not", "[barrel]
     CHECK_FALSE(f.barrels.swapped(0));
 }
 
+TEST_CASE("potion magic changing a swapped barrel's contents ends its swapped state",
+          "[barrel][breakables]") {
+    Fixture f("barrel-ap-perk");
+    REQUIRE(f.barrels.applyArchipelagoItem(1, 7, 0));
+    REQUIRE(f.barrels.swapped(1));
+    f.barrels.changeContents(indexOfInstance(f.barrels, 5), 6); // another barrel: no effect
+    CHECK(f.barrels.swapped(1));
+    f.barrels.changeContents(indexOfInstance(f.barrels, 1), 6);
+    CHECK(f.barrels.barrel(indexOfInstance(f.barrels, 1)).contents == 6);
+    CHECK_FALSE(f.barrels.swapped(1));
+}
+
 TEST_CASE("a holding barrel remembers the pickup it dropped", "[barrel][breakables]") {
     Fixture f("barrel-ap-released");
     const usize holding = indexOfInstance(f.barrels, 1);
