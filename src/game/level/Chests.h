@@ -174,6 +174,15 @@ public:
     std::optional<ContentsNames> shutContentsNames(s32 instance) const;
     /** What came out of an opened chest lies in it as dropped item number `item`. */
     void hold(usize chest, s32 item);
+    /** The layout instance of the open chest that holds dropped item number `item`, or nullopt
+     * when no chest does. A picked-up chest item reports its chest's location through this. */
+    std::optional<s32> instanceHolding(usize item) const;
+    /** Whether a chest's location is reported the moment its lid is up: it holds nothing that
+     * could be picked up (a released Death, a bomb, an empty or gold chest), so no pickup will
+     * report it. Every other chest reports when its item is taken. */
+    static bool reportsOnOpen(const Chest& chest, bool explodes) {
+        return explodes || chest.held < 0;
+    }
     /** The open chest `visitor` is against that still holds something (touching it is how
      * what is inside is reached), or -1. */
     s32 holdingTouchedBy(const ChestVisitor& visitor) const;

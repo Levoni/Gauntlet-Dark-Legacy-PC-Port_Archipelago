@@ -120,12 +120,17 @@ std::optional<TheftComplaint> theftComplaint(s32 opener, s32 taker,
     return std::nullopt;
 }
 
-/** Reports the floor location a taken pickup stands for (barrel contents, runestone, legend,
- * gargoyle key). checkLevelLocation enforces the per-type toggle, seed validity and once-only
- * dedupe, so a pickup that is not a location, or whose toggle is off, sends nothing. */
-void reportTakenLocation(const LevelWorld& world, const Pickup& pickup) {
-    checkLevelLocation(world.ref().directoryName(),
-                       static_cast<int64_t>(world.placedItems().item(pickup.item).instance));
+/** Reports the location a taken pickup stands for: the chest it came out of, else the floor
+ * location itself (barrel contents, runestone, legend, gargoyle key). checkLevelLocation
+ * enforces the per-type toggle, seed validity and once-only dedupe, so a pickup that is not a
+ * location, or whose toggle is off, sends nothing. */
+void reportTakenLocation(const LevelWorld& world, const Chests& chests, const Pickup& pickup) {
+    const std::string_view level = world.ref().directoryName();
+    if (const auto chest = chests.instanceHolding(pickup.item)) {
+        checkLevelLocation(level, *chest); // a chest's item reports the chest's location
+        return;
+    }
+    checkLevelLocation(level, static_cast<int64_t>(world.placedItems().item(pickup.item).instance));
 }
 
 } // namespace
@@ -406,7 +411,7 @@ std::optional<s32> PartyPickups::take(const Pickup& pickup, std::span<PlayerRunt
         // Taken means accepted with a remainder recorded: a refused pickup leaves `left`
         // empty and a failed publish is not accepted, so neither reports.
         if (decision.accepted && decision.left.has_value()) {
-            reportTakenLocation(services.world, pickup);
+            reportTakenLocation(services.world, services.fixtures.chests(), pickup);
         }
         return decision.left;
     }
@@ -422,7 +427,7 @@ std::optional<s32> PartyPickups::take(const Pickup& pickup, std::span<PlayerRunt
         }
         return std::nullopt;
     }
-    reportTakenLocation(world, pickup);
+    reportTakenLocation(world, services.fixtures.chests(), pickup);
     // Gold, keys, potions, good food and powerups are picked up with a gesture, out of the
     // tower; bad food is gagged on anywhere.
     const auto kind = static_cast<ItemKind>(pickup.subtype);

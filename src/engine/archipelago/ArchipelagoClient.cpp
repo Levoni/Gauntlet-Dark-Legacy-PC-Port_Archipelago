@@ -370,6 +370,14 @@ void ArchipelagoClient::shutdown() {
     // Runs even when never initialized (no APCpp calls) so a reused client has no stale data.
     clearAssignments();
     m_progression.reset();
+    m_received = ReceivedLedger{};
+    m_ledgerLoaded = false;
+    m_receiptsBound.store(false);
+    {
+        const std::scoped_lock lock(m_inboxMutex);
+        m_inbox.clear();
+        m_receiptCount = 0;
+    }
 }
 
 void ArchipelagoClient::clearAssignments() {
@@ -479,13 +487,26 @@ void ArchipelagoClient::sendLocationCheck(int64_t locationId) {
     }
 }
 
-void ArchipelagoClient::checkLocation(int64_t locationId) {
+void ArchipelagoClient::noteLocalObtain(int64_t locationId) {
+    const auto found = assignment(locationId);
+    if (!found || found->player != ownSlot()) {
+        return; // another player's item: nothing comes back to us
+    }
+    if (const ItemMapping* const mapping = getItemMapping(found->itemName)) {
+        m_received.noteObtained(mapping->archipelagoId);
+    }
+}
+
+void ArchipelagoClient::checkLocation(int64_t locationId, bool obtained) {
     if (!m_archipelagoModeSelected || connectState() != ConnectState::Ready ||
         !isValidLocation(locationId)) {
         return;
     }
     if (!m_checked.add(locationId)) {
         return; // already sent this session
+    }
+    if (obtained) {
+        noteLocalObtain(locationId); // before the send: the echo can never beat its credit
     }
     if (m_sendObserver) {
         m_sendObserver(locationId);
@@ -499,7 +520,9 @@ void ArchipelagoClient::setSendObserverForTest(std::function<void(int64_t)> obse
 }
 
 void ArchipelagoClient::bindCheckedSession(std::string seed, int slot) {
+    m_received.bindSession(seed, slot);
     m_checked.bindSession(std::move(seed), slot);
+    m_receiptsBound.store(true);
 }
 
 std::string ArchipelagoClient::checkedLocationsJson() const {
@@ -508,6 +531,51 @@ std::string ArchipelagoClient::checkedLocationsJson() const {
 
 bool ArchipelagoClient::loadCheckedLocations(const std::string& json) {
     return m_checked.loadJson(json);
+}
+
+bool ArchipelagoClient::loadReceivedLedger(const std::string& json) {
+    if (m_ledgerLoaded) {
+        return false; // the in-memory ledger is newer than the file
+    }
+    m_ledgerLoaded = true;
+    return !json.empty() && m_received.loadJson(json);
+}
+
+std::string ArchipelagoClient::receivedLedgerJson() const {
+    return m_received.toJson();
+}
+
+void ArchipelagoClient::pumpReceipts() {
+    if (!m_receiptsBound.load() || !m_ledgerLoaded) {
+        return;
+    }
+    std::vector<Receipt> batch;
+    {
+        const std::scoped_lock lock(m_inboxMutex);
+        batch.swap(m_inbox);
+    }
+    for (const Receipt& receipt : batch) {
+        m_received.process(receipt);
+    }
+}
+
+std::vector<PendingItem> ArchipelagoClient::takePendingItems() {
+    return m_received.takePending();
+}
+
+const ItemMapping* ArchipelagoClient::findItemMappingById(int64_t itemId) {
+    static const std::unordered_map<int64_t, const ItemMapping*> byId = [] {
+        std::unordered_map<int64_t, const ItemMapping*> table;
+        for (const auto& [name, mapping] : getAllItemMappings()) {
+            table.emplace(mapping.archipelagoId, &mapping);
+        }
+        for (const auto& [name, mapping] : getProgressionItemMappings()) {
+            table.emplace(mapping.archipelagoId, &mapping);
+        }
+        return table;
+    }();
+    const auto found = byId.find(itemId);
+    return found == byId.end() ? nullptr : found->second;
 }
 
 bool ArchipelagoClient::connectedForGoal() const {
@@ -801,6 +869,14 @@ void ArchipelagoClient::onItemClear() {
     self->m_scoutsRequested.store(false);
     self->m_sessionBound.store(false);
     self->m_goalReported.store(false);
+    // The server replays the whole item list from position one: restart the count and forget
+    // receipts not yet pumped (they come again), and hold new ones until the session is rebound.
+    self->m_receiptsBound.store(false);
+    {
+        const std::scoped_lock lock(self->m_inboxMutex);
+        self->m_inbox.clear();
+        self->m_receiptCount = 0;
+    }
     // Every connection starts from a clean slate: options come back with the slot data and
     // the owned items are replayed one by one.
     self->m_progression.reset();
@@ -814,6 +890,10 @@ void ArchipelagoClient::onItemReceived(int64_t itemId, bool notifyPlayer) {
     ArchipelagoClient* const self = g_instance.load();
     if (self == nullptr) {
         return;
+    }
+    {
+        const std::scoped_lock lock(self->m_inboxMutex);
+        self->m_inbox.push_back({itemId, ++self->m_receiptCount});
     }
     if (self->m_progression.addItem(itemId)) {
         log::info("Archipelago: Item received - ItemID: {}, Notify: {} (progression item owned)",
@@ -1132,6 +1212,7 @@ void ArchipelagoClient::updateDebugInfo() {
         return;
     }
     pollScouts();
+    pumpReceipts();
     if (m_debugInfoPrinted || AP_GetConnectionStatus() != AP_ConnectionStatus::Authenticated) {
         return;
     }

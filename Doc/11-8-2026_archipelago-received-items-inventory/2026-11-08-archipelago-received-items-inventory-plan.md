@@ -1,3 +1,5 @@
+> **Status: implemented 2026-11-08.** Deviations from the steps below: the scout wait (`echoInfoReady`, `connectedAtForTest`, the time argument of `pumpReceipts` and its timing tests) was removed per the developer; no commits were made by the agent.
+
 # Archipelago Received Items Inventory Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use subagent-driven-development (recommended) or executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
@@ -481,7 +483,7 @@ git commit -m "feat: add the Archipelago received-items ledger" -m "Jira: none"
 
 ## Task 2: Client inbox, pump, ledger persistence and obtained credits
 
-Implements FR-013, FR-020 to FR-025, FR-040, FR-041 on the client. **This task edits `ArchipelagoClient.h` once; make every header change in Step 2 before building.**
+Implements FR-013, FR-020 to FR-025, FR-041 on the client (the scout wait was dropped; `pumpReceipts()` takes no time argument and `echoInfoReady` does not exist). **This task edits `ArchipelagoClient.h` once; make every header change in Step 2 before building.**
 
 **Files:**
 - Modify: `src/engine/archipelago/ArchipelagoClient.h`, `src/engine/archipelago/ArchipelagoClient.cpp`
@@ -1661,8 +1663,8 @@ Rebase on the default branch, then `gh pr create --fill`, with a QA Review secti
 | FR-021, FR-021a, FR-021b, FR-021c, FR-022 | Task 2 `noteLocalObtain` (once per location through `m_checked.add`), Task 3, Task 4, Task 1 flag exclusion |
 | FR-026 (session map from callbacks) | Satisfied by the same mechanism: the callbacks feed the inbox and the persisted checked-location set drives the credits. No separate map is built; see the note below |
 | FR-030 to FR-032 | Task 4 |
-| FR-040, FR-041 | Task 2 `echoInfoReady`, `pumpReceipts` |
+| FR-041 | Task 2 `pumpReceipts` |
 
-**Note on FR-026 and FR-040.** Because the expected echoes are recorded when the player gets an item and are saved with the ledger, the connection-time replay is classified correctly without waiting for the scouts. The 5-second wait in FR-040 is implemented as specified, but it is probably redundant. If you want to drop it, delete `echoInfoReady` and its tests; nothing else depends on it.
+**Note on FR-026.** Expected echoes are recorded when the player gets an item and saved with the ledger, so the connection-time replay is classified correctly without waiting for the scouts. The scout wait was therefore dropped (spec FR-040 removed) and no separate session map is built.
 
 **Out of scope, as the spec states:** online play (`takePendingItems` is not guarded against netplay scenes, so verify before enabling Archipelago in an online run), reconciling the ledger with existing saves, and any change to the vendored library.

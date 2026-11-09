@@ -31,6 +31,8 @@ add_library(engine STATIC
     archipelago/ProgressionItems.cpp
     archipelago/ProgressionState.h
     archipelago/ProgressionState.cpp
+    archipelago/ReceivedLedger.h
+    archipelago/ReceivedLedger.cpp
     world/SceneGeometry.cpp
     assets/ShopCatalog.h
     assets/ShopCatalog.cpp

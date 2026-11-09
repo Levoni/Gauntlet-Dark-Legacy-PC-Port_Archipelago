@@ -6,9 +6,9 @@
 #include <map>
 #include <mutex>
 #include <optional>
+#include <set>
 #include <string>
 #include <string_view>
-#include <set>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
@@ -16,6 +16,7 @@
 #include "engine/archipelago/CheckedLocations.h"
 #include "engine/archipelago/ProgressionItems.h"
 #include "engine/archipelago/ProgressionState.h"
+#include "engine/archipelago/ReceivedLedger.h"
 
 // Forward declaration
 struct AP_NetworkItem;
@@ -158,8 +159,14 @@ public:
      * locationId is a valid location in the seed. Sends at most once per session: a
      * CheckedLocations set (bound to the connection's seed/slot and persisted) dedupes, and the
      * id is recorded before the send so a checkpoint rewind cannot double-send. Game thread only.
+     *
+     * `obtained` is true only when the player was just handed this location's item in-game (it
+     * was picked up, or a trap spawned). The first such check of a location whose assigned item
+     * is one of ours records an expected echo of that item, before the send, so the server's
+     * echo is not applied a second time. A check that does not hand over its item (a visit, a
+     * beaten level) leaves `obtained` false and its item is applied when it arrives.
      */
-    void checkLocation(int64_t locationId);
+    void checkLocation(int64_t locationId, bool obtained = false);
 
     /** Binds the dedupe set to the given session identity (seed + slot). Game thread only. */
     void bindCheckedSession(std::string seed, int slot);
@@ -170,6 +177,33 @@ public:
     /** Loads a persisted checked-locations payload; ignored unless it matches the bound
      * session. Returns true when applied. Game thread only. */
     bool loadCheckedLocations(const std::string& json);
+
+    /**
+     * Loads the persisted received-items ledger. Only the first call per process counts (the
+     * in-memory ledger is newer than any file), and it marks the ledger loaded even when the
+     * file was missing or foreign, which releases the held receipts. An empty or foreign
+     * payload leaves a fresh ledger. Returns true when a payload was applied. Call after the
+     * session is bound. Game thread only.
+     */
+    bool loadReceivedLedger(const std::string& json);
+
+    /** The received-items ledger as JSON, for the game layer to persist. Game thread only. */
+    std::string receivedLedgerJson() const;
+
+    /**
+     * Feeds the receipts queued by the network thread through the ledger. Does nothing until
+     * the connection's session is bound and the ledger is loaded; receipts arriving earlier
+     * are held in order. Called once per frame from updateDebugInfo. Game thread only.
+     */
+    void pumpReceipts();
+
+    /** The items waiting to be applied to the party, in receipt order; empties the queue. They
+     * stay queued (and persisted) while no scene asks for them. Game thread only. */
+    std::vector<PendingItem> takePendingItems();
+
+    /** The item mapping with Archipelago id itemId (chest-content or progression), or nullptr.
+     * The pointer stays valid for the lifetime of the program. */
+    static const ItemMapping* findItemMappingById(int64_t itemId);
 
     /**
      * Marks the story as complete on the server.
@@ -534,6 +568,16 @@ private:
     std::unordered_map<int64_t, LocationAssignment> m_locationAssignments;
     ProgressionState m_progression; // options and owned items; written on the network thread
     CheckedLocations m_checked;     // game thread only
+    ReceivedLedger m_received;      // game thread only
+    bool m_ledgerLoaded = false;    // game thread only
+    // Receipts from the network thread, in server order. The position is counted since the
+    // connection's item-clear, which reproduces the slot's append-only list.
+    std::mutex m_inboxMutex;
+    std::vector<Receipt> m_inbox;
+    int64_t m_receiptCount = 0; // guarded by m_inboxMutex
+    // Set on the game thread when the session is bound, reset on the network thread at every
+    // (re)connection (onItemClear), like m_sessionBound.
+    std::atomic<bool> m_receiptsBound{false};
     std::function<void(int64_t)> m_sendObserver; // TEST ONLY, game thread only
     // One-shot bind-on-connect guard; set on the game thread (pollScouts), reset on the network
     // thread at every (re)connection (onItemClear), like m_scoutsRequested.
@@ -572,6 +616,8 @@ private:
     void storeValidLocations(std::unordered_set<int64_t> ids, bool received);
 
     // APCpp callback handlers
+    // Records the expected echo of the item this location holds, when it is one of ours.
+    void noteLocalObtain(int64_t locationId);
     static void onItemClear();
     static void onValidLocations(const std::string& json);
     static void onLevelUnlockOption(const std::string& json);

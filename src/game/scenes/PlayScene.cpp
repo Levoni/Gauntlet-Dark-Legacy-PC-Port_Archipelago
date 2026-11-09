@@ -23,6 +23,7 @@
 #include "game/party/PartyLighting.h"
 #include "game/party/PartyRecords.h"
 #include "game/party/PlayerPowerups.h"
+#include "game/party/ReceivedItemApplier.h"
 #include "game/party/TargetAssist.h"
 #include "game/players/EnemyShrink.h"
 #include "game/players/PowerupEffects.h"
@@ -1499,6 +1500,8 @@ PlayOutcome PlayScene::advanceNative(f64 deltaSeconds, const Inputs& inputs) {
         return PlayOutcome::Running;
     }
     refreshProgression();
+    applyPendingReceipts(m_players, m_hud, m_classes,
+                         m_context.config == nullptr || m_context.config->combat.autoActivateItems);
     if (relicCeremonyOn()) {
         updateTowerRelics(ticks, seconds);
         return PlayOutcome::Running;

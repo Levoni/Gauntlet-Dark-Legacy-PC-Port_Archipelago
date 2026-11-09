@@ -342,3 +342,25 @@ TEST_CASE("shut chest contents are absent where no swappable chest is", "[archip
     fixture.setPlayers(3);
     CHECK(fixture.chests.shutContentsNames(kHidden).has_value());
 }
+
+TEST_CASE("a chest is found by the dropped item it holds", "[archipelago][chests][receipts]") {
+    Fixture fixture("chests-ap-held");
+    CHECK_FALSE(fixture.chests.instanceHolding(7).has_value());
+    fixture.chests.hold(0, 7); // chest 0 is the normal chest
+    const auto found = fixture.chests.instanceHolding(7);
+    REQUIRE(found.has_value());
+    CHECK(*found == fixture.at(kNormal).instance);
+    CHECK_FALSE(fixture.chests.instanceHolding(8).has_value());
+}
+
+TEST_CASE("only a chest with nothing to pick up reports its location when opened",
+          "[archipelago][chests][receipts]") {
+    Fixture fixture("chests-ap-report");
+    Chests::Chest chest = fixture.at(kNormal);
+    chest.held = -1;
+    CHECK(
+        Chests::reportsOnOpen(chest, /*explodes=*/false)); // nothing dropped: no pickup to wait for
+    chest.held = 3;
+    CHECK_FALSE(Chests::reportsOnOpen(chest, false));       // its item reports when picked up
+    CHECK(Chests::reportsOnOpen(chest, /*explodes=*/true)); // a bomb chest has no pickup
+}

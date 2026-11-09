@@ -308,3 +308,167 @@ TEST_CASE("notifyBossDefeated re-arms after a reconnect", "[archipelago][check][
     CHECK(reports == 2);
     client.setGoalObserverForTest({});
 }
+
+namespace {
+constexpr int64_t kAppleItem = 1010;
+constexpr int64_t kBananaItem = 1012;
+constexpr int64_t kDeathItem = 1071;
+
+/** A client one connection in, as APCpp leaves it: item-clear seen, session bound, ledger
+ * loaded. connect() repeats the start of a (re)connection. */
+struct ReceiptClient {
+    ArchipelagoClient client;
+    ReceiptClient() {
+        ArchipelagoClient::resetSessionForTest();
+        client.markActive();
+        client.setArchipelagoModeSelected(true);
+        client.setConnectStateForTest(ArchipelagoClient::ConnectState::Ready);
+        client.setOwnSlotForTest(ArchipelagoClient::kTestOwnSlot);
+        connect();
+    }
+    ~ReceiptClient() { ArchipelagoClient::resetSessionForTest(); }
+    ReceiptClient(const ReceiptClient&) = delete;
+    ReceiptClient& operator=(const ReceiptClient&) = delete;
+
+    void connect() {
+        ArchipelagoClient::ingestItemClearForTest();
+        client.bindCheckedSession("seed", 1);
+        client.loadReceivedLedger(
+            ""); // a first load marks the ledger loaded; later ones are no-ops
+    }
+    /** Pumps and returns the item ids that came out pending. */
+    std::vector<int64_t> drain() {
+        client.pumpReceipts();
+        std::vector<int64_t> ids;
+        for (const auto& item : client.takePendingItems()) {
+            ids.push_back(item.itemId);
+        }
+        return ids;
+    }
+};
+} // namespace
+
+TEST_CASE("a live receipt is queued once and not again after a reconnect replay",
+          "[archipelago][receipts]") {
+    ReceiptClient rc;
+    ArchipelagoClient::ingestItemReceivedForTest(kAppleItem);
+    CHECK(rc.drain() == std::vector<int64_t>{kAppleItem});
+
+    rc.connect(); // the server replays the whole list from the start
+    ArchipelagoClient::ingestItemReceivedForTest(kAppleItem);  // position 1 again
+    ArchipelagoClient::ingestItemReceivedForTest(kBananaItem); // position 2: new
+    CHECK(rc.drain() == std::vector<int64_t>{kBananaItem});
+}
+
+TEST_CASE("receipts wait until the session is bound and the ledger is loaded",
+          "[archipelago][receipts]") {
+    ArchipelagoClient::resetSessionForTest();
+    ArchipelagoClient client;
+    client.markActive();
+    ArchipelagoClient::ingestItemClearForTest();
+    ArchipelagoClient::ingestItemReceivedForTest(kAppleItem);
+
+    client.pumpReceipts(); // not bound yet
+    CHECK(client.takePendingItems().empty());
+    client.bindCheckedSession("seed", 1);
+    client.pumpReceipts(); // bound, ledger not loaded
+    CHECK(client.takePendingItems().empty());
+    client.loadReceivedLedger("");
+    client.pumpReceipts(); // the held receipt is processed now
+    CHECK(client.takePendingItems().size() == 1);
+    ArchipelagoClient::resetSessionForTest();
+}
+
+TEST_CASE("an own-world item obtained in-game has its echo swallowed once",
+          "[archipelago][receipts]") {
+    ReceiptClient rc;
+    ArchipelagoClient::ingestValidLocationsForTest("[1]");
+    rc.client.cacheAssignmentForTest(1, "Apple");
+    rc.client.setSendObserverForTest([](int64_t) {});
+    rc.client.checkLocation(1, /*obtained=*/true);
+
+    ArchipelagoClient::ingestItemReceivedForTest(kAppleItem); // the echo
+    ArchipelagoClient::ingestItemReceivedForTest(kAppleItem); // an Apple from another player
+    CHECK(rc.drain() == std::vector<int64_t>{kAppleItem});
+}
+
+TEST_CASE("a check sent without obtaining the item leaves its echo to be applied",
+          "[archipelago][receipts]") {
+    ReceiptClient rc;
+    ArchipelagoClient::ingestValidLocationsForTest("[1]");
+    rc.client.cacheAssignmentForTest(1, "Apple");
+    rc.client.setSendObserverForTest([](int64_t) {});
+    rc.client.checkLocation(1); // a visit-style check
+    ArchipelagoClient::ingestItemReceivedForTest(kAppleItem);
+    CHECK(rc.drain() == std::vector<int64_t>{kAppleItem});
+}
+
+TEST_CASE("another player's item at a location does not expect an echo",
+          "[archipelago][receipts]") {
+    ReceiptClient rc;
+    ArchipelagoClient::ingestValidLocationsForTest("[1]");
+    rc.client.cacheAssignmentForTest(1, "Apple", /*player=*/2);
+    rc.client.setSendObserverForTest([](int64_t) {});
+    rc.client.checkLocation(1, true);
+    ArchipelagoClient::ingestItemReceivedForTest(kAppleItem);
+    CHECK(rc.drain() == std::vector<int64_t>{kAppleItem});
+}
+
+TEST_CASE("the echo of an own trap is swallowed and a trap from elsewhere is queued",
+          "[archipelago][receipts]") {
+    ReceiptClient rc;
+    ArchipelagoClient::ingestValidLocationsForTest("[1]");
+    rc.client.cacheAssignmentForTest(1, "Death");
+    rc.client.setSendObserverForTest([](int64_t) {});
+    rc.client.checkLocation(1, true);
+    ArchipelagoClient::ingestItemReceivedForTest(kDeathItem); // echo of the Death that spawned
+    ArchipelagoClient::ingestItemReceivedForTest(kDeathItem); // sent by another player
+    CHECK(rc.drain() == std::vector<int64_t>{kDeathItem});
+}
+
+TEST_CASE("an expected echo survives a restart through the ledger file",
+          "[archipelago][receipts]") {
+    std::string saved;
+    {
+        ReceiptClient rc;
+        ArchipelagoClient::ingestValidLocationsForTest("[1]");
+        rc.client.cacheAssignmentForTest(1, "Apple");
+        rc.client.setSendObserverForTest([](int64_t) {});
+        rc.client.checkLocation(1, true);
+        saved = rc.client.receivedLedgerJson();
+    }
+    // A fresh process: a new client binds the session and loads the saved file.
+    ArchipelagoClient::resetSessionForTest();
+    ArchipelagoClient client;
+    client.markActive();
+    ArchipelagoClient::ingestItemClearForTest();
+    client.bindCheckedSession("seed", 1);
+    REQUIRE(client.loadReceivedLedger(saved));
+    ArchipelagoClient::ingestItemReceivedForTest(kAppleItem);
+    client.pumpReceipts();
+    CHECK(client.takePendingItems().empty());
+    ArchipelagoClient::resetSessionForTest();
+}
+
+TEST_CASE("checkLevelLocation records an expected echo for the item it reports",
+          "[archipelago][check][receipts]") {
+    ReceiptClient rc;
+    ArchipelagoClient::ingestSlotOptionForTest(ArchipelagoClient::kChestRandomizationKey, "true");
+    ArchipelagoClient::ingestValidLocationsForTest("[1]");
+    rc.client.cacheAssignmentForTest(1, "Apple");
+    rc.client.setSendObserverForTest([](int64_t) {});
+    gdl::game::checkLevelLocation("LEVELG1", 30); // location 1, as in the chest test above
+    ArchipelagoClient::ingestItemReceivedForTest(kAppleItem);
+    CHECK(rc.drain().empty());
+}
+
+TEST_CASE("findItemMappingById finds chest-content and progression items",
+          "[archipelago][receipts]") {
+    const ItemMapping* apple = ArchipelagoClient::findItemMappingById(kAppleItem);
+    REQUIRE(apple != nullptr);
+    CHECK(apple->name == "Apple");
+    const ItemMapping* shard = ArchipelagoClient::findItemMappingById(kShardItemBase);
+    REQUIRE(shard != nullptr);
+    CHECK(shard->priority == ItemPriority::Progression);
+    CHECK(ArchipelagoClient::findItemMappingById(999999) == nullptr);
+}

@@ -286,6 +286,7 @@ add_executable(tests
     engine/archipelago/ProgressionStateTests.cpp
     engine/archipelago/ArchipelagoProgressionTests.cpp
     engine/archipelago/ArchipelagoLocationCheckTests.cpp
+    engine/archipelago/ReceivedLedgerTests.cpp
     engine/assets/ObjectMaterialTests.cpp
     engine/world/AssetAuditTests.cpp
     engine/assets/NativeDataAuditTests.cpp
@@ -597,6 +598,7 @@ add_executable(tests
     game/level/TriggerCuesTests.cpp
     game/tower/TowerWelcomeTests.cpp
     game/party/PartyPickupsTests.cpp
+    game/party/ReceivedItemApplierTests.cpp
     game/level/LevelFixturesTests.cpp
     game/scenes/PartyPickupsArchipelagoTests.cpp
     game/scenes/PartyPickupsAnnounceArchipelagoTests.cpp

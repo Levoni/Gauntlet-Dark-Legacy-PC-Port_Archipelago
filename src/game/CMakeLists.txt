@@ -434,6 +434,8 @@ add_library(game STATIC
     level/TriggerCues.cpp
     tower/TowerWelcome.cpp
     party/PartyPickups.cpp
+    party/ReceivedItemApplier.h
+    party/ReceivedItemApplier.cpp
     level/LevelFixtures.cpp
     enemies/LevelOpponents.cpp
     enemies/OpponentSimulation.cpp

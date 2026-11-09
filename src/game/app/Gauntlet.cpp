@@ -290,6 +290,14 @@ void Gauntlet::onUpdate(f64 deltaSeconds) {
                     // No prior file (first run) or unreadable: start fresh. loadCheckedLocations
                     // also self-rejects a payload whose seed/slot does not match the bound session.
                 }
+                try {
+                    ap->loadReceivedLedger(
+                        readTextFile(m_config.saveDirectory() / "archipelago-received.json"));
+                } catch (const std::exception&) {
+                    // No prior file (first run) or unreadable: start with a fresh ledger. A first
+                    // call also releases the receipts held until the ledger is loaded.
+                    ap->loadReceivedLedger({});
+                }
             }
         } else {
             m_archipelagoChecksLoaded = false; // reload on the next (re)connection
@@ -1324,7 +1332,7 @@ void Gauntlet::autoSave(std::span<PartyMember> party) {
     }
 }
 
-void Gauntlet::persistArchipelagoChecks() {
+void Gauntlet::persistArchipelagoChecks(bool withReceived) {
     auto* const ap = archipelago::ArchipelagoClient::current();
     if (ap == nullptr || !ap->archipelagoModeSelected()) {
         return;
@@ -1332,8 +1340,13 @@ void Gauntlet::persistArchipelagoChecks() {
     try {
         replaceTextFile(m_config.saveDirectory() / "archipelago-checked.json",
                         ap->checkedLocationsJson());
+        if (withReceived) {
+            replaceTextFile(m_config.saveDirectory() / "archipelago-received.json",
+                            ap->receivedLedgerJson());
+        }
     } catch (const std::exception& e) {
-        log::warn("Archipelago: could not persist checked locations: {}", e.what());
+        log::warn("Archipelago: could not persist checked locations or received items: {}",
+                  e.what());
     }
 }
 
@@ -1349,7 +1362,7 @@ bool Gauntlet::saveLocalParty(std::span<PartyMember> party) {
         log::warn("Local save: {} saved, {} failed, {} without an available slot", result.written,
                   result.failed, result.unavailable);
     }
-    persistArchipelagoChecks();
+    persistArchipelagoChecks(/*withReceived=*/result.failed == 0 && result.unavailable == 0);
     return result.written == party.size() && result.failed == 0 && result.unavailable == 0;
 }
 

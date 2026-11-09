@@ -95,7 +95,6 @@ Two related behaviors change:
 |-|-|-|
 | Received ledger | seed, slot, highest processed position, expected echoes (item id → count), pending queue | One per multiworld identity; replaced on a different seed or slot; persisted |
 | Pending receipt | item id, receipt position, origin class (other player / echo / unknown) | Created on receipt, removed once applied to all current members |
-| Session location map | checked own-world location id, assigned item id | Rebuilt per connection from callbacks and cached scouts |
 | Item mapping | id → kind, subtype, record, priority | Existing item table; needs lookup by id |
 
 Sensitivity: low. No personal data. Slot and seed identifiers are already stored.
@@ -105,7 +104,6 @@ Sensitivity: low. No personal data. Slot and seed identifiers are already stored
 - **Location assignments:** scouted assignments (location → item name and owning player) identify own-world items and tell own items from other players' items.
 - **Checked-location store:** existing, per seed + slot; the ledger follows the same persistence pattern.
 - **Item pickup rules:** the existing take-item logic defines amounts, limits and refusals.
-- Failure behavior: if assignments are not yet scouted when items arrive, processing waits (FR-040).
 
 ## 10. Technical Architecture
 - **Receipt position** is derived by counting receipts since the connection's item-clear, which reproduces the server's append-only list order. The vendored library is not modified. Reading it shows the callback is invoked once per item, in order, for the full replay on connect and for each live packet.
@@ -136,8 +134,6 @@ Sensitivity: low. No personal data. Slot and seed identifiers are already stored
 - A crash before the ledger records a receipt means the item is replayed by the server on the next connection and applied then.
 - Corrupt or mismatched ledger: treated as empty for that identity; log a warning. Risk: a rare double-apply, accepted.
 - Reconnect during replay: replay restarts at position 0; the ledger skips what was processed.
-- Scouts not ready: items wait in the inbox until assignments are known or the 5-second limit passes (FR-040).
-- FR-040. Echo classification waits for location assignments (the scouts). If the seed has no scoutable locations, receipts are processed immediately with nothing to wait for. Otherwise, if the scouts have not arrived 5 seconds after the connection is established, waiting receipts are applied without echo suppression. If any of those turn out to be echoes, they are applied twice; this is accepted.
 - FR-041. No receipt is processed until the connection is bound to its seed and slot and the ledger for that identity has been loaded. Receipts arriving earlier are held in order.
 
 ## 15. Observability
@@ -176,7 +172,6 @@ Sensitivity: low. No personal data. Slot and seed identifiers are already stored
 - [ ] AC-18. An item that cannot be applied (for example a Key at the maximum) is dropped for that member, logged, and does not stay pending.
 - [ ] AC-19. A newly received runestone, gargoyle key, shard, realm unlock or level unlock shows a pickup card once; a legend item or any other item shows none; a replayed or echoed receipt shows none.
 - [ ] AC-20. A location check sent without the item being obtained (visit-based check) leaves its echo to be applied.
-- [ ] AC-21. When scouts have not arrived 5 seconds after connection, waiting receipts are applied without echo suppression. When the seed has no scoutable locations, receipts apply immediately.
 - [ ] AC-22. Receipts arriving before the ledger loads are held and then processed in order.
 - [ ] AC-23. A fallen member still receives potions, keys, power-ups, relics and gold.
 
@@ -206,7 +201,6 @@ Sensitivity: low. No personal data. Slot and seed identifiers are already stored
 - Echo suppression applies only to items actually obtained in-game; checks sent without obtaining the item leave their echo to be applied.
 - Online play, ledger-to-save reconciliation, and changes to the vendored library are out of scope.
 - Fallen members skip food (including the Rotten Apple); they receive everything else.
-- Scout wait is 5 seconds from connection, with immediate processing when nothing is scoutable; a double-apply after the timeout is accepted.
 - The persisted ledger (position, expected echoes, pending queue) is the dedupe method, not the library's notify flag.
 - Items apply on the next play-scene update, queuing when not in play.
 - Trap chests (Death, bomb) keep the open-time check because they have no pickup; only normal item chests move to pickup.

@@ -625,6 +625,10 @@ void LevelFixtures::blastFixtures(const Vec3& position, f32 reach, f32 damage, c
         leaveRubble(chest.subtype == Chests::kRandomChest ? Rubble::kSilverChest : Rubble::kChest,
                     chest.figure.transform());
         if (chest.held >= 0) {
+            // The item will never be picked up, so its location would never report. It was
+            // not handed to the player either: its server echo must still be applied.
+            checkLevelLocation(m_resources->world.ref().directoryName(), chest.instance,
+                               /*obtained=*/false);
             m_resources->world.discardItem(static_cast<usize>(chest.held));
         }
         m_chests.remove(i);
@@ -1661,7 +1665,14 @@ bool LevelFixtures::dispatchChestEvent(const ChestEvent& event, std::span<Player
         }
         break;
     }
-    case ChestEvent::Kind::Opened:
+    case ChestEvent::Kind::Opened: {
+        // Decided before the chest is removed or detonated. A chest with an item in it reports
+        // its location when that item is picked up (PartyPickups); this open-time report is
+        // only for chests with nothing to pick up, trapped or not. dispatchChestEvent runs
+        // only on the committed pass (the speculative rewind path calls publishChest
+        // instead), so this never fires speculatively; the blast-chain detonation path never
+        // reaches here either.
+        const bool reportNow = Chests::reportsOnOpen(m_chests.chest(event.chest), event.explodes);
         if (event.explodes) {
             detonateChest(event.chest, event.visitor, players, events);
         } else if (m_chests.chest(event.chest).held < 0 &&
@@ -1670,13 +1681,12 @@ bool LevelFixtures::dispatchChestEvent(const ChestEvent& event, std::span<Player
             // contents record. A released Death leaves no pickup in the chest.
             m_chests.remove(event.chest);
         }
-        // Report the chest location the moment its lid is up (trapped or not). dispatchChestEvent
-        // runs only on the committed pass (the speculative rewind path calls publishChest
-        // instead), so this never fires speculatively; the blast-chain detonation path never
-        // reaches here either.
-        checkLevelLocation(m_resources->world.ref().directoryName(),
-                           m_chests.chest(event.chest).instance);
+        if (reportNow) {
+            checkLevelLocation(m_resources->world.ref().directoryName(),
+                               m_chests.chest(event.chest).instance);
+        }
         break;
+    }
     case ChestEvent::Kind::Collected:
         takeItem(actor.save(), ItemOffer{static_cast<s32>(ItemKind::Gold), event.gold});
         events.card(actor.player(), "GOLD");

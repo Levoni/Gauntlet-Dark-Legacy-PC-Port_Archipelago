@@ -18,6 +18,13 @@ inline constexpr int32_t kRealmItemCount = 8;
 inline constexpr int64_t kLevelItemBase = 1102;
 inline constexpr int32_t kLevelItemCount = 51;
 
+/** One past the last flag item id: the shards, realm unlocks and level unlocks are contiguous. */
+inline constexpr int64_t kFlagItemEnd = kLevelItemBase + kLevelItemCount;
+/** Whether `id` is a shard, realm-unlock or level-unlock item: a flag with no inventory effect. */
+constexpr bool isFlagItem(int64_t id) {
+    return id >= kShardItemBase && id < kFlagItemEnd;
+}
+
 /** LocationInfo::type values of the kinds that are not world.json instances. The mirror shard
  * locations (tower order 1 to 10, ids 25508 to 25517) follow the crystal-type ones, belong to
  * their realm's boss level, and are table-only: nothing scouts, swaps or detects them yet. */

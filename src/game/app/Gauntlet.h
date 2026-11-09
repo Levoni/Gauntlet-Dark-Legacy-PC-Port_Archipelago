@@ -179,8 +179,10 @@ private:
     bool updateCompletion(f64 deltaSeconds);
     void autoSave(std::span<PartyMember> party);
     bool saveLocalParty(std::span<PartyMember> party);
-    /** Persists the Archipelago checked-locations set beside the saves; no-op outside AP mode. */
-    void persistArchipelagoChecks();
+    /** Persists the Archipelago checked-locations set beside the saves; no-op outside AP mode.
+     * The received-items ledger is written only with `withReceived`, i.e. together with a party
+     * save: its position says an item reached a character, which a quit mid-level has not saved. */
+    void persistArchipelagoChecks(bool withReceived = false);
     bool startTower(std::span<const PartyMember> party, const PlayOptions& options = {});
     /** Loads `level` and brings the party into it. */
     bool startLevel(const LevelRef& level, std::span<const PartyMember> party,

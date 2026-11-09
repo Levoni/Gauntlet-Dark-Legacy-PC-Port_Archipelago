@@ -455,6 +455,15 @@ void Chests::hold(usize chest, s32 item) {
     }
 }
 
+std::optional<s32> Chests::instanceHolding(usize item) const {
+    for (const Chest& chest : m_sim.chests) {
+        if (chest.held >= 0 && static_cast<usize>(chest.held) == item) {
+            return chest.instance;
+        }
+    }
+    return std::nullopt;
+}
+
 usize Chests::updateXray(RenderDevice& device, const AssetScope& scope, ItemArchive& powerups,
                          std::span<const ChestVisitor> party) {
     std::vector<bool> selected(m_sim.chests.size(), false);

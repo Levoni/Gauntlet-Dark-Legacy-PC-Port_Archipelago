@@ -22,7 +22,7 @@ bool typeRandomizationOn(const archipelago::ArchipelagoClient& client,
 }
 } // namespace
 
-void checkLevelLocation(std::string_view levelName, int64_t instanceId) {
+void checkLevelLocation(std::string_view levelName, int64_t instanceId, bool obtained) {
     auto* const client = archipelago::ArchipelagoClient::current();
     if (client == nullptr) {
         return;
@@ -30,7 +30,9 @@ void checkLevelLocation(std::string_view levelName, int64_t instanceId) {
     const auto* const location =
         archipelago::ArchipelagoClient::findLocation(levelName, instanceId);
     if (location != nullptr && typeRandomizationOn(*client, *location)) {
-        client->checkLocation(location->archipelagoId);
+        // Every caller hands the player the location's item (a pickup, a spawned trap), so the
+        // server's echo of it must not be applied a second time.
+        client->checkLocation(location->archipelagoId, obtained);
     }
 }
 
