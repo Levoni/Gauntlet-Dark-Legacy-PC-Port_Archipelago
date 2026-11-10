@@ -1263,6 +1263,11 @@ bool LevelFixtures::releaseBarrelContents(const BreakableStrike& struck, s32 byP
     const usize itemsAfter = m_resources->world.placedItems().size();
     if (released && itemsAfter > itemsBefore) {
         m_barrels.noteReleased(struck.index, itemsAfter - 1);
+    } else if (released && !pickup) {
+        // An enemy (Death) came out and no pickup lies on the floor, so nothing will ever be
+        // taken to report this barrel. Report it now. A caller that publishes the pickup owns
+        // its own undo, so only this direct, committed path reports.
+        checkBarrelEnemyRelease(m_resources->world.ref().directoryName(), m_barrels, struck.index);
     }
     if (released) {
         for (usize i = 0; i < players.size(); ++i) {

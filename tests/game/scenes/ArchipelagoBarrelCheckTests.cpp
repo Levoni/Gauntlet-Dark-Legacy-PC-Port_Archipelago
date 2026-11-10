@@ -91,6 +91,16 @@ struct BarrelDrop {
         return before;
     }
 
+    /** Breaks the barrel as the level's opponents answer for Death: an enemy is let out and no
+     * pickup is placed. */
+    void breakBarrelLettingDeathOut() {
+        LevelFixtures::Events events{};
+        events.releaseEnemy = [](s32, const Vec3&, s32) { return true; };
+        const usize before = world.placedItems().size();
+        fixtures.strikeBarrel(barrelIndex(), 10000, -1, {}, events);
+        REQUIRE(world.placedItems().size() == before); // nothing lies on the floor to take
+    }
+
     /** Party member @p who stands on placed pickup @p item and the party collects. Returns
      * whether it was taken. */
     bool collect(usize item, usize who = 0) {
@@ -169,4 +179,28 @@ TEST_CASE("a second party member taking the item reports the check",
     const usize item = f.breakBarrel();
     CHECK(f.collect(item, /*who=*/1));
     CHECK(f.sent == std::vector<int64_t>{kBarrelLocation});
+}
+
+TEST_CASE("breaking a location barrel that lets Death out sends its check once",
+          "[pickups][archipelago][location-check][barrel][death-release][assets]") {
+    BarrelDrop f(true);
+    f.breakBarrelLettingDeathOut();
+    CHECK(f.sent == std::vector<int64_t>{kBarrelLocation});
+    f.fixtures.strikeBarrel(f.barrelIndex(), 10000, -1, {}, {}); // already broken
+    CHECK(f.sent == std::vector<int64_t>{kBarrelLocation});
+}
+
+TEST_CASE("a barrel that lets Death out sends nothing with barrel randomization off",
+          "[pickups][archipelago][location-check][barrel][death-release][assets]") {
+    BarrelDrop f(true);
+    ArchipelagoClient::ingestSlotOptionForTest(ArchipelagoClient::kBarrelRandomizationKey, "false");
+    f.breakBarrelLettingDeathOut();
+    CHECK(f.sent.empty());
+}
+
+TEST_CASE("a barrel that lets Death out sends nothing while not connected",
+          "[pickups][archipelago][location-check][barrel][death-release][assets]") {
+    BarrelDrop f(false);
+    f.breakBarrelLettingDeathOut();
+    CHECK(f.sent.empty());
 }

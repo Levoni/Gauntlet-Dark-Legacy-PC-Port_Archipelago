@@ -25,7 +25,7 @@ This spec requires that a barrel's pickup be traceable back to the barrel's loca
 - Changes to how barrel contents are chosen, shown or replaced.
 - Plain, exploding and poison barrels (not locations).
 - Changes to the Archipelago world, slot option names, or location and item tables.
-- Reporting a barrel when it breaks (rather than when its item is collected). See Decision D3.
+- Reporting a barrel when it breaks (rather than when its item is collected), except when it lets Death out: Death leaves no pickup, so that barrel reports when it breaks (see `Doc/11-9-2026_barrel-death-spawn-location-check-fix/Spec.md`). See Decision D3.
 
 ## 4. Users and Personas
 - **Archipelago player:** Plays a connected seed, expects each cleared barrel to count toward the multiworld.

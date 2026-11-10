@@ -217,3 +217,72 @@ TEST_CASE("a pickup that is no location sends nothing", "[archipelago][barrel][t
     level.take(kOtherItem, -1);
     CHECK(s.sent.empty());
 }
+
+TEST_CASE("a barrel that lets Death out reports its location and leaves the echo to arrive",
+          "[archipelago][barrel][death-release][receipts]") {
+    Session s;
+    Session::barrelsOn();
+    OneBarrel level("death-reports");
+    checkBarrelEnemyRelease("LEVELG1", level.barrels, 0);
+    CHECK(s.sent == std::vector<int64_t>{kBarrelLocation});
+    ArchipelagoClient::ingestItemReceivedForTest(kAppleItem); // the server's echo
+    CHECK(s.pending() == std::vector<int64_t>{kAppleItem});   // Death was not the item: it arrives
+}
+
+TEST_CASE("a barrel that lets Death out is reported once however often it is asked",
+          "[archipelago][barrel][death-release]") {
+    Session s;
+    Session::barrelsOn();
+    OneBarrel level("death-once");
+    checkBarrelEnemyRelease("LEVELG1", level.barrels, 0);
+    checkBarrelEnemyRelease("LEVELG1", level.barrels, 0);
+    CHECK(s.sent == std::vector<int64_t>{kBarrelLocation});
+}
+
+TEST_CASE("a barrel that lets Death out sends nothing with barrel randomization off or invalid",
+          "[archipelago][barrel][death-release]") {
+    Session s;
+    const auto value = GENERATE(as<std::string_view>{}, "", "false", "0", "maybe", "[1]");
+    if (!value.empty()) {
+        Session::barrelsOn(value);
+    }
+    OneBarrel level("death-off");
+    checkBarrelEnemyRelease("LEVELG1", level.barrels, 0);
+    CHECK(s.sent.empty());
+}
+
+TEST_CASE("a barrel that lets Death out sends nothing when the location is not in the seed",
+          "[archipelago][barrel][death-release]") {
+    Session s;
+    Session::barrelsOn();
+    ArchipelagoClient::ingestValidLocationsForTest("[62]");
+    OneBarrel level("death-unlisted");
+    checkBarrelEnemyRelease("LEVELG1", level.barrels, 0);
+    CHECK(s.sent.empty());
+}
+
+TEST_CASE("a barrel that lets Death out sends nothing before the connection is ready",
+          "[archipelago][barrel][death-release]") {
+    Session s(/*ready=*/false);
+    Session::barrelsOn();
+    OneBarrel level("death-offline");
+    checkBarrelEnemyRelease("LEVELG1", level.barrels, 0);
+    CHECK(s.sent.empty());
+}
+
+TEST_CASE("a barrel that lets Death out and is not a location sends nothing",
+          "[archipelago][barrel][death-release]") {
+    Session s;
+    Session::barrelsOn();
+    OneBarrel level("death-not-a-location");
+    checkBarrelEnemyRelease("LEVELX9", level.barrels, 0); // no such level in the seed
+    CHECK(s.sent.empty());
+}
+
+TEST_CASE("an out-of-range barrel index reports nothing", "[archipelago][barrel][death-release]") {
+    Session s;
+    Session::barrelsOn();
+    OneBarrel level("death-range");
+    checkBarrelEnemyRelease("LEVELG1", level.barrels, 7);
+    CHECK(s.sent.empty());
+}

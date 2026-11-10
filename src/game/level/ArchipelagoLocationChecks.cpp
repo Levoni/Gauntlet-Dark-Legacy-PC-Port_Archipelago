@@ -52,4 +52,18 @@ void checkTakenPickupLocation(std::string_view levelName, const Chests& chests,
     checkLevelLocation(levelName, placedInstance);
 }
 
+void checkBarrelEnemyRelease(std::string_view levelName, const Breakables& barrels,
+                             usize barrelIndex) {
+    if (barrelIndex >= barrels.size()) {
+        return;
+    }
+    const auto& barrel = barrels.barrel(barrelIndex);
+    if (barrel.kind != BreakableStrike::Kind::Holding) {
+        return;
+    }
+    // Death is no pickup and not the seed's item: report the barrel now (nothing will be taken
+    // later) and leave the server's item to arrive by echo.
+    checkLevelLocation(levelName, barrel.instance, /*obtained=*/false);
+}
+
 } // namespace gdl::game

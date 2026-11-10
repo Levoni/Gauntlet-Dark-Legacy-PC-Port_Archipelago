@@ -29,4 +29,12 @@ void checkLevelLocation(std::string_view levelName, int64_t instanceId, bool obt
 void checkTakenPickupLocation(std::string_view levelName, const Chests& chests,
                               const Breakables& barrels, usize item, int64_t placedInstance);
 
+/** Reports the location of the item-holding barrel at roster @p barrelIndex when breaking it
+ * let an enemy out (Death) instead of placing a pickup, so no later pickup will report it.
+ * The barrel's item was not handed to the player, so the server's echo of it is still applied.
+ * No-op for an out-of-range index, a barrel that holds no item, or any gate
+ * checkLevelLocation enforces. Game thread only. */
+void checkBarrelEnemyRelease(std::string_view levelName, const Breakables& barrels,
+                             usize barrelIndex);
+
 } // namespace gdl::game
