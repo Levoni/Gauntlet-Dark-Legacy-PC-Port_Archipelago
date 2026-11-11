@@ -13,6 +13,7 @@
 #include <utility>
 
 #include "engine/archipelago/ArchipelagoClient.h"
+#include "engine/archipelago/ProgressionItems.h"
 #include "engine/assets/AssetScope.h"
 #include "engine/core/Log.h"
 #include "engine/core/Types.h"
@@ -308,7 +309,14 @@ void LevelFixtures::applyArchipelagoChests() {
         logArchipelagoSwap(world.ref().directoryName(), instance, vanilla, item, containerName);
         return true;
     };
-    client->applyChestOverrides(world.ref().directoryName(), convert);
+    // Shard, realm and level unlock items have no pickup of their own: the generic pass shows
+    // them (and another player's items) as the Archipelago model, not an Apple.
+    client->applyChestOverrides(
+        world.ref().directoryName(), [&](int64_t instance, const archipelago::ItemMapping& item) {
+            return !archipelago::isFlagItem(item.archipelagoId) && convert(instance, item);
+        });
+    client->applyGenericOverrides(world.ref().directoryName(), archipelago::kLocationTypeChest,
+                                  convert);
 }
 void LevelFixtures::applyArchipelagoBarrels() {
     auto* client = archipelago::ArchipelagoClient::current();
@@ -339,7 +347,12 @@ void LevelFixtures::applyArchipelagoBarrels() {
                   instance, item.name, recordName);
         return true;
     };
-    client->applyBarrelOverrides(world.ref().directoryName(), convert);
+    client->applyBarrelOverrides(
+        world.ref().directoryName(), [&](int64_t instance, const archipelago::ItemMapping& item) {
+            return !archipelago::isFlagItem(item.archipelagoId) && convert(instance, item);
+        });
+    client->applyGenericOverrides(world.ref().directoryName(), archipelago::kLocationTypeBarrel,
+                                  convert);
 }
 void LevelFixtures::clear() {
     m_checkpointBinding = std::make_shared<const u8>(0);

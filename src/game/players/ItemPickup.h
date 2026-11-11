@@ -23,7 +23,9 @@ enum class ItemKind : u8 {
     Legend = 13, ///< an item of legend, for the boss of the realm its amount names
     Scroll = 14, ///< a page of the level's scrolls, its amount the page from one
     Crystal = 15,
-    GargoyleKey = 16 ///< a piece for the tower's gargoyles: the serpent's, eagle's or lion's
+    GargoyleKey = 16, ///< a piece for the tower's gargoyles: the serpent's, eagle's or lion's
+    NoEffect = 17 ///< taken and gone, granting nothing: the Archipelago model for an item with no
+                  ///< equivalent here (no retail type-1 record uses this subtype)
 };
 
 /** An item as it lies: what it is, how much of it there is, and what its record adds. */

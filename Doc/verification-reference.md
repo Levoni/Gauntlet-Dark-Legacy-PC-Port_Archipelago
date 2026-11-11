@@ -130,7 +130,28 @@ Last verified: 2026-11-02, Windows 11, Visual Studio 18 Community, preset `windo
 - Root cause: gating chests off-by-default in `forEachLevelLocation` (used by `applyChestOverrides`, `applyOverrides`, `assignedRecordNames`) AND in `scoutableLocationIds` makes every pre-existing test that exercises chest conversion/scouting/record-names *without first enabling `chest_randomization`* fail. These span three files the plan never lists as touched:
   - `tests/engine/archipelago/ArchipelagoClientTests.cpp` (apply-overrides, assignedRecordNames, scouting cases — ~19 assertions near lines 443,469,470,483,517,577,585,594,602,636,708,712,720,730,734,742,780,860,933)
   - `tests/game/screens/ArchipelagoLevelFixturesTests.cpp` (lines 76,78,83,84,85,133 — chest-conversion fixtures)
-  - `tests/game/world/ArchipelagoLevelWorldTests.cpp` (lines 156,232,339,340)
+  - `tests/game/level/ArchipelagoLevelWorldTests.cpp` (lines 156,232,339,340)
 - Verification that it is MY change, not pre-existing: `git stash push -- src tests`, rebuild `tests`, run `tests.exe "[archipelago]"` → `All tests passed (45621 assertions in 241 test cases)`, `exit=0`, zero FAILED. `git stash pop`, rebuild → the 22 failures return. So the failures are caused by the feature's default-off gate, not the known `PlaySceneLocalRewind` stack-overflow.
 - Fix/workaround: this is a scope/authorization issue, not a tooling issue. The breaking-change authorization and the task instruction ("touch ONLY that one test case; flag nothing else") cover only the single `ArchipelagoProgressionTests.cpp` case. Updating the other 22 tests to enable `chest_randomization` is a wider breaking-test change that needs its own explicit authorization (per `AGENTS.md` "Existing tests are the API contract"). Do NOT silently edit them and do NOT commit a red `[archipelago]` state. Stop and get authorization (or a revised plan) for the full set of contract tests before committing.
 - Note on capturing the failure list: on this large tagged run, `$t = tests.exe "[archipelago]" 2>&1` then `$t | Select-String ...` intermittently returned empty output on reruns (the first run's captured FAILED lines + summary were reliable). If a capture comes back empty, trust the first full run's output rather than re-running repeatedly.
+
+### 16. Tags and files added for the generic Archipelago item model
+- Tags: `[obj-reader]` (OBJ decoder), `[obj-models]` (`ModelSet` OBJ fallback), `[no-effect]` (pickup kind and ungranted report), `[generic-item]` (record, client pass, level, chest and pickup tests), `[asset-roots]` (includes the Archipelago art root). Run each in its own command (§11).
+- `[generic-item][assets]` loads the real G1/G3; check the log shows `replaced RUNEC2 with Archipelago Item [ARCHIPELAGO]` and the summary is not `skipped` (§8).
+- The generic art is read from `GDL_TEST_ARCHIPELAGO_ART_DIR` (compile definition, default `assets/archipelago/Items`).
+- Python checks: `python -m unittest discover -s tests/scripts -p "test_package.py"` and `-p "test_gen_archipelago_items.py"`. PowerShell reports `Exit Code: 1` for these even on `OK` because unittest writes to stderr; trust the `OK` line.
+- `tools/archipelago/gen_archipelago_items.py` writes `src/game/level/ArchipelagoItemTable.cpp`; regenerating must leave `git status` clean for that file.
+
+### 17. Editing any CMakeLists.txt makes the next build fail once at regeneration
+- Symptom: the first build after a `CMakeLists.txt` edit prints `CMake Error at external/APCpp/IXWebSocket/CMakeLists.txt:240 (target_link_libraries)`, `CMake Generate step failed`, `ninja: error: rebuilding 'build.ninja': subcommand failed`, `exit=1`.
+- Fix: run the same build command again; occasionally it takes two retries. The retry regenerates cleanly and builds (`exit=0`). Seen on every `CMakeLists.txt` edit (and after a `git stash`/`stash pop` that touches one) on 2026-11-10. Always check `tests.exe`'s `LastWriteTime` moved before trusting a run. In scripts: `if (($o | Select-String 'CMake Error').Count) { <rebuild> }`.
+- Do not issue file edits and a build in the same parallel batch: the build can run before the edit lands. Edit first, then build.
+
+### 18. `[assets]` and `[unpacked]` as whole tags exceed 30 minutes
+- Running `tests.exe "[assets]"` in the foreground hit the 30-minute tool limit with no output. Run a broad tag or the full suite as a background process writing to a log (`& tests.exe "~[gpu]" -r compact *> build\full-run.log`) and poll it, then stop leftover `tests` processes.
+
+### 19. A full in-process run aborts at a pre-existing crash
+- `tests.exe "~[gpu]"` stops with exit `-2147483645` (0x80000003, a debug break) in "shared console rejects invalid values and absent seats without mutation" (`PlaySceneLocalRewindTests.cpp:379`, tag `[native-console-validation]`). Verified 2026-11-10 that a clean checkout crashes there too. Every test after it is skipped by the abort.
+- To find which case crashed, stream an XML report: `tests.exe "~[gpu]" -r xml -o build\run.xml`; the last `<TestCase name=...>` without a closing tag is the crash.
+- To cover the rest of the suite, exclude that tag: `tests.exe "~[gpu]~[native-console-validation]"` (about 75 minutes; run it in the background).
+- Also failing on a clean checkout as of 2026-11-10 (not caused by Archipelago work): "backing out of the options burns the scroll and blanks the controls", "mouse follows Start to Local or Netplay and back preserves title navigation" (TitleSceneTests), "Garm's entrance rides to the boss camera without a floor detour or handoff cut" (PlaySceneTests), "native online endings ignore unanimous skips and retain their last frame at the barrier" (OnlineCompletionTests), "native watchdog profiling retains the exact unprofiled state digest" (NativeAgreementSceneTests).

@@ -1,7 +1,7 @@
 #include "engine/archipelago/ArchipelagoClient.h"
 
-#include <Archipelago.h>
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <cctype>
 #include <functional>
@@ -12,8 +12,10 @@
 #include <unordered_set>
 #include <utility>
 
+#include <Archipelago.h>
 #include <nlohmann/json.hpp>
 
+#include "engine/archipelago/ProgressionItems.h"
 #include "engine/assets/WorldLayout.h"
 #include "engine/core/Log.h"
 
@@ -41,6 +43,7 @@ constexpr int32_t kSubLegend = 13; // legend (quest) items; the record's value i
 constexpr int32_t kSubScroll = 14;
 constexpr int32_t kSubGargoyleKey = 16; // a piece for the tower's gargoyles; value is the kind
 constexpr int32_t kSubTimeBomb = 44;
+constexpr int32_t kSubNoEffect = 17; // the generic Archipelago model: taken, grants nothing
 
 // Archipelago priorities, short names for the mapping table below.
 constexpr ItemPriority kFiller = ItemPriority::Filler;
@@ -718,41 +721,9 @@ void ArchipelagoClient::forEachLevelLocation(
         if (!equalsIgnoreCase(location.level, levelName)) {
             continue; // belongs to another level; not counted as vanilla
         }
-        if (type == kLocationTypeChest &&
-            (!m_chestRandomization.load() || !isValidLocation(location.archipelagoId))) {
+        if (const std::string_view reason = swapBlockedReason(type, location); !reason.empty()) {
             if (logSkips) {
-                log::trace("Archipelago: {} kept vanilla (chest not randomized)", name);
-            }
-            visit(name, location, nullptr);
-            continue;
-        }
-        if (type == kLocationTypeRunestone && !isValidLocation(location.archipelagoId)) {
-            if (logSkips) {
-                log::trace("Archipelago: {} kept vanilla (not in this seed)", name);
-            }
-            visit(name, location, nullptr);
-            continue;
-        }
-        if (type == kLocationTypeGargoyleKey &&
-            (!m_gargoyleKeyRandomization.load() || !isValidLocation(location.archipelagoId))) {
-            if (logSkips) {
-                log::trace("Archipelago: {} kept vanilla (gargoyle key not randomized)", name);
-            }
-            visit(name, location, nullptr);
-            continue;
-        }
-        if (type == kLocationTypeLegend &&
-            (!m_legendRandomization.load() || !isValidLocation(location.archipelagoId))) {
-            if (logSkips) {
-                log::trace("Archipelago: {} kept vanilla (legend not randomized)", name);
-            }
-            visit(name, location, nullptr);
-            continue;
-        }
-        if (type == kLocationTypeBarrel &&
-            (!m_barrelRandomization.load() || !isValidLocation(location.archipelagoId))) {
-            if (logSkips) {
-                log::trace("Archipelago: {} kept vanilla (barrel not randomized)", name);
+                log::trace("Archipelago: {} kept vanilla ({})", name, reason);
             }
             visit(name, location, nullptr);
             continue;
@@ -780,6 +751,92 @@ std::vector<std::string> ArchipelagoClient::assignedRecordNames(std::string_view
     std::ranges::sort(names);
     names.erase(std::ranges::unique(names).begin(), names.end());
     return names;
+}
+
+const ItemMapping& ArchipelagoClient::genericItemMapping() {
+    static const ItemMapping mapping{"Archipelago Item", 0,      kTypePowerup, kSubNoEffect,
+                                     "ARCHIPELAGO",      kFiller};
+    return mapping;
+}
+
+std::string_view ArchipelagoClient::swapBlockedReason(int32_t type,
+                                                      const LocationInfo& location) const {
+    const bool listed = isValidLocation(location.archipelagoId);
+    switch (type) {
+    case kLocationTypeChest:
+        return m_chestRandomization.load() && listed ? "" : "chest not randomized";
+    case kLocationTypeRunestone: return listed ? "" : "not in this seed";
+    case kLocationTypeGargoyleKey:
+        return m_gargoyleKeyRandomization.load() && listed ? "" : "gargoyle key not randomized";
+    case kLocationTypeLegend:
+        return m_legendRandomization.load() && listed ? "" : "legend not randomized";
+    case kLocationTypeBarrel:
+        return m_barrelRandomization.load() && listed ? "" : "barrel not randomized";
+    default: return {}; // not a gated type: resolved as before
+    }
+}
+
+bool ArchipelagoClient::wantsGenericArt(const LocationInfo& location, int slot) const {
+    const auto found = assignment(location.archipelagoId);
+    if (!found) {
+        return false; // no assignment yet: the location stays vanilla for this visit
+    }
+    if (found->player != slot) {
+        return true; // another player's item, of any game
+    }
+    const ItemMapping* const mapping = getItemMapping(found->itemName);
+    return mapping != nullptr && isFlagItem(mapping->archipelagoId);
+}
+
+void ArchipelagoClient::forEachGenericLocation(
+    std::string_view levelName, int32_t type, int slot,
+    const std::function<void(const std::string&, const LocationInfo&)>& visit) const {
+    static constexpr std::array kSwapTypes{kLocationTypeChest, kLocationTypeBarrel,
+                                           kLocationTypeRunestone, kLocationTypeGargoyleKey,
+                                           kLocationTypeLegend};
+    if (std::ranges::find(kSwapTypes, type) == kSwapTypes.end()) {
+        return; // beat-level, crystal-type and mirror-shard checks are not physical spots
+    }
+    for (const auto& [name, location] : LOCATION_NAME_TO_ID) {
+        if (location.type == type && equalsIgnoreCase(location.level, levelName) &&
+            swapBlockedReason(type, location).empty() && wantsGenericArt(location, slot)) {
+            visit(name, location);
+        }
+    }
+}
+
+void ArchipelagoClient::applyGenericOverrides(std::string_view levelName, int32_t type,
+                                              const ChestOverrideFn& applyOne) {
+    const int slot = ownSlot();
+    if (!m_archipelagoModeSelected || !applyOne || levelName.empty() || slot < 0) {
+        return;
+    }
+    int applied = 0;
+    forEachGenericLocation(levelName, type, slot,
+                           [&](const std::string& name, const LocationInfo& location) {
+                               if (applyOne(location.localGameInstanceId, genericItemMapping())) {
+                                   ++applied;
+                               } else {
+                                   log::trace("Archipelago: {} kept vanilla (generic model not "
+                                              "placed)",
+                                              name);
+                               }
+                           });
+    log::info("Archipelago: generic model overrides (location type {}) applied={}", type, applied);
+}
+
+bool ArchipelagoClient::hasGenericItems(std::string_view levelName) const {
+    const int slot = ownSlot();
+    if (!m_archipelagoModeSelected || levelName.empty() || slot < 0) {
+        return false;
+    }
+    bool found = false;
+    for (const int32_t type : {kLocationTypeChest, kLocationTypeRunestone, kLocationTypeGargoyleKey,
+                               kLocationTypeLegend, kLocationTypeBarrel}) {
+        forEachGenericLocation(levelName, type, slot,
+                               [&](const std::string&, const LocationInfo&) { found = true; });
+    }
+    return found;
 }
 
 void ArchipelagoClient::storeAssignments(const std::vector<AP_NetworkItem>& items) {

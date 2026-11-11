@@ -406,7 +406,16 @@ private:
     std::shared_ptr<const u8> m_checkpointBinding = std::make_shared<const u8>(0);
     u64 m_checkpointGeneration = 0;
     s32 m_archipelagoBase = -1; ///< index of the first appended Archipelago record, or -1
+    s32 m_genericBase = -1; ///< index of the ARCHIPELAGO record, appended only when needed, or -1
     void appendArchipelagoItems();
+    /** Points the level's listed, assigned runestones, gargoyle keys and legend items whose item
+     * has no in-game equivalent at the generic Archipelago model. Runs after the art loads and
+     * before pickups bind. */
+    void applyArchipelagoGeneric();
+    /** Loads the generic model's archive from genericItemArtRoot() into @p archives and marks
+     * the ARCHIPELAGO record reachable when its tree is there; otherwise logs and leaves the
+     * locations vanilla. */
+    void loadGenericArt(std::vector<ItemArchive*>& archives);
     /** Points the level's listed, assigned runestones at the Archipelago items placed there. Runs
      * after the art loads and before pickups and opponents bind. */
     void applyArchipelagoRunestones();

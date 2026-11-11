@@ -6,7 +6,7 @@
 
 Uses the existing Release build; never builds, exports, deletes or replaces files.
 The output must not exist. Gauntlet and its sibling carddemo are copied in full,
-alongside the executable, compiled shaders, shipped data and runtime libraries.
+alongside the executable, compiled shaders, shipped data, the Archipelago item art and runtime libraries.
 Windows release game builds link the CRT statically; ordinary and delay-load PE
 imports are checked before packaging. Dynamic-CRT development presets retain
 their redistributable runtime. Extra dependencies may be supplied with --runtime-dir.
@@ -198,7 +198,8 @@ def linked_entry(path: pathlib.Path) -> bool:
 
 def make_plan(executable: pathlib.Path, assets: Optional[pathlib.Path], data: pathlib.Path,
               output: pathlib.Path, runtime_dirs: tuple[pathlib.Path, ...] = (), *,
-              static_crt: bool = False) -> PackagePlan:
+              static_crt: bool = False,
+              archipelago_art: Optional[pathlib.Path] = None) -> PackagePlan:
     """Validate all inputs and enumerate the exact copy, without writing anything."""
     executable = executable.resolve()
     assets = assets.resolve() if assets else None
@@ -220,12 +221,18 @@ def make_plan(executable: pathlib.Path, assets: Optional[pathlib.Path], data: pa
         require_file(shaders / shader)
     require_file(data / "config.json")
     require_file(data / "text/en.json")
+    if archipelago_art:
+        archipelago_art = archipelago_art.resolve()
+        for manifest in ("objects.json", "textures.json", "animations.json"):
+            require_file(archipelago_art / manifest)
     for directory in runtime_dirs:
         if not directory.is_dir():
             raise ValueError(f"Runtime directory not found: {directory}")
     inputs = [executable.parent, data, *runtime_dirs]
     if assets:
         inputs.append(assets.parent)
+    if archipelago_art:
+        inputs.append(archipelago_art)
     output = validate_output(output, inputs)
 
     files = []
@@ -272,6 +279,8 @@ def make_plan(executable: pathlib.Path, assets: Optional[pathlib.Path], data: pa
                 add_file(path, pathlib.Path(path.name))
     add_tree(shaders, pathlib.Path("shaders"))
     add_tree(data, pathlib.Path("data"))
+    if archipelago_art:
+        add_tree(archipelago_art, pathlib.Path("archipelago/Items"))
     if assets:
         add_tree(assets, pathlib.Path(assets.name))
         add_tree(carddemo, pathlib.Path(carddemo.name))
@@ -308,6 +317,8 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser.add_argument("--executable", type=pathlib.Path, help="override the preset's executable")
     parser.add_argument("--assets", type=pathlib.Path, help="original Gauntlet tree; carddemo is its sibling")
     parser.add_argument("--data", type=pathlib.Path, help="shipped configuration/text defaults")
+    parser.add_argument("--archipelago-art", type=pathlib.Path,
+                        help="generic Archipelago item art (default: the configured GDL_ARCHIPELAGO_ART_DIR)")
     parser.add_argument("--runtime-dir", type=pathlib.Path, action="append", default=[],
                         help="extra runtime-library directory; static builds exclude CRT DLLs (repeatable)")
     parser.add_argument("--output", type=pathlib.Path, required=True, help="new, nonexistent package directory")
@@ -322,13 +333,16 @@ def main(argv: Optional[list[str]] = None) -> int:
         assets = args.assets or build.cache_path(binary, "GDL_ASSET_DIR",
                                                  devenv.ROOT / "assets/GUNE5D/Gauntlet")
         data = args.data or build.cache_path(binary, "GDL_DATA_DIR", devenv.ROOT / "data")
+        archipelago_art = args.archipelago_art or build.cache_path(
+            binary, "GDL_ARCHIPELAGO_ART_DIR", devenv.ROOT / "assets/archipelago/Items")
         static_crt = False
         runtime_dirs = args.runtime_dir
         if devenv.WINDOWS and executable.suffix.casefold() == ".exe":
             static_crt = windows_static_crt(binary)
             if not static_crt and not runtime_dirs:
                 runtime_dirs = [msvc_runtime_directory()]
-        plan = make_plan(executable, assets, data, args.output, tuple(runtime_dirs), static_crt=static_crt)
+        plan = make_plan(executable, assets, data, args.output, tuple(runtime_dirs), static_crt=static_crt,
+                         archipelago_art=archipelago_art)
         if static_crt:
             print("Static CRT imports verified; stale CRT DLLs in package inputs are excluded.")
         total = sum(source.stat().st_size for source, _ in plan.files)

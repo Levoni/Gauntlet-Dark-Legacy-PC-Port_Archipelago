@@ -25,9 +25,12 @@ void checkLevelLocation(std::string_view levelName, int64_t instanceId, bool obt
  * handed over only if the barrel was swapped to it; a listed barrel that kept its vanilla
  * contents leaves the server's item to arrive by echo), else the floor location whose layout
  * instance is @p placedInstance (-1 for a pickup that is not a layout instance). A pickup that
- * is no location sends nothing. Game thread only. */
+ * is no location sends nothing. @p granted is false for a pickup that handed the player nothing
+ * (the generic Archipelago model): the check is then reported without recording an expected
+ * echo, so the server's item still arrives. Game thread only. */
 void checkTakenPickupLocation(std::string_view levelName, const Chests& chests,
-                              const Breakables& barrels, usize item, int64_t placedInstance);
+                              const Breakables& barrels, usize item, int64_t placedInstance,
+                              bool granted = true);
 
 /** Reports the location of the item-holding barrel at roster @p barrelIndex when breaking it
  * let an enemy out (Death) instead of placing a pickup, so no later pickup will report it.

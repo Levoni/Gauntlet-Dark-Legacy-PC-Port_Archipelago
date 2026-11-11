@@ -1040,6 +1040,7 @@ std::string_view ConsoleCommands::pickupKindName(s32 subtype) {
     case ItemKind::Scroll: return "scroll";
     case ItemKind::Crystal: return "crystal";
     case ItemKind::GargoyleKey: return "gargoyle piece";
+    case ItemKind::NoEffect: return "archipelago item";
     }
     return "pickup";
 }

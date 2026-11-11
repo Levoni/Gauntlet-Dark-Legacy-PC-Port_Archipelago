@@ -1,0 +1,23 @@
+{
+  "source": "assets/archipelago/Items/models/",
+  "objects": [
+    {
+      "index": 0,
+      "name": "ARCHIPELAGO",
+      "file": "models/ARCHIPELAGO.obj",
+      "meshTriangles": 160,
+      "boundingRadius": 1.4142135,
+      "flags": 1033,
+      "vertices": 92,
+      "triangles": 160,
+      "subObjects": [
+        {
+          "texture": 0,
+          "lightmap": 0,
+          "lodK": -91,
+          "quadwords": 0
+        }
+      ]
+    }
+  ]
+}

@@ -291,6 +291,8 @@ add_library(game STATIC
     level/ArchipelagoLocationChecks.cpp
     level/ArchipelagoItemArt.h
     level/ArchipelagoItemArt.cpp
+    level/ArchipelagoGenericItem.h
+    level/ArchipelagoGenericItem.cpp
     level/LockedGates.h
     level/LockedGates.cpp
     level/Traps.h
@@ -522,7 +524,8 @@ endif()
 target_compile_definitions(gauntlet PRIVATE
     GDL_VERSION="${GDL_VERSION}"
     GDL_DEFAULT_ASSET_DIR="${GDL_ASSET_DIR}"
-    GDL_DEFAULT_DATA_DIR="${GDL_DATA_DIR}")
+    GDL_DEFAULT_DATA_DIR="${GDL_DATA_DIR}"
+    GDL_DEFAULT_ARCHIPELAGO_ART_DIR="${GDL_ARCHIPELAGO_ART_DIR}")
 
 gdl_apply_compiler_options(gauntlet)
 

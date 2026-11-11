@@ -44,6 +44,8 @@ add_library(formats STATIC
     AnimationTree.cpp
     ObjWriter.h
     ObjWriter.cpp
+    ObjReader.h
+    ObjReader.cpp
     PlayerDataWad.h
     PlayerDataWad.cpp
     CritterWad.h

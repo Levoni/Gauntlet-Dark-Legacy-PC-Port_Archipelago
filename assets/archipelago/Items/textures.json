@@ -1,0 +1,17 @@
+{
+  "source": "assets/archipelago/Items/textures/",
+  "bitmaps": [
+    {
+      "index": 0,
+      "name": "ARCHIPELAGO_ICON",
+      "file": "textures/Archipelago_Icon.png",
+      "width": 512,
+      "height": 512,
+      "flags": 0,
+      "frames": 0,
+      "halfResolution": false,
+      "clampU": true,
+      "clampV": true
+    }
+  ]
+}

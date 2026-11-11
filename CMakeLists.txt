@@ -44,6 +44,8 @@ set(GDL_UNPACKED_DIR "${CMAKE_SOURCE_DIR}/assets/unpacked" CACHE PATH
     "Optional gdlunpack output and legacy comparison-test fixtures")
 set(GDL_DATA_DIR "${CMAKE_SOURCE_DIR}/data" CACHE PATH
     "Shipped configuration defaults and text tables")
+set(GDL_ARCHIPELAGO_ART_DIR "${CMAKE_SOURCE_DIR}/assets/archipelago/Items" CACHE PATH
+    "Shipped Archipelago item art (OBJ model, PNG texture and their manifests)")
 
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/cmake")
 include(GdlCompilerOptions)

@@ -142,8 +142,12 @@ add_executable(tests
     game/level/ChestsTests.cpp
     game/level/ChestsArchipelagoTests.cpp
     game/level/ArchipelagoItemTableTests.cpp
+    game/level/ArchipelagoGenericItemTests.cpp
+    game/level/ArchipelagoUngrantedPickupTests.cpp
     game/level/ArchipelagoLevelWorldTests.cpp
+    game/level/ArchipelagoGenericLevelTests.cpp
     game/scenes/ArchipelagoLevelFixturesTests.cpp
+    game/scenes/ArchipelagoGenericFixturesTests.cpp
     game/scenes/ArchipelagoBarrelFixturesTests.cpp
     game/level/LockedGatesCheckpointTests.cpp
     game/level/BreakablesCheckpointTests.cpp
@@ -287,6 +291,7 @@ add_executable(tests
     engine/archipelago/ProgressionStateTests.cpp
     engine/archipelago/ArchipelagoProgressionTests.cpp
     engine/archipelago/ArchipelagoLocationCheckTests.cpp
+    engine/archipelago/ArchipelagoGenericOverrideTests.cpp
     engine/archipelago/ReceivedLedgerTests.cpp
     engine/assets/ObjectMaterialTests.cpp
     engine/world/AssetAuditTests.cpp
@@ -305,6 +310,7 @@ add_executable(tests
     engine/audio/MusicDeclickerTests.cpp
     engine/audio/StreamPlaylistTests.cpp
     engine/assets/ModelSetTests.cpp
+    engine/assets/ModelSetObjTests.cpp
     engine/assets/AnimationSetTests.cpp
     engine/ui/ModelSpriteTests.cpp
     engine/world/AmbientDimmerTests.cpp
@@ -437,6 +443,7 @@ add_executable(tests
     formats/GeometryStreamTests.cpp
     formats/AnimationTreeTests.cpp
     formats/ObjWriterTests.cpp
+    formats/ObjReaderTests.cpp
     game/app/CommandLineTests.cpp
     game/app/ScenarioTests.cpp
     game/app/AttractSequencerTests.cpp
@@ -457,6 +464,7 @@ add_executable(tests
     game/enemies/NativeCritterDataTests.cpp
     game/critters/CombatantBindingsTests.cpp
     game/app/AssetRootsTests.cpp
+    game/app/AssetRootsArchipelagoTests.cpp
     game/scenes/NativeGameplayTests.cpp
     game/players/MagicPerksTests.cpp
     game/characters/ProgressionTests.cpp
@@ -473,6 +481,7 @@ add_executable(tests
     game/players/ProgressionViewTests.cpp
     game/players/ProgressionConsumersTests.cpp
     game/players/ItemPickupTests.cpp
+    game/players/ItemPickupNoEffectTests.cpp
     game/players/PowerupEffectsTests.cpp
     game/players/EnemyShrinkTests.cpp
     game/players/PowerupEndingsTests.cpp
@@ -603,6 +612,7 @@ add_executable(tests
     game/party/ReceivedItemApplierTests.cpp
     game/level/LevelFixturesTests.cpp
     game/scenes/PartyPickupsArchipelagoTests.cpp
+    game/scenes/PartyPickupsGenericItemTests.cpp
     game/scenes/ArchipelagoBarrelCheckTests.cpp
     game/scenes/PartyPickupsAnnounceArchipelagoTests.cpp
     game/enemies/LevelOpponentsTests.cpp
@@ -967,7 +977,8 @@ target_compile_definitions(tests PRIVATE
     VK_NO_PROTOTYPES
     GDL_TEST_ASSET_DIR="${GDL_ASSET_DIR}"
     GDL_TEST_UNPACKED_DIR="${GDL_UNPACKED_DIR}"
-    GDL_TEST_DATA_DIR="${GDL_DATA_DIR}")
+    GDL_TEST_DATA_DIR="${GDL_DATA_DIR}"
+    GDL_TEST_ARCHIPELAGO_ART_DIR="${GDL_ARCHIPELAGO_ART_DIR}")
 
 gdl_apply_compiler_options(tests)
 # The enemy pool is tens of kilobytes a copy and the rewind tests hold many: MSVC's

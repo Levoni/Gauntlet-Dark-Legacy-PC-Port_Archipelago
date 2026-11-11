@@ -40,16 +40,18 @@ void checkLevelLocation(std::string_view levelName, int64_t instanceId, bool obt
 }
 
 void checkTakenPickupLocation(std::string_view levelName, const Chests& chests,
-                              const Breakables& barrels, usize item, int64_t placedInstance) {
+                              const Breakables& barrels, usize item, int64_t placedInstance,
+                              bool granted) {
     if (const auto chest = chests.instanceHolding(item)) {
-        checkLevelLocation(levelName, *chest); // a chest's item reports the chest's location
+        // A chest's item reports the chest's location.
+        checkLevelLocation(levelName, *chest, granted);
         return;
     }
     if (const auto barrel = barrels.instanceReleasing(item)) {
-        checkLevelLocation(levelName, *barrel, barrels.swapped(*barrel));
+        checkLevelLocation(levelName, *barrel, granted && barrels.swapped(*barrel));
         return;
     }
-    checkLevelLocation(levelName, placedInstance);
+    checkLevelLocation(levelName, placedInstance, granted);
 }
 
 void checkBarrelEnemyRelease(std::string_view levelName, const Breakables& barrels,

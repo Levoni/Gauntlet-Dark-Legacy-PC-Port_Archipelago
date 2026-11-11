@@ -36,12 +36,16 @@
 #include "game/app/Gauntlet.h"
 #include "game/app/NativeOnlineIdentity.h"
 #include "game/config/GameConfig.h"
+#include "game/level/ArchipelagoGenericItem.h"
 
 #ifndef GDL_DEFAULT_ASSET_DIR
 #define GDL_DEFAULT_ASSET_DIR ""
 #endif
 #ifndef GDL_DEFAULT_DATA_DIR
 #define GDL_DEFAULT_DATA_DIR ""
+#endif
+#ifndef GDL_DEFAULT_ARCHIPELAGO_ART_DIR
+#define GDL_DEFAULT_ARCHIPELAGO_ART_DIR ""
 #endif
 
 namespace {
@@ -80,8 +84,10 @@ int runGauntlet(std::span<const std::string> rawArgs) {
         args.emplace_back(arg);
     }
 
-    const auto roots = gdl::game::resolveAssetRoots(gdl::paths::executableDirectory(),
-                                                    GDL_DEFAULT_ASSET_DIR, GDL_DEFAULT_DATA_DIR);
+    const auto roots =
+        gdl::game::resolveAssetRoots(gdl::paths::executableDirectory(), GDL_DEFAULT_ASSET_DIR,
+                                     GDL_DEFAULT_DATA_DIR, GDL_DEFAULT_ARCHIPELAGO_ART_DIR);
+    gdl::game::setGenericItemArtRoot(roots.archipelagoArt);
     gdl::ApplicationDesc defaults;
     defaults.window.title = "Gauntlet Dark Legacy";
     defaults.assetDirectory = roots.assets;

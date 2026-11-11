@@ -24,9 +24,11 @@ std::filesystem::path adjacentOrFallback(const std::filesystem::path& directory,
 
 AssetRoots resolveAssetRoots(const std::filesystem::path& executableDirectory,
                              const std::filesystem::path& developerAssets,
-                             const std::filesystem::path& developerData) {
+                             const std::filesystem::path& developerData,
+                             const std::filesystem::path& developerArchipelagoArt) {
     return {adjacentOrFallback(executableDirectory, "Gauntlet", developerAssets),
-            adjacentOrFallback(executableDirectory, "data", developerData)};
+            adjacentOrFallback(executableDirectory, "data", developerData),
+            adjacentOrFallback(executableDirectory, "archipelago/Items", developerArchipelagoArt)};
 }
 
 } // namespace gdl::game

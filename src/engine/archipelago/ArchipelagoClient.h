@@ -483,6 +483,30 @@ public:
     void applyBarrelOverrides(std::string_view levelName, const ChestOverrideFn& applyOne);
 
     /**
+     * The stand-in applyGenericOverrides hands its callback: the generic Archipelago model, a
+     * pickup of record "ARCHIPELAGO" that is taken and grants nothing. It has Archipelago item
+     * id 0 and is in no mapping table (getItemMapping and findItemMappingById never return it).
+     */
+    static const ItemMapping& genericItemMapping();
+
+    /**
+     * Visits the locations of levelName and the given type (kLocationTypeChest, Barrel,
+     * Runestone, GargoyleKey or Legend) whose item has no in-game equivalent: another player's
+     * item, and the player's own shard, realm unlock and level unlock items (flag items). The
+     * same gates apply as for the apply*Overrides passes: the mode, a known own slot, the
+     * type's randomization setting and the seed's valid locations. Calls applyOne with the
+     * location's ItemInstance id and genericItemMapping(); a false return keeps the location
+     * vanilla. Does nothing for an empty levelName or applyOne. Game thread only.
+     */
+    void applyGenericOverrides(std::string_view levelName, int32_t type,
+                               const ChestOverrideFn& applyOne);
+
+    /** Whether any chest, barrel, runestone, legend or gargoyle key location of levelName
+     * would be visited by applyGenericOverrides now, so the level knows to load the model.
+     * Has no side effects. */
+    bool hasGenericItems(std::string_view levelName) const;
+
+    /**
      * The sorted, de-duplicated in-game record names (ItemMapping::recordName) of the items
      * assigned to our own chests and valid runestones in levelName, resolved exactly as the
      * apply passes do
@@ -607,6 +631,16 @@ private:
     // The apply pass shared by chests and runestones; label names the kind in the summary log.
     void applyOverrides(std::string_view levelName, int32_t type, std::string_view label,
                         const ChestOverrideFn& applyOne);
+
+    // Why a location of the given type cannot be swapped (its randomization setting is off, or
+    // the seed does not list it), or an empty view when it can. forEachLevelLocation and the
+    // generic pass both use it, so the gates exist once.
+    std::string_view swapBlockedReason(int32_t type, const LocationInfo& location) const;
+    // Whether the location's assigned item has no in-game equivalent (see applyGenericOverrides).
+    bool wantsGenericArt(const LocationInfo& location, int slot) const;
+    void forEachGenericLocation(
+        std::string_view levelName, int32_t type, int slot,
+        const std::function<void(const std::string&, const LocationInfo&)>& visit) const;
 
     // Stores a batch under a single lock acquisition.
     void storeAssignments(const std::vector<AP_NetworkItem>& items);

@@ -22,7 +22,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 WORLD_JSON = ROOT / "assets" / "unpacked" / "LEVELS" / "LEVELT2" / "world.json"
 CLIENT_CPP = ROOT / "src" / "engine" / "archipelago" / "ArchipelagoClient.cpp"
-OUTPUT = ROOT / "src" / "game" / "world" / "ArchipelagoItemTable.cpp"
+OUTPUT = ROOT / "src" / "game" / "level" / "ArchipelagoItemTable.cpp"
 EXTRA_NAMES = ("CHEST", "CHESTEXP")
 
 # Record name of each mapping row, optionally followed by its priority:

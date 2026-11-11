@@ -6,10 +6,12 @@
 #include <filesystem>
 #include <format>
 #include <memory>
+#include <span>
 #include <string>
 #include <vector>
 
 #include "engine/archipelago/ArchipelagoClient.h"
+#include "engine/archipelago/ProgressionItems.h"
 #include "engine/core/Log.h"
 #include "engine/core/Types.h"
 #include "engine/io/AssetLocator.h"
@@ -18,6 +20,7 @@
 
 #include "game/bosses/BossDefinition.h"
 #include "game/effects/DynamicLights.h"
+#include "game/level/ArchipelagoGenericItem.h"
 #include "game/level/ArchipelagoItemArt.h"
 #include "game/level/ArchipelagoItemTable.h"
 #include "game/level/NativeStateResources.h"
@@ -357,6 +360,7 @@ bool LevelWorld::load(RenderDevice& device, const std::filesystem::path& unpacke
     applyArchipelagoRunestones();
     applyArchipelagoGargoyleKeys();
     applyArchipelagoLegends();
+    applyArchipelagoGeneric();
     if (!m_placedItems.bind(device, m_layout, m_collision.loaded() ? &m_collision : nullptr,
                             archives)) {
         log::warn("Level: none of the level's pickups could be placed");
@@ -588,9 +592,16 @@ void LevelWorld::loadLevelData(const std::filesystem::path& unpackedRoot) {
 
 void LevelWorld::appendArchipelagoItems() {
     m_archipelagoBase = -1;
+    m_genericBase = -1;
     const auto* client = archipelago::ArchipelagoClient::current();
     if (client != nullptr && client->archipelagoModeSelected()) {
         m_archipelagoBase = m_layout.appendItemInfos(archipelagoItemInfos());
+        // Only a level that holds an item with no in-game equivalent gets the generic record
+        // (and later its art); every other level's table is exactly the baked one.
+        if (client->hasGenericItems(m_ref.directoryName())) {
+            m_genericBase =
+                m_layout.appendItemInfos(std::span<const ItemInfo>{&genericItemInfo(), 1});
+        }
     }
 }
 
@@ -604,7 +615,10 @@ void LevelWorld::applyArchipelagoRunestones() {
             // A Time Bomb cannot lie on the floor: a Rotten Apple stands in for it.
             const std::string_view recordName =
                 item.recordName == "TIMEBOMB" ? "GAPPLE" : std::string_view{item.recordName};
-            return replaceRunestone(instance, item.name, recordName);
+            // Shard, realm and level unlock items have no pickup of their own: the generic pass
+            // (applyArchipelagoGeneric) shows them as the Archipelago model, not an Apple.
+            return !archipelago::isFlagItem(item.archipelagoId) &&
+                   replaceRunestone(instance, item.name, recordName);
         });
 }
 
@@ -654,7 +668,10 @@ void LevelWorld::applyArchipelagoLegends() {
             // A Time Bomb cannot lie on the floor: a Rotten Apple stands in for it.
             const std::string_view recordName =
                 item.recordName == "TIMEBOMB" ? "GAPPLE" : std::string_view{item.recordName};
-            return replaceLegend(instance, item.name, recordName);
+            // Shard, realm and level unlock items have no pickup of their own: the generic pass
+            // (applyArchipelagoGeneric) shows them as the Archipelago model, not an Apple.
+            return !archipelago::isFlagItem(item.archipelagoId) &&
+                   replaceLegend(instance, item.name, recordName);
         });
 }
 
@@ -668,7 +685,10 @@ void LevelWorld::applyArchipelagoGargoyleKeys() {
             // A Time Bomb cannot lie on the floor: a Rotten Apple stands in for it.
             const std::string_view recordName =
                 item.recordName == "TIMEBOMB" ? "GAPPLE" : std::string_view{item.recordName};
-            return replaceGargoyleKey(instance, item.name, recordName);
+            // Shard, realm and level unlock items have no pickup of their own: the generic pass
+            // (applyArchipelagoGeneric) shows them as the Archipelago model, not an Apple.
+            return !archipelago::isFlagItem(item.archipelagoId) &&
+                   replaceGargoyleKey(instance, item.name, recordName);
         });
 }
 
@@ -746,7 +766,49 @@ bool LevelWorld::replaceLegend(int64_t instance, std::string_view itemName,
     return true;
 }
 
+void LevelWorld::applyArchipelagoGeneric() {
+    auto* const client = archipelago::ArchipelagoClient::current();
+    if (m_genericBase < 0 || client == nullptr) {
+        return;
+    }
+    const auto level = m_ref.directoryName();
+    client->applyGenericOverrides(level, archipelago::kLocationTypeRunestone,
+                                  [&](int64_t instance, const archipelago::ItemMapping& item) {
+                                      return replaceRunestone(instance, item.name, item.recordName);
+                                  });
+    client->applyGenericOverrides(level, archipelago::kLocationTypeGargoyleKey,
+                                  [&](int64_t instance, const archipelago::ItemMapping& item) {
+                                      return replaceGargoyleKey(instance, item.name,
+                                                                item.recordName);
+                                  });
+    client->applyGenericOverrides(level, archipelago::kLocationTypeLegend,
+                                  [&](int64_t instance, const archipelago::ItemMapping& item) {
+                                      return replaceLegend(instance, item.name, item.recordName);
+                                  });
+}
+
+void LevelWorld::loadGenericArt(std::vector<ItemArchive*>& archives) {
+    const std::filesystem::path& root = genericItemArtRoot();
+    auto art = std::make_unique<ItemArchive>();
+    if (root.empty() || !art->load(root)) {
+        log::warn("Level: the generic Archipelago art under '{}' is unavailable; those locations "
+                  "stay vanilla",
+                  paths::utf8(root));
+        return;
+    }
+    archives.push_back(art.get());
+    m_archipelagoArt.push_back({std::string{kGenericItemArchive}, std::move(art)});
+    if (AssetScope(archives).findTree(kGenericItemRecord).has_value()) {
+        m_reachableArt.insert(std::string{kGenericItemRecord});
+    } else {
+        log::warn("Level: the generic Archipelago art has no {} tree", kGenericItemRecord);
+    }
+}
+
 s32 LevelWorld::archipelagoRecord(std::string_view recordName) const {
+    if (recordName == kGenericItemRecord) {
+        return m_genericBase; // -1 outside Archipelago mode
+    }
     const s32 index = m_archipelagoBase < 0 ? -1 : findArchipelagoItem(recordName);
     return index < 0 ? -1 : m_archipelagoBase + index;
 }
@@ -761,6 +823,9 @@ std::vector<LevelWorld::ArchipelagoArtRef> LevelWorld::archipelagoArt() const {
 }
 
 bool LevelWorld::archipelagoArtReachable(std::string_view recordName) const {
+    if (recordName == kGenericItemRecord) {
+        return m_reachableArt.contains(recordName); // only once its archive has loaded
+    }
     return archipelagoArtArchive(recordName).empty() || m_reachableArt.contains(recordName);
 }
 
@@ -795,6 +860,9 @@ void LevelWorld::loadArchipelagoArt(const std::filesystem::path& unpackedRoot,
                       record);
         }
     }
+    if (m_genericBase >= 0 && client->hasGenericItems(m_ref.directoryName())) {
+        loadGenericArt(archives);
+    }
 }
 
 void LevelWorld::addArchipelagoArchive(const std::filesystem::path& unpackedRoot,
@@ -809,6 +877,7 @@ void LevelWorld::addArchipelagoArchive(const std::filesystem::path& unpackedRoot
 }
 void LevelWorld::clear() {
     m_archipelagoBase = -1;
+    m_genericBase = -1;
     m_checkpointBinding = std::make_shared<const u8>(0);
     m_checkpointGeneration = 0;
     m_walls.clear();

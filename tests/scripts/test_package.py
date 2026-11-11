@@ -117,6 +117,37 @@ class PackageTests(unittest.TestCase):
         self.assertFalse((self.output / "tests.exe").exists())
         self.assertFalse((self.output / "unpacked").exists())
 
+    def archipelago_art(self):
+        art = self.root / "archipelago-art"
+        for name, content in {
+            "objects.json": b"{}",
+            "textures.json": b"{}",
+            "animations.json": b"{}",
+            "models/ARCHIPELAGO.obj": b"v 0 0 0",
+            "textures/Archipelago_Icon.png": b"png",
+        }.items():
+            path = art / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(content)
+        return art
+
+    def test_archipelago_art_is_staged_beside_the_game(self):
+        plan = package.make_plan(self.executable, self.assets, self.data, self.output,
+                                 archipelago_art=self.archipelago_art())
+        destinations = {destination.as_posix() for _, destination in plan.files}
+        self.assertIn("archipelago/Items/objects.json", destinations)
+        self.assertIn("archipelago/Items/models/ARCHIPELAGO.obj", destinations)
+        self.assertIn("archipelago/Items/textures/Archipelago_Icon.png", destinations)
+        self.assertFalse(self.output.exists())
+
+    def test_incomplete_archipelago_art_is_rejected_before_writing(self):
+        art = self.archipelago_art()
+        (art / "animations.json").unlink()
+        with self.assertRaisesRegex(ValueError, "missing"):
+            package.make_plan(self.executable, self.assets, self.data, self.output,
+                              archipelago_art=art)
+        self.assertFalse(self.output.exists())
+
     def test_planning_does_not_create_output(self):
         self.assertGreater(len(self.plan().files), 0)
         self.assertFalse(self.output.exists())

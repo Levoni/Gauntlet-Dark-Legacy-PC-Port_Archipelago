@@ -126,7 +126,7 @@ ItemTaking takeItem(CharacterSave& save, const ItemOffer& offer, f32 powerupTime
                     bool activatePowerups) {
     Inventory& inventory = save.progress().inventory;
     Relics& relics = save.progress().relics;
-    if (offer.kind < 0 || offer.kind > static_cast<s32>(ItemKind::GargoyleKey)) {
+    if (offer.kind < 0 || offer.kind > static_cast<s32>(ItemKind::NoEffect)) {
         return {};
     }
     switch (static_cast<ItemKind>(offer.kind)) {
@@ -234,6 +234,7 @@ ItemTaking takeItem(CharacterSave& save, const ItemOffer& offer, f32 powerupTime
         taking.count = offer.amount - 1;
         return taking;
     }
+    case ItemKind::NoEffect: return taken(0, {}, kMagicSound);
     default: return {};
     }
 }

@@ -23,7 +23,12 @@ struct ModelSetEntry {
 /** Named meshes decoded on first use from a native archive. */
 class ModelSet {
 public:
-    /** Loads objects.ngc from the supplied directory. */
+    /** Loads objects.ngc from the supplied directory. Without one, loads the OBJ files that the
+     * `objects` entries of its objects.json name (`name`, `file`, optional `flags`, and the
+     * texture of the first `subObjects` entry as the default for faces that pick none). Each OBJ
+     * picks its textures with `usemtl tex<N>`, so a model may have several parts. A directory
+     * with neither, an entry without a usable OBJ, or an OBJ that cannot be decoded, is not
+     * loaded. */
     bool load(const std::filesystem::path& directory);
     /** Takes meshes decoded by a platform adapter, preserving native slot order. */
     static ModelSet fromDecoded(std::vector<ModelSetEntry> entries, std::vector<Mesh> meshes);
@@ -38,6 +43,9 @@ public:
 
 private:
     bool loadNative(const std::filesystem::path& file);
+    /** The OBJ fallback; false, with the set empty, when there is no manifest or it cannot be
+     * loaded. */
+    bool loadObjManifest(const std::filesystem::path& directory);
     std::optional<formats::ModelArchive> m_native;
     std::vector<ModelSetEntry> m_entries;
     std::unordered_map<std::string, u32> m_byName;

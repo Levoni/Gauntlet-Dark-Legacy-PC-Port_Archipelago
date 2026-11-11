@@ -124,8 +124,12 @@ std::optional<TheftComplaint> theftComplaint(s32 opener, s32 taker,
  * location's own); see checkTakenPickupLocation. */
 void reportTakenLocation(const LevelWorld& world, const Chests& chests, const Breakables& barrels,
                          const Pickup& pickup) {
+    // The generic Archipelago model hands the player nothing, so the seed's item (when it is
+    // ours) must still arrive by the server's echo.
+    const bool granted = pickup.subtype != static_cast<s32>(ItemKind::NoEffect);
     checkTakenPickupLocation(world.ref().directoryName(), chests, barrels, pickup.item,
-                             static_cast<int64_t>(world.placedItems().item(pickup.item).instance));
+                             static_cast<int64_t>(world.placedItems().item(pickup.item).instance),
+                             granted);
 }
 
 } // namespace
