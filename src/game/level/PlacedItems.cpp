@@ -8,6 +8,7 @@
 #include "engine/io/NativeStateDigest.h"
 #include "engine/math/PortableMath.h"
 
+#include "game/level/ArchipelagoGenericItem.h"
 #include "game/level/Chests.h"
 #include "game/level/ItemFigure.h"
 #include "game/level/ItemSupport.h"
@@ -625,6 +626,11 @@ bool PlacedItems::makeFigure(RenderDevice& device, Item& item) {
         found = std::prev(m_figures.end());
     }
     item.model = found->model;
+    // The generic marker is a flat decal; draw both faces so it reads from every
+    // angle. Scoped to the generic record so no other figure (or its shared model) changes.
+    if (item.name == kGenericItemRecord) {
+        item.model->setDoubleSided(true);
+    }
     item.figure = &figure;
     item.archive = &archive;
     if (figure.sequences.empty()) {

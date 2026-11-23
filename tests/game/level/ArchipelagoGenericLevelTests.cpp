@@ -162,4 +162,40 @@ TEST_CASE("another player's item at a legend item spot shows the generic model",
     CHECK(g3.record(kCemetaryLegend) == "ARCHIPELAGO");
 }
 
+TEST_CASE("the generic item figure is drawn double-sided",
+          "[archipelago][generic-item][levelworld][assets]") {
+    const auto root = realRoot();
+    const ScopedGenericItemArtRootForTest art(GDL_TEST_ARCHIPELAGO_ART_DIR);
+    GenericLevel g1(root, "G1", 62, "Key", kOther);
+    CHECK(g1.record(kRunestone) == "ARCHIPELAGO");
+    const PlacedItems::Item* pickup = g1.pickup(kRunestone);
+    REQUIRE(pickup != nullptr);
+    REQUIRE(pickup->model != nullptr);
+    REQUIRE(pickup->model->bound());
+    g1.device.draws.clear();
+    pickup->model->draw(g1.device, Mat4{1.0f}, Mat4{1.0f});
+    REQUIRE(!g1.device.draws.empty());
+    for (const auto& draw : g1.device.draws) {
+        CHECK_FALSE(draw.state.cullBack);
+    }
+}
+
+TEST_CASE("a non-generic pickup figure still culls its back faces",
+          "[archipelago][generic-item][levelworld][assets]") {
+    const auto root = realRoot();
+    const ScopedGenericItemArtRootForTest art(GDL_TEST_ARCHIPELAGO_ART_DIR);
+    GenericLevel g1(root, "G1", 62, "Apple", ArchipelagoClient::kTestOwnSlot);
+    CHECK(g1.record(kRunestone) == "APPLE");
+    const PlacedItems::Item* pickup = g1.pickup(kRunestone);
+    REQUIRE(pickup != nullptr);
+    REQUIRE(pickup->model != nullptr);
+    REQUIRE(pickup->model->bound());
+    g1.device.draws.clear();
+    pickup->model->draw(g1.device, Mat4{1.0f}, Mat4{1.0f});
+    REQUIRE(!g1.device.draws.empty());
+    for (const auto& draw : g1.device.draws) {
+        CHECK(draw.state.cullBack);
+    }
+}
+
 } // namespace
