@@ -1322,6 +1322,7 @@ PlayOutcome PlayScene::advanceNative(f64 deltaSeconds, const Inputs& inputs) {
     m_audio.holdNarration(victory != BossVictory::Stage::None &&
                           victory != BossVictory::Stage::Waiting);
     m_hud.stepRelics(ticks);
+    m_hud.stepReceipts(ticks);
     m_hud.stepHourglass(seconds, m_players);
     // Entry presentation also holds the names, preserving their full time after the camera ride.
     m_names.step(m_players, ticks,
@@ -2120,6 +2121,8 @@ void PlayScene::render(RenderDevice& device, const Mat4& frameProjection, f32 fr
     }
     if (!cut) {
         m_hud.drawStatus(m_canvas, m_players);
+        // What Archipelago has just handed the party, in the top-right corner.
+        m_hud.drawReceipts(m_canvas, m_messages.text(), width);
         if (m_runeFrame != nullptr && m_runeColumn != nullptr) {
             m_sim.runeMeter.draw(m_canvas, *m_runeFrame, *m_runeColumn);
         }

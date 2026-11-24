@@ -9,6 +9,7 @@ namespace gdl::game {
 
 class Breakables;
 class Chests;
+class PartyHud;
 
 /** Resolves (levelName, layout instanceId) to its Archipelago location and reports it checked,
  * enforcing the location type's randomization toggle. No-op when there is no active client, no
@@ -39,5 +40,15 @@ void checkTakenPickupLocation(std::string_view levelName, const Chests& chests,
  * checkLevelLocation enforces. Game thread only. */
 void checkBarrelEnemyRelease(std::string_view levelName, const Breakables& barrels,
                              usize barrelIndex);
+
+/** Records what a taken pickup handed the player into the HUD's receipt log: the Archipelago
+ * name of the item at the location the pickup stands for, in `player`'s box. Records nothing
+ * when the pickup stands for no location, when its type's randomization is off, when the barrel
+ * kept its vanilla contents or otherwise handed over nothing (the seed's item still arrives by
+ * echo, and that path logs it), when the item has not been scouted yet, or when there is no
+ * client. Game thread only. */
+void logTakenPickupReceipt(PartyHud& hud, s32 player, std::string_view levelName,
+                           const Chests& chests, const Breakables& barrels, usize item,
+                           int64_t placedInstance);
 
 } // namespace gdl::game

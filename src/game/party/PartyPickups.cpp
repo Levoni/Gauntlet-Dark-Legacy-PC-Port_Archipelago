@@ -121,15 +121,19 @@ std::optional<TheftComplaint> theftComplaint(s32 opener, s32 taker,
 }
 
 /** Reports the location a taken pickup stands for (a chest's, a barrel's or the floor
- * location's own); see checkTakenPickupLocation. */
+ * location's own); see checkTakenPickupLocation. The same resolution names the receipt the
+ * player sees in the top-right log: what the seed put here, taken by this player. */
 void reportTakenLocation(const LevelWorld& world, const Chests& chests, const Breakables& barrels,
-                         const Pickup& pickup) {
+                         const Pickup& pickup, PartyHud& hud, s32 player) {
     // The generic Archipelago model hands the player nothing, so the seed's item (when it is
     // ours) must still arrive by the server's echo.
     const bool granted = pickup.subtype != static_cast<s32>(ItemKind::NoEffect);
+    const auto placedInstance =
+        static_cast<int64_t>(world.placedItems().item(pickup.item).instance);
     checkTakenPickupLocation(world.ref().directoryName(), chests, barrels, pickup.item,
-                             static_cast<int64_t>(world.placedItems().item(pickup.item).instance),
-                             granted);
+                             placedInstance, granted);
+    logTakenPickupReceipt(hud, player, world.ref().directoryName(), chests, barrels, pickup.item,
+                          placedInstance);
 }
 
 } // namespace
@@ -411,7 +415,8 @@ std::optional<s32> PartyPickups::take(const Pickup& pickup, std::span<PlayerRunt
         // empty and a failed publish is not accepted, so neither reports.
         if (decision.accepted && decision.left.has_value()) {
             reportTakenLocation(services.world, services.fixtures.chests(),
-                                services.fixtures.barrels(), pickup);
+                                services.fixtures.barrels(), pickup, services.hud,
+                                players[pickup.collector].actor.player());
         }
         return decision.left;
     }
@@ -427,7 +432,8 @@ std::optional<s32> PartyPickups::take(const Pickup& pickup, std::span<PlayerRunt
         }
         return std::nullopt;
     }
-    reportTakenLocation(world, services.fixtures.chests(), services.fixtures.barrels(), pickup);
+    reportTakenLocation(world, services.fixtures.chests(), services.fixtures.barrels(), pickup,
+                        services.hud, runtime.actor.player());
     // Gold, keys, potions, good food and powerups are picked up with a gesture, out of the
     // tower; bad food is gagged on anywhere.
     const auto kind = static_cast<ItemKind>(pickup.subtype);

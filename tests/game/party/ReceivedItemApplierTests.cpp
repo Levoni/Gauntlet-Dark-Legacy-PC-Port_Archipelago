@@ -9,6 +9,7 @@
 
 #include "game/characters/CharacterSave.h"
 #include "game/characters/ClassData.h"
+#include "game/hud/ItemReceiptLog.h"
 #include "game/party/ReceivedItemApplier.h"
 
 namespace {
@@ -195,5 +196,88 @@ TEST_CASE("pending receipts stay queued while nobody can take them",
     applyPendingReceipts(players, hud, classes, true);
 
     CHECK(client.takePendingItems().size() == 1);
+    ArchipelagoClient::resetSessionForTest();
+}
+
+TEST_CASE("an application names the item and the recipients it reached",
+          "[archipelago][receipts][applier]") {
+    Pair both(true);
+    const auto key = both.apply(idOf("Key"));
+    CHECK(key.name == "Key");
+    CHECK(key.taken == std::vector<usize>{0, 1});
+
+    Pair full(true);
+    full.a.progress().inventory.keys = 9; // a full ring of keys takes no more
+    const auto partial = full.apply(idOf("Key"));
+    CHECK(partial.applied == 1);
+    CHECK(partial.taken == std::vector<usize>{1}); // recipient 0 could not take it
+
+    Pair none(true);
+    none.a.progress().inventory.keys = 9;
+    none.b.progress().inventory.keys = 9;
+    const auto lost = none.apply(idOf("Key"));
+    CHECK(lost.applied == 0);
+    CHECK(lost.taken.empty());
+
+    // A flag item reaches everyone, even the fallen recipient.
+    Pair pair; // the second is fallen
+    const auto shard = pair.apply(archipelago::kShardItemBase, /*flagOnly=*/true);
+    CHECK(shard.name == "Mirror Shard - Town");
+    CHECK(shard.taken == std::vector<usize>{0, 1});
+
+    // An id the table does not know has no name and reaches nobody.
+    const auto unknown = pair.apply(999999);
+    CHECK(unknown.name.empty());
+    CHECK(unknown.taken.empty());
+}
+
+TEST_CASE("a receipt the applier grants is written to that player's log",
+          "[archipelago][receipts][applier]") {
+    ArchipelagoClient::resetSessionForTest();
+    ArchipelagoClient client;
+    client.markActive();
+    ArchipelagoClient::ingestItemClearForTest();
+    client.bindCheckedSession("seed", 1);
+    client.loadReceivedLedger("");
+    ArchipelagoClient::ingestItemReceivedForTest(idOf("Key"));
+    client.pumpReceipts();
+
+    std::array<PlayerRuntime, 2> players;
+    players[0].actor.spawn(0, players[0].actor.save(), nullptr, Vec3{0.0f}, 0.0f);
+    players[1].actor.spawn(1, players[1].actor.save(), nullptr, Vec3{0.0f}, 0.0f);
+    PartyHud hud;
+    const ClassDataSet classes;
+    applyPendingReceipts(players, hud, classes, true);
+
+    REQUIRE(hud.receipts().log(0).count == 1);
+    CHECK(hud.receipts().log(0).entries[0].name == "Key");
+    CHECK(hud.receipts().log(0).entries[0].ticksLeft == ItemReceiptLog::kLifetime);
+    REQUIRE(hud.receipts().log(1).count == 1); // the second member took it too
+    ArchipelagoClient::resetSessionForTest();
+}
+
+TEST_CASE("a receipt nobody could take is not logged, and neither is a departed member's",
+          "[archipelago][receipts][applier]") {
+    ArchipelagoClient::resetSessionForTest();
+    ArchipelagoClient client;
+    client.markActive();
+    ArchipelagoClient::ingestItemClearForTest();
+    client.bindCheckedSession("seed", 1);
+    client.loadReceivedLedger("");
+    ArchipelagoClient::ingestItemReceivedForTest(idOf("Key"));
+    client.pumpReceipts();
+
+    std::array<PlayerRuntime, 1> players;
+    players[0].departed = true; // nobody to give it to
+    PartyHud hud;
+    const ClassDataSet classes;
+    applyPendingReceipts(players, hud, classes, true);
+    CHECK(hud.receipts().log(0).count == 0);
+
+    // Now a member who cannot take it: the key ring is full, so it is dropped and not logged.
+    players[0].departed = false;
+    players[0].actor.save().progress().inventory.keys = 9;
+    applyPendingReceipts(players, hud, classes, true);
+    CHECK(hud.receipts().log(0).count == 0);
     ArchipelagoClient::resetSessionForTest();
 }

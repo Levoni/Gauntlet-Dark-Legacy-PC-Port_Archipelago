@@ -30,6 +30,15 @@ struct ReceivedApplication {
     std::string_view card;     ///< the card texture, when `carded` is not empty
     usize applied = 0;         ///< recipients the item went to
     usize dropped = 0;         ///< recipients it could not go to: consumed and logged
+    /**
+     * The item's own Archipelago name, for the receipt log. Empty for an id the item table does
+     * not know.
+     */
+    std::string_view name;
+    /** Indices into `recipients` of everyone the item actually reached, in order: the fallen
+     * they skip and the ones who could not take it are not here. A flag-only item reaches
+     * everyone. */
+    std::vector<usize> taken;
 };
 
 /**

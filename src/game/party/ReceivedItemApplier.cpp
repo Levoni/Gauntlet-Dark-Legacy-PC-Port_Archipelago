@@ -46,10 +46,12 @@ ReceivedApplication applyReceivedItem(std::span<const ReceivedRecipient> recipie
         log::warn("Archipelago: received unknown item {}; ignored", item.itemId);
         return result;
     }
+    result.name = mapping->name; // the name the receipt log shows
     if (item.flagOnly) {
         result.card = kFlagItemCard; // the flag itself is already set; only the card is left
         for (usize i = 0; i < recipients.size(); ++i) {
             result.carded.push_back(i);
+            result.taken.push_back(i); // the flag is shared: it reaches everyone
         }
         return result;
     }
@@ -76,6 +78,7 @@ ReceivedApplication applyReceivedItem(std::span<const ReceivedRecipient> recipie
             continue;
         }
         ++result.applied;
+        result.taken.push_back(i);
         if (recipient.entry != nullptr && !skipsFallen(*offer)) {
             // Permanent items also reach the level-start image so a fall or an abandoned
             // level cannot undo them. Food is only a health change, never stored there.
@@ -111,6 +114,9 @@ void applyPendingReceipts(std::span<PlayerRuntime> players, PartyHud& hud,
         const ReceivedApplication done = applyReceivedItem(recipients, item, classes, autoActivate);
         for (const usize index : done.carded) {
             hud.pickups().addCard(recipients[index].player, done.card);
+        }
+        for (const usize index : done.taken) {
+            hud.receipts().record(recipients[index].player, done.name, 1);
         }
     }
 }

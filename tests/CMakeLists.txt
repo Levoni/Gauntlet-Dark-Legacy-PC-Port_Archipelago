@@ -572,6 +572,7 @@ add_executable(tests
     game/hud/CompanionArrowsTests.cpp
     game/mechanics/MechanicsFacadeTests.cpp
     game/hud/PickupHudTests.cpp
+    game/hud/ItemReceiptLogTests.cpp
     game/hud/BossMeterTests.cpp
     game/hud/ChallengeHudTests.cpp
     game/hud/RuneMeterTests.cpp

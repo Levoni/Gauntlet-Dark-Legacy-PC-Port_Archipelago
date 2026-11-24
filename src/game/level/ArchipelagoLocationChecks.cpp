@@ -2,6 +2,7 @@
 
 #include "engine/archipelago/ArchipelagoClient.h"
 
+#include "game/hud/PartyHud.h"
 #include "game/level/Breakables.h"
 #include "game/level/Chests.h"
 
@@ -23,35 +24,54 @@ bool typeRandomizationOn(const archipelago::ArchipelagoClient& client,
     default: return false;
     }
 }
-} // namespace
 
-void checkLevelLocation(std::string_view levelName, int64_t instanceId, bool obtained) {
+// What a taken pickup stands for: the layout instance whose Archipelago location it reports,
+// and whether the seed's item actually changed hands there.
+struct StoodFor {
+    int64_t instance = -1;
+    bool obtained = false;
+};
+
+StoodFor stoodFor(const Chests& chests, const Breakables& barrels, usize item,
+                  int64_t placedInstance, bool granted) {
+    if (const auto chest = chests.instanceHolding(item)) {
+        return {*chest, granted}; // a chest's item reports the chest's location
+    }
+    if (const auto barrel = barrels.instanceReleasing(item)) {
+        return {*barrel, granted && barrels.swapped(*barrel)};
+    }
+    return {placedInstance, granted};
+}
+
+// The Archipelago location a layout instance stands for, gates included: null with no client,
+// no matching location, or the type's randomization toggle off.
+const archipelago::LocationInfo* locationOf(std::string_view levelName, int64_t instanceId) {
     auto* const client = archipelago::ArchipelagoClient::current();
     if (client == nullptr) {
-        return;
+        return nullptr;
     }
     const auto* const location =
         archipelago::ArchipelagoClient::findLocation(levelName, instanceId);
-    if (location != nullptr && typeRandomizationOn(*client, *location)) {
-        // Every caller hands the player the location's item (a pickup, a spawned trap), so the
-        // server's echo of it must not be applied a second time.
-        client->checkLocation(location->archipelagoId, obtained);
+    return location != nullptr && typeRandomizationOn(*client, *location) ? location : nullptr;
+}
+} // namespace
+
+void checkLevelLocation(std::string_view levelName, int64_t instanceId, bool obtained) {
+    const auto* const location = locationOf(levelName, instanceId);
+    if (location == nullptr) {
+        return;
     }
+    // Every caller hands the player the location's item (a pickup, a spawned trap), so the
+    // server's echo of it must not be applied a second time.
+    archipelago::ArchipelagoClient::current()->checkLocation(location->archipelagoId, obtained);
 }
 
 void checkTakenPickupLocation(std::string_view levelName, const Chests& chests,
                               const Breakables& barrels, usize item, int64_t placedInstance,
                               bool granted) {
-    if (const auto chest = chests.instanceHolding(item)) {
-        // A chest's item reports the chest's location.
-        checkLevelLocation(levelName, *chest, granted);
-        return;
-    }
-    if (const auto barrel = barrels.instanceReleasing(item)) {
-        checkLevelLocation(levelName, *barrel, granted && barrels.swapped(*barrel));
-        return;
-    }
-    checkLevelLocation(levelName, placedInstance, granted);
+    const StoodFor stood = stoodFor(chests, barrels, item, placedInstance, granted);
+    // stood.instance may be -1: findLocation matches no location for it, as before.
+    checkLevelLocation(levelName, stood.instance, stood.obtained);
 }
 
 void checkBarrelEnemyRelease(std::string_view levelName, const Breakables& barrels,
@@ -66,6 +86,25 @@ void checkBarrelEnemyRelease(std::string_view levelName, const Breakables& barre
     // Death is no pickup and not the seed's item: report the barrel now (nothing will be taken
     // later) and leave the server's item to arrive by echo.
     checkLevelLocation(levelName, barrel.instance, /*obtained=*/false);
+}
+
+void logTakenPickupReceipt(PartyHud& hud, s32 player, std::string_view levelName,
+                           const Chests& chests, const Breakables& barrels, usize item,
+                           int64_t placedInstance) {
+    const StoodFor stood = stoodFor(chests, barrels, item, placedInstance, /*granted=*/true);
+    if (stood.instance < 0 || !stood.obtained) {
+        return; // nothing of the seed's changed hands: the echo path will log it, if it ever does
+    }
+    const auto* const location = locationOf(levelName, stood.instance);
+    if (location == nullptr) {
+        return;
+    }
+    const std::string name =
+        archipelago::ArchipelagoClient::current()->assignedItemName(location->archipelagoId);
+    if (name.empty()) {
+        return; // not scouted yet, so not randomized from this client's knowledge either
+    }
+    hud.receipts().record(player, name, 1);
 }
 
 } // namespace gdl::game

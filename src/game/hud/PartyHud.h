@@ -12,6 +12,7 @@
 #include "game/audio/LevelSoundscape.h"
 #include "game/hud/ChallengeHud.h"
 #include "game/hud/HelpMessages.h"
+#include "game/hud/ItemReceiptLog.h"
 #include "game/hud/PickupHud.h"
 #include "game/hud/PowerupSelector.h"
 #include "game/hud/StatusBox.h"
@@ -91,6 +92,17 @@ public:
     }
     PickupHud& pickups() { return m_sim.pickups; }
     const PickupHud& pickups() const { return m_sim.pickups; }
+    /**
+     * The Archipelago receipt log: what the party has just been handed, top right. It lives
+     * outside `Simulation` on purpose — it is presentation, not party state, so a local rewind
+     * and the native-state digest leave it alone. Only the Archipelago receipt paths write it.
+     */
+    ItemReceiptLog& receipts() { return m_receipts; }
+    const ItemReceiptLog& receipts() const { return m_receipts; }
+    /** Ages every box by `ticks`; call it once per frame with the frame's ticks. */
+    void stepReceipts(s32 ticks) { m_receipts.tickAll(static_cast<u32>(std::max(ticks, 0))); }
+    /** Draws every box with something up, in the top-right of a `width`-wide canvas. */
+    void drawReceipts(Canvas& canvas, const TextPainter& text, f32 width) const;
     HelpMessages& help() { return m_sim.help; }
     const HelpMessages& help() const { return m_sim.help; }
     std::optional<Vec3> helpAnchor(std::span<const PlayerRuntime> players) const;
@@ -110,6 +122,7 @@ private:
     MessageTable m_strings;
     const Texture* m_glowSheet = nullptr;
     Simulation m_sim;
+    ItemReceiptLog m_receipts;
     std::shared_ptr<const u8> m_localBinding = std::make_shared<const u8>(0);
 };
 } // namespace gdl::game

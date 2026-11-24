@@ -412,6 +412,8 @@ add_library(game STATIC
     tower/LevelExitSpeech.cpp
     hud/PickupHud.h
     hud/PickupHud.cpp
+    hud/ItemReceiptLog.h
+    hud/ItemReceiptLog.cpp
     hud/BossMeter.h
     hud/BossMeter.cpp
     bosses/BossVictory.h

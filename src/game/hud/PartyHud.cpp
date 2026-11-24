@@ -66,6 +66,7 @@ void PartyHud::clear() {
     m_sim.help.clear();
     m_sim.helpPosition.reset();
     m_sim.pickups.clear();
+    m_receipts.clear();
     m_hourglass.clear();
     m_sim.localStopTimeTotal = 0;
     m_sharedStopTimeTotal = nullptr;
@@ -124,6 +125,14 @@ void PartyHud::drawStatus(Canvas& canvas, std::span<const PlayerRuntime> players
     }
     m_sim.pickups.draw(canvas, m_boxes, labelTops);
 }
+
+void PartyHud::drawReceipts(Canvas& canvas, const TextPainter& text, f32 width) const {
+    for (s32 player = 0; player < kPlayerCount; ++player) {
+        if (m_receipts.anyVisible(player)) {
+            m_receipts.draw(canvas, player, width, text);
+        }
+    }
+}
 bool PartyHud::postHelp(s32 id, usize index, std::span<PlayerRuntime> players,
                         LevelSoundscape& audio, s32 number, std::optional<Vec3> position) {
     if (index >= players.size()) {
@@ -168,8 +177,7 @@ bool PartyHud::postHelp(s32 id, usize index, std::span<PlayerRuntime> players,
             // "POJO IS NOW POJO" named the new form twice.
             const bool asPojo = PickupVoices::carriesPojo(save) && id != HelpMessages::kNowPojo;
             audio.announce(players[index].figure->voice(),
-                           PickupVoices::nameOf(save.character, save.color), asPojo, lines,
-                           wait);
+                           PickupVoices::nameOf(save.character, save.color), asPojo, lines, wait);
         } else {
             audio.queueNarration(spec->voice);
         }

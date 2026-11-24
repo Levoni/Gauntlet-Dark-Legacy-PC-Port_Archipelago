@@ -11,6 +11,7 @@
 
 #include "../../engine/world/SampleLevel.h"
 #include "FakeRenderDevice.h"
+#include "game/hud/PartyHud.h"
 #include "game/level/ArchipelagoLocationChecks.h"
 #include "game/level/Breakables.h"
 #include "game/level/Chests.h"
@@ -285,4 +286,76 @@ TEST_CASE("an out-of-range barrel index reports nothing", "[archipelago][barrel]
     OneBarrel level("death-range");
     checkBarrelEnemyRelease("LEVELG1", level.barrels, 7);
     CHECK(s.sent.empty());
+}
+
+// The receipt log's second writer: what the party picks up in the world, named from the scout
+// cache, with the same gates that stop the location check.
+TEST_CASE("a taken swapped barrel item logs the seed's item to the taker's box",
+          "[archipelago][barrel][taken-pickup][receipt-log]") {
+    Session s;
+    Session::barrelsOn();
+    OneBarrel level("taken-swapped-log");
+    REQUIRE(level.barrels.applyArchipelagoItem(kBarrelInstance, kSomeRecord, 0));
+    level.barrels.noteReleased(0, kDroppedItem);
+
+    PartyHud hud;
+    logTakenPickupReceipt(hud, 1, "LEVELG1", level.chests, level.barrels, kDroppedItem, -1);
+
+    REQUIRE(hud.receipts().log(1).count == 1); // the taker's box, not every box
+    CHECK(hud.receipts().log(1).entries[0].name == "Apple");
+    CHECK(hud.receipts().log(0).count == 0);
+    CHECK(hud.receipts().log(2).count == 0);
+    CHECK(s.pending().empty()); // the echo is swallowed: the applier will not log it again
+}
+
+TEST_CASE("a barrel that kept its vanilla contents logs nothing; its echo will",
+          "[archipelago][barrel][taken-pickup][receipt-log]") {
+    Session s;
+    Session::barrelsOn();
+    OneBarrel level("taken-unswapped-log"); // no applyArchipelagoItem: swapped() stays false
+    level.barrels.noteReleased(0, kDroppedItem);
+
+    PartyHud hud;
+    logTakenPickupReceipt(hud, 0, "LEVELG1", level.chests, level.barrels, kDroppedItem, -1);
+    CHECK(hud.receipts().log(0).count == 0);
+}
+
+TEST_CASE("a taken pickup logs nothing when barrel randomization is off",
+          "[archipelago][barrel][taken-pickup][receipt-log]") {
+    Session s;
+    Session::barrelsOn("false");
+    OneBarrel level("taken-toggle-off-log");
+    REQUIRE(level.barrels.applyArchipelagoItem(kBarrelInstance, kSomeRecord, 0));
+    level.barrels.noteReleased(0, kDroppedItem);
+
+    PartyHud hud;
+    logTakenPickupReceipt(hud, 0, "LEVELG1", level.chests, level.barrels, kDroppedItem, -1);
+    CHECK(hud.receipts().log(0).count == 0);
+}
+
+TEST_CASE("a pickup at a location whose item is not scouted yet logs nothing",
+          "[archipelago][barrel][taken-pickup][receipt-log]") {
+    Session s;
+    OneBarrel level("taken-unscouted-log");
+    // The floor runestone at instance 466 is a valid location (62) with no cached assignment.
+    PartyHud hud;
+    logTakenPickupReceipt(hud, 0, "LEVELG1", level.chests, level.barrels, kOtherItem,
+                          kRunestoneInstance);
+    CHECK(hud.receipts().log(0).count == 0);
+}
+
+TEST_CASE("a pickup that is no location logs nothing, and no client logs nothing",
+          "[archipelago][barrel][taken-pickup][receipt-log]") {
+    OneBarrel level("taken-nothing-log"); // Breakables::bind needs no client
+    PartyHud hud;
+    {
+        Session s;
+        Session::barrelsOn();
+        logTakenPickupReceipt(hud, 0, "LEVELG1", level.chests, level.barrels, kOtherItem, -1);
+        CHECK(hud.receipts().log(0).count == 0); // no chest, no barrel, no floor instance
+    }
+    // ~Session has already called resetSessionForTest(): there is no client to ask.
+    logTakenPickupReceipt(hud, 0, "LEVELG1", level.chests, level.barrels, kOtherItem,
+                          kRunestoneInstance);
+    CHECK(hud.receipts().log(0).count == 0); // nothing recorded, nothing thrown
 }

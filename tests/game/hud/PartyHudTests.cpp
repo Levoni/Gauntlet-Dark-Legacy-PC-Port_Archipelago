@@ -579,4 +579,33 @@ TEST_CASE("party HUD rewind restores notices selectors shared sand and external 
     CHECK_FALSE(corrected.hud.restoreLocal(stale));
     CHECK(otherTotal == 123);
 }
+
+TEST_CASE("the receipt log clears with the hud and ages on its own step",
+          "[game][screens][party-hud][receipt-log]") {
+    PartyHud hud;
+    hud.receipts().record(0, "Key", 1);
+    hud.receipts().record(2, "Apple", 1);
+    REQUIRE(hud.receipts().log(0).count == 1);
+    REQUIRE(hud.receipts().log(2).count == 1);
+
+    // One tick short of the end of life it is still up; the tick past it it is gone.
+    hud.stepReceipts(ItemReceiptLog::kLifetime - 1);
+    REQUIRE(hud.receipts().log(0).count == 1);
+    hud.stepReceipts(1);
+    REQUIRE(hud.receipts().log(0).count == 0);
+    REQUIRE(hud.receipts().log(2).count == 0);
+
+    // Level travel clears the whole HUD, and the log goes with it.
+    hud.receipts().record(1, "Torch", 1);
+    hud.clear();
+    REQUIRE(hud.receipts().log(1).count == 0);
+    REQUIRE_FALSE(hud.receipts().anyVisible(1));
+
+    // A negative or oversized step cannot wrap the countdown around.
+    hud.receipts().record(0, "Key", 1);
+    hud.stepReceipts(-4);
+    REQUIRE(hud.receipts().log(0).entries[0].ticksLeft == ItemReceiptLog::kLifetime);
+    hud.stepReceipts(ItemReceiptLog::kLifetime + 1000);
+    REQUIRE(hud.receipts().log(0).count == 0);
+}
 } // namespace
