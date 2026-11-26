@@ -1,6 +1,6 @@
 # Feature Discovery: Item Pickup Flow From Chest
 
-**Date:** October 29, 2026  
+**Date:** October 29, 2026
 **Commit SHA:** (current working state)
 
 ## Scope
@@ -9,11 +9,11 @@ This investigation traces the complete flow of how items are applied to player i
 
 ## Relevant Code
 
-- `src/game/world/Chests.h` — `ChestEvent` struct: the event emitted when a chest is opened or item collected
-- `src/game/world/Chests.cpp` — `Chests::update()`: detects player collisions with chests and emits events
-- `src/game/screens/LevelFixtures.cpp` — `dispatchChestEvent()`: processes chest events and applies outcomes
+- `src/game/level/Chests.h` — `ChestEvent` struct: the event emitted when a chest is opened or item collected
+- `src/game/level/Chests.cpp` — `Chests::update()`: detects player collisions with chests and emits events
+- `src/game/level/LevelFixtures.cpp` — `dispatchChestEvent()`: processes chest events and applies outcomes
 - `src/game/players/ItemPickup.cpp` — `takeItem()`: applies items to player's `CharacterSave` and inventory
-- `src/game/screens/PartyPickups.cpp` — `judgePickup()`: adapts item pickup for display and saves
+- `src/game/party/PartyPickups.cpp` — `judgePickup()`: adapts item pickup for display and saves
 
 ## Execution Flow
 
@@ -121,7 +121,7 @@ All changes are written directly to `CharacterSave`, which is then persisted by 
 
 - **Database:** None directly verified in inspected scope; item definitions are loaded from `WorldLayout::itemInfos()` and `WorldLayout::itemInstances()`.
 - **APIs:** None verified in inspected scope.
-- **Other:** 
+- **Other:**
   - `CharacterSave::progress()` provides access to `Inventory` and `Relics` objects that hold persistent state.
   - `LevelWorld` (realm/level metadata) influences item behavior (e.g., challenge mode rules).
   - `ClassDataSet` provides character-specific `powerupTime` multiplier for powerup duration.

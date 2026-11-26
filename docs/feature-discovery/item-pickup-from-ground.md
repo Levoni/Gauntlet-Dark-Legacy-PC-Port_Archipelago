@@ -1,6 +1,6 @@
 # Feature Discovery: Item Pickup from Ground (Loose Items)
 
-**Date:** October 29, 2026  
+**Date:** October 29, 2026
 **Commit SHA:** (current working state)
 
 ## Scope
@@ -9,10 +9,10 @@ This investigation traces how loose items placed in levels are detected when pla
 
 ## Relevant Code
 
-- `src/game/world/PlacedItems.h` — `Collector`, `Pickup`, `PickupJudge`, `StagedPickupJudge`: core detection and judgment structures
-- `src/game/world/PlacedItems.cpp` — `pickupFor()`, `collect()`, `collectUsing()`: proximity detection and collection flow
+- `src/game/level/PlacedItems.h` — `Collector`, `Pickup`, `PickupJudge`, `StagedPickupJudge`: core detection and judgment structures
+- `src/game/level/PlacedItems.cpp` — `pickupFor()`, `collect()`, `collectUsing()`: proximity detection and collection flow
 - `src/game/players/ItemPickup.h/cpp` — `takeItem()`: applies item effects to `CharacterSave`
-- `src/game/screens/PartyPickups.h/cpp` — `collect()`, `take()`, `takeCurrency()`: integration layer that bridges detection to application
+- `src/game/party/PartyPickups.h/cpp` — `collect()`, `take()`, `takeCurrency()`: integration layer that bridges detection to application
 - `src/engine/archipelago/ArchipelagoClient.h/cpp` — item mappings for randomizer support
 
 ## Execution Flow
@@ -198,4 +198,3 @@ Apply item effects to player's `CharacterSave`:
 - **Dropped item lifecycle edge cases**: How items dropped by dead players or traps interact with the collection system (e.g., can they trigger partial takes?).
 - **Challenge mode rules**: Whether challenge mode has special item handling beyond gold wallet checks.
 - **Save persistence timing**: When exactly `CharacterSave` changes are written to disk/persistence layer.
-

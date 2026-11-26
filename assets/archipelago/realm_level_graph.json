@@ -1,0 +1,2346 @@
+{
+  "schema": 2,
+  "source": "tools/archipelago/gen_realm_level_graph.py",
+  "generatedFrom": "assets/unpacked/wdata/<REALM>.json and the crystal records of assets/unpacked/LEVELS/LEVEL<name>/world.json",
+  "edgeKinds": {
+    "contains": "the realm in `from` holds the level in `to`",
+    "before": "`from` is listed before `to` in their realm, so `to` follows `from`",
+    "leads_to": "what the party gathers in `from` opens `to`'s portal: the next realm of the tower's chain, spelled out in `requires`",
+    "towerPortal": "the Tower in `from` hosts the portal the party walks through to reach the realm in `to`"
+  },
+  "realmChain": [
+    "realm:TOWER",
+    "realm:TOWN",
+    "realm:MOUNT",
+    "realm:CASTLE",
+    "realm:SKY",
+    "realm:FOREST",
+    "realm:DESERT",
+    "realm:ICE",
+    "realm:DREAM",
+    "realm:TEMPLE",
+    "realm:HELL",
+    "realm:BATTLE"
+  ],
+  "realms": [
+    {
+      "id": "realm:TOWN",
+      "key": "TOWN",
+      "name": "Town",
+      "realmId": 7,
+      "prefix": "levelG",
+      "order": 1,
+      "randomizable": true,
+      "entryLevel": "G1",
+      "bossLevel": "G5",
+      "levels": [
+        "level:G1",
+        "level:G2",
+        "level:G3",
+        "level:G4",
+        "level:G5"
+      ],
+      "progressionOrder": 2,
+      "towerOrder": 1,
+      "opens": {
+        "rule": "crystalGate",
+        "gate": 1,
+        "crystalsNeeded": 15,
+        "crystalsFrom": "TOWER",
+        "shards": [],
+        "runes": 0
+      },
+      "leadsTo": [
+        "realm:MOUNT"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "realm:MOUNT",
+      "key": "MOUNT",
+      "name": "Mountain",
+      "realmId": 2,
+      "prefix": "levelB",
+      "order": 2,
+      "randomizable": true,
+      "entryLevel": "B1",
+      "bossLevel": "B6",
+      "levels": [
+        "level:B1",
+        "level:B2",
+        "level:B3",
+        "level:B4",
+        "level:B5",
+        "level:B6"
+      ],
+      "progressionOrder": 3,
+      "towerOrder": 2,
+      "opens": {
+        "rule": "crystalGate",
+        "gate": 2,
+        "crystalsNeeded": 100,
+        "crystalsFrom": "TOWN",
+        "shards": [],
+        "runes": 0
+      },
+      "leadsTo": [
+        "realm:CASTLE"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "realm:CASTLE",
+      "key": "CASTLE",
+      "name": "Castle",
+      "realmId": 1,
+      "prefix": "levelA",
+      "order": 3,
+      "randomizable": true,
+      "entryLevel": "A1",
+      "bossLevel": "A5",
+      "levels": [
+        "level:A1",
+        "level:A6",
+        "level:A2",
+        "level:A3",
+        "level:A4",
+        "level:A5"
+      ],
+      "progressionOrder": 4,
+      "towerOrder": 3,
+      "opens": {
+        "rule": "crystalGate",
+        "gate": 3,
+        "crystalsNeeded": 125,
+        "crystalsFrom": "MOUNT",
+        "shards": [],
+        "runes": 0
+      },
+      "leadsTo": [
+        "realm:SKY"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "realm:SKY",
+      "key": "SKY",
+      "name": "Sky",
+      "realmId": 11,
+      "prefix": "levelK",
+      "order": 4,
+      "randomizable": true,
+      "entryLevel": "K2",
+      "bossLevel": "K5",
+      "levels": [
+        "level:K2",
+        "level:K3",
+        "level:K4",
+        "level:K1",
+        "level:K5"
+      ],
+      "progressionOrder": 5,
+      "towerOrder": 4,
+      "opens": {
+        "rule": "crystalGate",
+        "gate": 4,
+        "crystalsNeeded": 150,
+        "crystalsFrom": "CASTLE",
+        "shards": [],
+        "runes": 0
+      },
+      "leadsTo": [
+        "realm:FOREST"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "realm:FOREST",
+      "key": "FOREST",
+      "name": "Forest",
+      "realmId": 4,
+      "prefix": "levelD",
+      "order": 5,
+      "randomizable": true,
+      "entryLevel": "D1",
+      "bossLevel": "D5",
+      "levels": [
+        "level:D1",
+        "level:D2",
+        "level:D3",
+        "level:D4",
+        "level:D5"
+      ],
+      "progressionOrder": 6,
+      "towerOrder": 5,
+      "opens": {
+        "rule": "crystalGate",
+        "gate": 5,
+        "crystalsNeeded": 175,
+        "crystalsFrom": "SKY",
+        "shards": [],
+        "runes": 0
+      },
+      "leadsTo": [
+        "realm:DESERT"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "realm:DESERT",
+      "key": "DESERT",
+      "name": "Desert",
+      "realmId": 3,
+      "prefix": "levelC",
+      "order": 6,
+      "randomizable": true,
+      "entryLevel": "C1",
+      "bossLevel": "C5",
+      "levels": [
+        "level:C1",
+        "level:C2",
+        "level:C3",
+        "level:C4",
+        "level:C5"
+      ],
+      "progressionOrder": 7,
+      "towerOrder": 6,
+      "opens": {
+        "rule": "crystalGate",
+        "gate": 6,
+        "crystalsNeeded": 200,
+        "crystalsFrom": "FOREST",
+        "shards": [],
+        "runes": 0
+      },
+      "leadsTo": [
+        "realm:ICE"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "realm:ICE",
+      "key": "ICE",
+      "name": "Ice",
+      "realmId": 9,
+      "prefix": "levelI",
+      "order": 7,
+      "randomizable": true,
+      "entryLevel": "I1",
+      "bossLevel": "I5",
+      "levels": [
+        "level:I1",
+        "level:I2",
+        "level:I3",
+        "level:I4",
+        "level:I5"
+      ],
+      "progressionOrder": 8,
+      "towerOrder": 7,
+      "opens": {
+        "rule": "crystalGate",
+        "gate": 7,
+        "crystalsNeeded": 225,
+        "crystalsFrom": "DESERT",
+        "shards": [],
+        "runes": 0
+      },
+      "leadsTo": [
+        "realm:DREAM"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "realm:DREAM",
+      "key": "DREAM",
+      "name": "Dream",
+      "realmId": 10,
+      "prefix": "levelJ",
+      "order": 8,
+      "randomizable": true,
+      "entryLevel": "J1",
+      "bossLevel": "J5",
+      "levels": [
+        "level:J1",
+        "level:J2",
+        "level:J3",
+        "level:J6",
+        "level:J4",
+        "level:J5"
+      ],
+      "progressionOrder": 9,
+      "towerOrder": 8,
+      "opens": {
+        "rule": "crystalGate",
+        "gate": 8,
+        "crystalsNeeded": 250,
+        "crystalsFrom": "ICE",
+        "shards": [],
+        "runes": 0
+      },
+      "leadsTo": [
+        "realm:TEMPLE"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "realm:TEMPLE",
+      "key": "TEMPLE",
+      "name": "Temple",
+      "realmId": 5,
+      "prefix": "levelE",
+      "order": 9,
+      "randomizable": true,
+      "entryLevel": "E1",
+      "bossLevel": "E2",
+      "levels": [
+        "level:E1",
+        "level:E2"
+      ],
+      "progressionOrder": 10,
+      "towerOrder": 9,
+      "opens": {
+        "rule": "bossShards",
+        "gate": 0,
+        "crystalsNeeded": 0,
+        "crystalsFrom": null,
+        "shards": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "runes": 0
+      },
+      "leadsTo": [
+        "realm:HELL"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "realm:HELL",
+      "key": "HELL",
+      "name": "Underworld",
+      "realmId": 6,
+      "prefix": "levelF",
+      "order": 10,
+      "randomizable": true,
+      "entryLevel": "F1",
+      "bossLevel": "F2",
+      "levels": [
+        "level:F1",
+        "level:F2"
+      ],
+      "progressionOrder": 11,
+      "towerOrder": 10,
+      "opens": {
+        "rule": "bossShards",
+        "gate": 0,
+        "crystalsNeeded": 0,
+        "crystalsFrom": null,
+        "shards": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "runes": 12
+      },
+      "leadsTo": [
+        "realm:BATTLE"
+      ],
+      "notes": "wants the first twelve runestones as well as the shards"
+    },
+    {
+      "id": "realm:BATTLE",
+      "key": "BATTLE",
+      "name": "Battlefield",
+      "realmId": 8,
+      "prefix": "levelH",
+      "order": 11,
+      "randomizable": true,
+      "entryLevel": "H1",
+      "bossLevel": "H4",
+      "levels": [
+        "level:H1",
+        "level:H2",
+        "level:H3",
+        "level:H4"
+      ],
+      "progressionOrder": 12,
+      "towerOrder": 0,
+      "opens": {
+        "rule": "bossShards",
+        "gate": 0,
+        "crystalsNeeded": 0,
+        "crystalsFrom": null,
+        "shards": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "runes": 0
+      },
+      "leadsTo": [],
+      "notes": "the chain's end: its fourth level (H4 Citadel) also wants all thirteen runestones (TowerAccess::kGarmRunes), and its boss drops no shard"
+    },
+    {
+      "id": "realm:SECRET",
+      "key": "SECRET",
+      "name": "Secret",
+      "realmId": 12,
+      "prefix": "levelS",
+      "order": 12,
+      "randomizable": false,
+      "entryLevel": "S1",
+      "bossLevel": null,
+      "levels": [
+        "level:S1",
+        "level:S2",
+        "level:S3",
+        "level:S4",
+        "level:S5",
+        "level:S6",
+        "level:S7",
+        "level:S8",
+        "level:S9"
+      ],
+      "progressionOrder": 0,
+      "towerOrder": 0,
+      "opens": {
+        "rule": "notInTowerChain",
+        "gate": 0,
+        "crystalsNeeded": 0,
+        "crystalsFrom": null,
+        "shards": [],
+        "runes": 0
+      },
+      "leadsTo": [],
+      "notes": "not in the tower's chain: reached through secret exits authored inside levels (ExitPortals::Portal::secret)"
+    },
+    {
+      "id": "realm:TOWER",
+      "key": "TOWER",
+      "name": "Tower",
+      "realmId": 13,
+      "prefix": "levelL",
+      "order": 13,
+      "randomizable": false,
+      "entryLevel": "L1",
+      "bossLevel": null,
+      "levels": [
+        "level:L1",
+        "level:L2"
+      ],
+      "progressionOrder": 1,
+      "towerOrder": 0,
+      "opens": {
+        "rule": "always",
+        "gate": 0,
+        "crystalsNeeded": 0,
+        "crystalsFrom": null,
+        "shards": [],
+        "runes": 0
+      },
+      "leadsTo": [
+        "realm:TOWN"
+      ],
+      "notes": "the hub: always open, and every other realm's portal stands in its levels; its own crystals open the Town"
+    },
+    {
+      "id": "realm:TEST",
+      "key": "TEST",
+      "name": "Test",
+      "realmId": 0,
+      "prefix": "levelT",
+      "order": 14,
+      "randomizable": false,
+      "entryLevel": "T1",
+      "bossLevel": null,
+      "levels": [
+        "level:T1",
+        "level:T2",
+        "level:T3"
+      ],
+      "progressionOrder": 0,
+      "towerOrder": 0,
+      "opens": {
+        "rule": "notInTowerChain",
+        "gate": 0,
+        "crystalsNeeded": 0,
+        "crystalsFrom": null,
+        "shards": [],
+        "runes": 0
+      },
+      "leadsTo": [],
+      "notes": "developer-only: no portal leads here"
+    }
+  ],
+  "levels": [
+    {
+      "id": "level:G1",
+      "key": "G1",
+      "folder": "LEVELG1",
+      "title": "Fields",
+      "realm": "TOWN",
+      "realmName": "Town",
+      "order": 1,
+      "previous": null,
+      "next": "G2",
+      "isEntry": true,
+      "isExit": false,
+      "hasBoss": false,
+      "rune": 8,
+      "legend": 0
+    },
+    {
+      "id": "level:G2",
+      "key": "G2",
+      "folder": "LEVELG2",
+      "title": "Town",
+      "realm": "TOWN",
+      "realmName": "Town",
+      "order": 2,
+      "previous": "G1",
+      "next": "G3",
+      "isEntry": false,
+      "isExit": false,
+      "hasBoss": false,
+      "rune": 0,
+      "legend": 0
+    },
+    {
+      "id": "level:G3",
+      "key": "G3",
+      "folder": "LEVELG3",
+      "title": "Cemetary",
+      "realm": "TOWN",
+      "realmName": "Town",
+      "order": 3,
+      "previous": "G2",
+      "next": "G4",
+      "isEntry": false,
+      "isExit": false,
+      "hasBoss": false,
+      "rune": 0,
+      "legend": 9
+    },
+    {
+      "id": "level:G4",
+      "key": "G4",
+      "folder": "LEVELG4",
+      "title": "Mausoleum",
+      "realm": "TOWN",
+      "realmName": "Town",
+      "order": 4,
+      "previous": "G3",
+      "next": "G5",
+      "isEntry": false,
+      "isExit": false,
+      "hasBoss": false,
+      "rune": 9,
+      "legend": 0
+    },
+    {
+      "id": "level:G5",
+      "key": "G5",
+      "folder": "LEVELG5",
+      "title": "Lich",
+      "realm": "TOWN",
+      "realmName": "Town",
+      "order": 5,
+      "previous": "G4",
+      "next": null,
+      "isEntry": false,
+      "isExit": true,
+      "hasBoss": true,
+      "rune": 0,
+      "legend": 0
+    },
+    {
+      "id": "level:B1",
+      "key": "B1",
+      "folder": "LEVELB1",
+      "title": "Valley",
+      "realm": "MOUNT",
+      "realmName": "Mountain",
+      "order": 1,
+      "previous": null,
+      "next": "B2",
+      "isEntry": true,
+      "isExit": false,
+      "hasBoss": false,
+      "rune": 4,
+      "legend": 0
+    },
+    {
+      "id": "level:B2",
+      "key": "B2",
+      "folder": "LEVELB2",
+      "title": "Peak",
+      "realm": "MOUNT",
+      "realmName": "Mountain",
+      "order": 2,
+      "previous": "B1",
+      "next": "B3",
+      "isEntry": false,
+      "isExit": false,
+      "hasBoss": false,
+      "rune": 0,
+      "legend": 0
+    },
+    {
+      "id": "level:B3",
+      "key": "B3",
+      "folder": "LEVELB3",
+      "title": "Cliff",
+      "realm": "MOUNT",
+      "realmName": "Mountain",
+      "order": 3,
+      "previous": "B2",
+      "next": "B4",
+      "isEntry": false,
+      "isExit": false,
+      "hasBoss": false,
+      "rune": 0,
+      "legend": 0
+    },
+    {
+      "id": "level:B4",
+      "key": "B4",
+      "folder": "LEVELB4",
+      "title": "Cave",
+      "realm": "MOUNT",
+      "realmName": "Mountain",
+      "order": 4,
+      "previous": "B3",
+      "next": "B5",
+      "isEntry": false,
+      "isExit": false,
+      "hasBoss": false,
+      "rune": 0,
+      "legend": 0
+    },
+    {
+      "id": "level:B5",
+      "key": "B5",
+      "folder": "LEVELB5",
+      "title": "Cavern",
+      "realm": "MOUNT",
+      "realmName": "Mountain",
+      "order": 5,
+      "previous": "B4",
+      "next": "B6",
+      "isEntry": false,
+      "isExit": false,
+      "hasBoss": false,
+      "rune": 0,
+      "legend": 11
+    },
+    {
+      "id": "level:B6",
+      "key": "B6",
+      "folder": "LEVELB6",
+      "title": "Dragon",
+      "realm": "MOUNT",
+      "realmName": "Mountain",
+      "order": 6,
+      "previous": "B5",
+      "next": null,
+      "isEntry": false,
+      "isExit": true,
+      "hasBoss": true,
+      "rune": 0,
+      "legend": 0
+    },
+    {
+      "id": "level:A1",
+      "key": "A1",
+      "folder": "LEVELA1",
+      "title": "Courtyard",
+      "realm": "CASTLE",
+      "realmName": "Castle",
+      "order": 1,
+      "previous": null,
+      "next": "A6",
+      "isEntry": true,
+      "isExit": false,
+      "hasBoss": false,
+      "rune": 1,
+      "legend": 0
+    },
+    {
+      "id": "level:A6",
+      "key": "A6",
+      "folder": "LEVELA6",
+      "title": "Dungeon",
+      "realm": "CASTLE",
+      "realmName": "Castle",
+      "order": 2,
+      "previous": "A1",
+      "next": "A2",
+      "isEntry": false,
+      "isExit": false,
+      "hasBoss": false,
+      "rune": 0,
+      "legend": 0
+    },
+    {
+      "id": "level:A2",
+      "key": "A2",
+      "folder": "LEVELA2",
+      "title": "Barracks",
+      "realm": "CASTLE",
+      "realmName": "Castle",
+      "order": 3,
+      "previous": "A6",
+      "next": "A3",
+      "isEntry": false,
+      "isExit": false,
+      "hasBoss": false,
+      "rune": 0,
+      "legend": 2
+    },
+    {
+      "id": "level:A3",
+      "key": "A3",
+      "folder": "LEVELA3",
+      "title": "Armory",
+      "realm": "CASTLE",
+      "realmName": "Castle",
+      "order": 4,
+      "previous": "A2",
+      "next": "A4",
+      "isEntry": false,
+      "isExit": false,
+      "hasBoss": false,
+      "rune": 0,
+      "legend": 0
+    },
+    {
+      "id": "level:A4",
+      "key": "A4",
+      "folder": "LEVELA4",
+      "title": "Treasury",
+      "realm": "CASTLE",
+      "realmName": "Castle",
+      "order": 5,
+      "previous": "A3",
+      "next": "A5",
+      "isEntry": false,
+      "isExit": false,
+      "hasBoss": false,
+      "rune": 0,
+      "legend": 0
+    },
+    {
+      "id": "level:A5",
+      "key": "A5",
+      "folder": "LEVELA5",
+      "title": "Chimera",
+      "realm": "CASTLE",
+      "realmName": "Castle",
+      "order": 6,
+      "previous": "A4",
+      "next": null,
+      "isEntry": false,
+      "isExit": true,
+      "hasBoss": true,
+      "rune": 0,
+      "legend": 0
+    },
+    {
+      "id": "level:K2",
+      "key": "K2",
+      "folder": "LEVELK2",
+      "title": "Spire",
+      "realm": "SKY",
+      "realmName": "Sky",
+      "order": 1,
+      "previous": null,
+      "next": "K3",
+      "isEntry": true,
+      "isExit": false,
+      "hasBoss": false,
+      "rune": 0,
+      "legend": 0
+    },
+    {
+      "id": "level:K3",
+      "key": "K3",
+      "folder": "LEVELK3",
+      "title": "Docks",
+      "realm": "SKY",
+      "realmName": "Sky",
+      "order": 2,
+      "previous": "K2",
+      "next": "K4",
+      "isEntry": false,
+      "isExit": false,
+      "hasBoss": false,
+      "rune": 2,
+      "legend": 0
+    },
+    {
+      "id": "level:K4",
+      "key": "K4",
+      "folder": "LEVELK4",
+      "title": "Shipyard",
+      "realm": "SKY",
+      "realmName": "Sky",
+      "order": 3,
+      "previous": "K3",
+      "next": "K1",
+      "isEntry": false,
+      "isExit": false,
+      "hasBoss": false,
+      "rune": 0,
+      "legend": 7
+    },
+    {
+      "id": "level:K1",
+      "key": "K1",
+      "folder": "LEVELK1",
+      "title": "Mothership",
+      "realm": "SKY",
+      "realmName": "Sky",
+      "order": 4,
+      "previous": "K4",
+      "next": "K5",
+      "isEntry": false,
+      "isExit": false,
+      "hasBoss": false,
+      "rune": 3,
+      "legend": 0
+    },
+    {
+      "id": "level:K5",
+      "key": "K5",
+      "folder": "LEVELK5",
+      "title": "Fiend",
+      "realm": "SKY",
+      "realmName": "Sky",
+      "order": 5,
+      "previous": "K1",
+      "next": null,
+      "isEntry": false,
+      "isExit": true,
+      "hasBoss": true,
+      "rune": 0,
+      "legend": 0
+    },
+    {
+      "id": "level:D1",
+      "key": "D1",
+      "folder": "LEVELD1",
+      "title": "Swamp",
+      "realm": "FOREST",
+      "realmName": "Forest",
+      "order": 1,
+      "previous": null,
+      "next": "D2",
+      "isEntry": true,
+      "isExit": false,
+      "hasBoss": false,
+      "rune": 0,
+      "legend": 0
+    },
+    {
+      "id": "level:D2",
+      "key": "D2",
+      "folder": "LEVELD2",
+      "title": "Roots",
+      "realm": "FOREST",
+      "realmName": "Forest",
+      "order": 2,
+      "previous": "D1",
+      "next": "D3",
+      "isEntry": false,
+      "isExit": false,
+      "hasBoss": false,
+      "rune": 10,
+      "legend": 0
+    },
+    {
+      "id": "level:D3",
+      "key": "D3",
+      "folder": "LEVELD3",
+      "title": "Tree",
+      "realm": "FOREST",
+      "realmName": "Forest",
+      "order": 3,
+      "previous": "D2",
+      "next": "D4",
+      "isEntry": false,
+      "isExit": false,
+      "hasBoss": false,
+      "rune": 0,
+      "legend": 0
+    },
+    {
+      "id": "level:D4",
+      "key": "D4",
+      "folder": "LEVELD4",
+      "title": "Branches",
+      "realm": "FOREST",
+      "realmName": "Forest",
+      "order": 4,
+      "previous": "D3",
+      "next": "D5",
+      "isEntry": false,
+      "isExit": false,
+      "hasBoss": false,
+      "rune": 0,
+      "legend": 1
+    },
+    {
+      "id": "level:D5",
+      "key": "D5",
+      "folder": "LEVELD5",
+      "title": "Spider",
+      "realm": "FOREST",
+      "realmName": "Forest",
+      "order": 5,
+      "previous": "D4",
+      "next": null,
+      "isEntry": false,
+      "isExit": true,
+      "hasBoss": true,
+      "rune": 0,
+      "legend": 0
+    },
+    {
+      "id": "level:C1",
+      "key": "C1",
+      "folder": "LEVELC1",
+      "title": "Ruins",
+      "realm": "DESERT",
+      "realmName": "Desert",
+      "order": 1,
+      "previous": null,
+      "next": "C2",
+      "isEntry": true,
+      "isExit": false,
+      "hasBoss": false,
+      "rune": 7,
+      "legend": 0
+    },
+    {
+      "id": "level:C2",
+      "key": "C2",
+      "folder": "LEVELC2",
+      "title": "Temple",
+      "realm": "DESERT",
+      "realmName": "Desert",
+      "order": 2,
+      "previous": "C1",
+      "next": "C3",
+      "isEntry": false,
+      "isExit": false,
+      "hasBoss": false,
+      "rune": 0,
+      "legend": 0
+    },
+    {
+      "id": "level:C3",
+      "key": "C3",
+      "folder": "LEVELC3",
+      "title": "Pyramid",
+      "realm": "DESERT",
+      "realmName": "Desert",
+      "order": 3,
+      "previous": "C2",
+      "next": "C4",
+      "isEntry": false,
+      "isExit": false,
+      "hasBoss": false,
+      "rune": 0,
+      "legend": 4
+    },
+    {
+      "id": "level:C4",
+      "key": "C4",
+      "folder": "LEVELC4",
+      "title": "Tombs",
+      "realm": "DESERT",
+      "realmName": "Desert",
+      "order": 4,
+      "previous": "C3",
+      "next": "C5",
+      "isEntry": false,
+      "isExit": false,
+      "hasBoss": false,
+      "rune": 0,
+      "legend": 0
+    },
+    {
+      "id": "level:C5",
+      "key": "C5",
+      "folder": "LEVELC5",
+      "title": "Genie",
+      "realm": "DESERT",
+      "realmName": "Desert",
+      "order": 5,
+      "previous": "C4",
+      "next": null,
+      "isEntry": false,
+      "isExit": true,
+      "hasBoss": true,
+      "rune": 0,
+      "legend": 0
+    },
+    {
+      "id": "level:I1",
+      "key": "I1",
+      "folder": "LEVELI1",
+      "title": "Docks",
+      "realm": "ICE",
+      "realmName": "Ice",
+      "order": 1,
+      "previous": null,
+      "next": "I2",
+      "isEntry": true,
+      "isExit": false,
+      "hasBoss": false,
+      "rune": 0,
+      "legend": 0
+    },
+    {
+      "id": "level:I2",
+      "key": "I2",
+      "folder": "LEVELI2",
+      "title": "Camp",
+      "realm": "ICE",
+      "realmName": "Ice",
+      "order": 2,
+      "previous": "I1",
+      "next": "I3",
+      "isEntry": false,
+      "isExit": false,
+      "hasBoss": false,
+      "rune": 5,
+      "legend": 0
+    },
+    {
+      "id": "level:I3",
+      "key": "I3",
+      "folder": "LEVELI3",
+      "title": "Mine",
+      "realm": "ICE",
+      "realmName": "Ice",
+      "order": 3,
+      "previous": "I2",
+      "next": "I4",
+      "isEntry": false,
+      "isExit": false,
+      "hasBoss": false,
+      "rune": 6,
+      "legend": 0
+    },
+    {
+      "id": "level:I4",
+      "key": "I4",
+      "folder": "LEVELI4",
+      "title": "Fissure",
+      "realm": "ICE",
+      "realmName": "Ice",
+      "order": 4,
+      "previous": "I3",
+      "next": "I5",
+      "isEntry": false,
+      "isExit": false,
+      "hasBoss": false,
+      "rune": 0,
+      "legend": 3
+    },
+    {
+      "id": "level:I5",
+      "key": "I5",
+      "folder": "LEVELI5",
+      "title": "Yeti",
+      "realm": "ICE",
+      "realmName": "Ice",
+      "order": 5,
+      "previous": "I4",
+      "next": null,
+      "isEntry": false,
+      "isExit": true,
+      "hasBoss": true,
+      "rune": 0,
+      "legend": 0
+    },
+    {
+      "id": "level:J1",
+      "key": "J1",
+      "folder": "LEVELJ1",
+      "title": "Carnival",
+      "realm": "DREAM",
+      "realmName": "Dream",
+      "order": 1,
+      "previous": null,
+      "next": "J2",
+      "isEntry": true,
+      "isExit": false,
+      "hasBoss": false,
+      "rune": 0,
+      "legend": 0
+    },
+    {
+      "id": "level:J2",
+      "key": "J2",
+      "folder": "LEVELJ2",
+      "title": "Grounds",
+      "realm": "DREAM",
+      "realmName": "Dream",
+      "order": 2,
+      "previous": "J1",
+      "next": "J3",
+      "isEntry": false,
+      "isExit": false,
+      "hasBoss": false,
+      "rune": 0,
+      "legend": 10
+    },
+    {
+      "id": "level:J3",
+      "key": "J3",
+      "folder": "LEVELJ3",
+      "title": "House",
+      "realm": "DREAM",
+      "realmName": "Dream",
+      "order": 3,
+      "previous": "J2",
+      "next": "J6",
+      "isEntry": false,
+      "isExit": false,
+      "hasBoss": false,
+      "rune": 0,
+      "legend": 0
+    },
+    {
+      "id": "level:J6",
+      "key": "J6",
+      "folder": "LEVELJ6",
+      "title": "Nightmare",
+      "realm": "DREAM",
+      "realmName": "Dream",
+      "order": 4,
+      "previous": "J3",
+      "next": "J4",
+      "isEntry": false,
+      "isExit": false,
+      "hasBoss": false,
+      "rune": 11,
+      "legend": 0
+    },
+    {
+      "id": "level:J4",
+      "key": "J4",
+      "folder": "LEVELJ4",
+      "title": "Illusion",
+      "realm": "DREAM",
+      "realmName": "Dream",
+      "order": 5,
+      "previous": "J6",
+      "next": "J5",
+      "isEntry": false,
+      "isExit": false,
+      "hasBoss": false,
+      "rune": 12,
+      "legend": 0
+    },
+    {
+      "id": "level:J5",
+      "key": "J5",
+      "folder": "LEVELJ5",
+      "title": "Wraith",
+      "realm": "DREAM",
+      "realmName": "Dream",
+      "order": 6,
+      "previous": "J4",
+      "next": null,
+      "isEntry": false,
+      "isExit": true,
+      "hasBoss": true,
+      "rune": 0,
+      "legend": 0
+    },
+    {
+      "id": "level:E1",
+      "key": "E1",
+      "folder": "LEVELE1",
+      "title": "Temple",
+      "realm": "TEMPLE",
+      "realmName": "Temple",
+      "order": 1,
+      "previous": null,
+      "next": "E2",
+      "isEntry": true,
+      "isExit": false,
+      "hasBoss": false,
+      "rune": 0,
+      "legend": 5
+    },
+    {
+      "id": "level:E2",
+      "key": "E2",
+      "folder": "LEVELE2",
+      "title": "Altar",
+      "realm": "TEMPLE",
+      "realmName": "Temple",
+      "order": 2,
+      "previous": "E1",
+      "next": null,
+      "isEntry": false,
+      "isExit": true,
+      "hasBoss": true,
+      "rune": 0,
+      "legend": 0
+    },
+    {
+      "id": "level:F1",
+      "key": "F1",
+      "folder": "LEVELF1",
+      "title": "Gates",
+      "realm": "HELL",
+      "realmName": "Underworld",
+      "order": 1,
+      "previous": null,
+      "next": "F2",
+      "isEntry": true,
+      "isExit": false,
+      "hasBoss": false,
+      "rune": 0,
+      "legend": 0
+    },
+    {
+      "id": "level:F2",
+      "key": "F2",
+      "folder": "LEVELF2",
+      "title": "Throne",
+      "realm": "HELL",
+      "realmName": "Underworld",
+      "order": 2,
+      "previous": "F1",
+      "next": null,
+      "isEntry": false,
+      "isExit": true,
+      "hasBoss": true,
+      "rune": 0,
+      "legend": 0
+    },
+    {
+      "id": "level:H1",
+      "key": "H1",
+      "folder": "LEVELH1",
+      "title": "Trenches",
+      "realm": "BATTLE",
+      "realmName": "Battlefield",
+      "order": 1,
+      "previous": null,
+      "next": "H2",
+      "isEntry": true,
+      "isExit": false,
+      "hasBoss": false,
+      "rune": 13,
+      "legend": 0
+    },
+    {
+      "id": "level:H2",
+      "key": "H2",
+      "folder": "LEVELH2",
+      "title": "Towers",
+      "realm": "BATTLE",
+      "realmName": "Battlefield",
+      "order": 2,
+      "previous": "H1",
+      "next": "H3",
+      "isEntry": false,
+      "isExit": false,
+      "hasBoss": false,
+      "rune": 0,
+      "legend": 0
+    },
+    {
+      "id": "level:H3",
+      "key": "H3",
+      "folder": "LEVELH3",
+      "title": "Fortress",
+      "realm": "BATTLE",
+      "realmName": "Battlefield",
+      "order": 3,
+      "previous": "H2",
+      "next": "H4",
+      "isEntry": false,
+      "isExit": false,
+      "hasBoss": false,
+      "rune": 0,
+      "legend": 0
+    },
+    {
+      "id": "level:H4",
+      "key": "H4",
+      "folder": "LEVELH4",
+      "title": "Citadel",
+      "realm": "BATTLE",
+      "realmName": "Battlefield",
+      "order": 4,
+      "previous": "H3",
+      "next": null,
+      "isEntry": false,
+      "isExit": true,
+      "hasBoss": true,
+      "rune": 0,
+      "legend": 0
+    },
+    {
+      "id": "level:S1",
+      "key": "S1",
+      "folder": "LEVELS1",
+      "title": "Lab",
+      "realm": "SECRET",
+      "realmName": "Secret",
+      "order": 1,
+      "previous": null,
+      "next": "S2",
+      "isEntry": true,
+      "isExit": false,
+      "hasBoss": false,
+      "rune": 0,
+      "legend": 0
+    },
+    {
+      "id": "level:S2",
+      "key": "S2",
+      "folder": "LEVELS2",
+      "title": "Psychedelic",
+      "realm": "SECRET",
+      "realmName": "Secret",
+      "order": 2,
+      "previous": "S1",
+      "next": "S3",
+      "isEntry": false,
+      "isExit": false,
+      "hasBoss": false,
+      "rune": 0,
+      "legend": 0
+    },
+    {
+      "id": "level:S3",
+      "key": "S3",
+      "folder": "LEVELS3",
+      "title": "Space",
+      "realm": "SECRET",
+      "realmName": "Secret",
+      "order": 3,
+      "previous": "S2",
+      "next": "S4",
+      "isEntry": false,
+      "isExit": false,
+      "hasBoss": false,
+      "rune": 0,
+      "legend": 0
+    },
+    {
+      "id": "level:S4",
+      "key": "S4",
+      "folder": "LEVELS4",
+      "title": "Gauntlet",
+      "realm": "SECRET",
+      "realmName": "Secret",
+      "order": 4,
+      "previous": "S3",
+      "next": "S5",
+      "isEntry": false,
+      "isExit": false,
+      "hasBoss": false,
+      "rune": 0,
+      "legend": 0
+    },
+    {
+      "id": "level:S5",
+      "key": "S5",
+      "folder": "LEVELS5",
+      "title": "Trenches",
+      "realm": "SECRET",
+      "realmName": "Secret",
+      "order": 5,
+      "previous": "S4",
+      "next": "S6",
+      "isEntry": false,
+      "isExit": false,
+      "hasBoss": false,
+      "rune": 0,
+      "legend": 0
+    },
+    {
+      "id": "level:S6",
+      "key": "S6",
+      "folder": "LEVELS6",
+      "title": "Docks",
+      "realm": "SECRET",
+      "realmName": "Secret",
+      "order": 6,
+      "previous": "S5",
+      "next": "S7",
+      "isEntry": false,
+      "isExit": false,
+      "hasBoss": false,
+      "rune": 0,
+      "legend": 0
+    },
+    {
+      "id": "level:S7",
+      "key": "S7",
+      "folder": "LEVELS7",
+      "title": "Henhouse",
+      "realm": "SECRET",
+      "realmName": "Secret",
+      "order": 7,
+      "previous": "S6",
+      "next": "S8",
+      "isEntry": false,
+      "isExit": false,
+      "hasBoss": false,
+      "rune": 0,
+      "legend": 0
+    },
+    {
+      "id": "level:S8",
+      "key": "S8",
+      "folder": "LEVELS8",
+      "title": "Crops",
+      "realm": "SECRET",
+      "realmName": "Secret",
+      "order": 8,
+      "previous": "S7",
+      "next": "S9",
+      "isEntry": false,
+      "isExit": false,
+      "hasBoss": false,
+      "rune": 0,
+      "legend": 0
+    },
+    {
+      "id": "level:S9",
+      "key": "S9",
+      "folder": "LEVELS9",
+      "title": "Cloud9",
+      "realm": "SECRET",
+      "realmName": "Secret",
+      "order": 9,
+      "previous": "S8",
+      "next": null,
+      "isEntry": false,
+      "isExit": true,
+      "hasBoss": false,
+      "rune": 0,
+      "legend": 0
+    },
+    {
+      "id": "level:L1",
+      "key": "L1",
+      "folder": "LEVELL1",
+      "title": "Tower",
+      "realm": "TOWER",
+      "realmName": "Tower",
+      "order": 1,
+      "previous": null,
+      "next": "L2",
+      "isEntry": true,
+      "isExit": false,
+      "hasBoss": false,
+      "rune": 0,
+      "legend": 0
+    },
+    {
+      "id": "level:L2",
+      "key": "L2",
+      "folder": "LEVELL2",
+      "title": "Tower",
+      "realm": "TOWER",
+      "realmName": "Tower",
+      "order": 2,
+      "previous": "L1",
+      "next": null,
+      "isEntry": false,
+      "isExit": true,
+      "hasBoss": false,
+      "rune": 0,
+      "legend": 0
+    },
+    {
+      "id": "level:T1",
+      "key": "T1",
+      "folder": "LEVELT1",
+      "title": "TEST1",
+      "realm": "TEST",
+      "realmName": "Test",
+      "order": 1,
+      "previous": null,
+      "next": "T2",
+      "isEntry": true,
+      "isExit": false,
+      "hasBoss": false,
+      "rune": 0,
+      "legend": 0
+    },
+    {
+      "id": "level:T2",
+      "key": "T2",
+      "folder": "LEVELT2",
+      "title": "TEST2",
+      "realm": "TEST",
+      "realmName": "Test",
+      "order": 2,
+      "previous": "T1",
+      "next": "T3",
+      "isEntry": false,
+      "isExit": false,
+      "hasBoss": false,
+      "rune": 0,
+      "legend": 0
+    },
+    {
+      "id": "level:T3",
+      "key": "T3",
+      "folder": "LEVELT3",
+      "title": "TEST3",
+      "realm": "TEST",
+      "realmName": "Test",
+      "order": 3,
+      "previous": "T2",
+      "next": null,
+      "isEntry": false,
+      "isExit": true,
+      "hasBoss": false,
+      "rune": 0,
+      "legend": 0
+    }
+  ],
+  "edges": [
+    {
+      "from": "realm:TOWN",
+      "to": "level:G1",
+      "kind": "contains"
+    },
+    {
+      "from": "realm:TOWN",
+      "to": "level:G2",
+      "kind": "contains"
+    },
+    {
+      "from": "realm:TOWN",
+      "to": "level:G3",
+      "kind": "contains"
+    },
+    {
+      "from": "realm:TOWN",
+      "to": "level:G4",
+      "kind": "contains"
+    },
+    {
+      "from": "realm:TOWN",
+      "to": "level:G5",
+      "kind": "contains"
+    },
+    {
+      "from": "level:G1",
+      "to": "level:G2",
+      "kind": "before"
+    },
+    {
+      "from": "level:G2",
+      "to": "level:G3",
+      "kind": "before"
+    },
+    {
+      "from": "level:G3",
+      "to": "level:G4",
+      "kind": "before"
+    },
+    {
+      "from": "level:G4",
+      "to": "level:G5",
+      "kind": "before"
+    },
+    {
+      "from": "realm:MOUNT",
+      "to": "level:B1",
+      "kind": "contains"
+    },
+    {
+      "from": "realm:MOUNT",
+      "to": "level:B2",
+      "kind": "contains"
+    },
+    {
+      "from": "realm:MOUNT",
+      "to": "level:B3",
+      "kind": "contains"
+    },
+    {
+      "from": "realm:MOUNT",
+      "to": "level:B4",
+      "kind": "contains"
+    },
+    {
+      "from": "realm:MOUNT",
+      "to": "level:B5",
+      "kind": "contains"
+    },
+    {
+      "from": "realm:MOUNT",
+      "to": "level:B6",
+      "kind": "contains"
+    },
+    {
+      "from": "level:B1",
+      "to": "level:B2",
+      "kind": "before"
+    },
+    {
+      "from": "level:B2",
+      "to": "level:B3",
+      "kind": "before"
+    },
+    {
+      "from": "level:B3",
+      "to": "level:B4",
+      "kind": "before"
+    },
+    {
+      "from": "level:B4",
+      "to": "level:B5",
+      "kind": "before"
+    },
+    {
+      "from": "level:B5",
+      "to": "level:B6",
+      "kind": "before"
+    },
+    {
+      "from": "realm:CASTLE",
+      "to": "level:A1",
+      "kind": "contains"
+    },
+    {
+      "from": "realm:CASTLE",
+      "to": "level:A6",
+      "kind": "contains"
+    },
+    {
+      "from": "realm:CASTLE",
+      "to": "level:A2",
+      "kind": "contains"
+    },
+    {
+      "from": "realm:CASTLE",
+      "to": "level:A3",
+      "kind": "contains"
+    },
+    {
+      "from": "realm:CASTLE",
+      "to": "level:A4",
+      "kind": "contains"
+    },
+    {
+      "from": "realm:CASTLE",
+      "to": "level:A5",
+      "kind": "contains"
+    },
+    {
+      "from": "level:A1",
+      "to": "level:A6",
+      "kind": "before"
+    },
+    {
+      "from": "level:A6",
+      "to": "level:A2",
+      "kind": "before"
+    },
+    {
+      "from": "level:A2",
+      "to": "level:A3",
+      "kind": "before"
+    },
+    {
+      "from": "level:A3",
+      "to": "level:A4",
+      "kind": "before"
+    },
+    {
+      "from": "level:A4",
+      "to": "level:A5",
+      "kind": "before"
+    },
+    {
+      "from": "realm:SKY",
+      "to": "level:K2",
+      "kind": "contains"
+    },
+    {
+      "from": "realm:SKY",
+      "to": "level:K3",
+      "kind": "contains"
+    },
+    {
+      "from": "realm:SKY",
+      "to": "level:K4",
+      "kind": "contains"
+    },
+    {
+      "from": "realm:SKY",
+      "to": "level:K1",
+      "kind": "contains"
+    },
+    {
+      "from": "realm:SKY",
+      "to": "level:K5",
+      "kind": "contains"
+    },
+    {
+      "from": "level:K2",
+      "to": "level:K3",
+      "kind": "before"
+    },
+    {
+      "from": "level:K3",
+      "to": "level:K4",
+      "kind": "before"
+    },
+    {
+      "from": "level:K4",
+      "to": "level:K1",
+      "kind": "before"
+    },
+    {
+      "from": "level:K1",
+      "to": "level:K5",
+      "kind": "before"
+    },
+    {
+      "from": "realm:FOREST",
+      "to": "level:D1",
+      "kind": "contains"
+    },
+    {
+      "from": "realm:FOREST",
+      "to": "level:D2",
+      "kind": "contains"
+    },
+    {
+      "from": "realm:FOREST",
+      "to": "level:D3",
+      "kind": "contains"
+    },
+    {
+      "from": "realm:FOREST",
+      "to": "level:D4",
+      "kind": "contains"
+    },
+    {
+      "from": "realm:FOREST",
+      "to": "level:D5",
+      "kind": "contains"
+    },
+    {
+      "from": "level:D1",
+      "to": "level:D2",
+      "kind": "before"
+    },
+    {
+      "from": "level:D2",
+      "to": "level:D3",
+      "kind": "before"
+    },
+    {
+      "from": "level:D3",
+      "to": "level:D4",
+      "kind": "before"
+    },
+    {
+      "from": "level:D4",
+      "to": "level:D5",
+      "kind": "before"
+    },
+    {
+      "from": "realm:DESERT",
+      "to": "level:C1",
+      "kind": "contains"
+    },
+    {
+      "from": "realm:DESERT",
+      "to": "level:C2",
+      "kind": "contains"
+    },
+    {
+      "from": "realm:DESERT",
+      "to": "level:C3",
+      "kind": "contains"
+    },
+    {
+      "from": "realm:DESERT",
+      "to": "level:C4",
+      "kind": "contains"
+    },
+    {
+      "from": "realm:DESERT",
+      "to": "level:C5",
+      "kind": "contains"
+    },
+    {
+      "from": "level:C1",
+      "to": "level:C2",
+      "kind": "before"
+    },
+    {
+      "from": "level:C2",
+      "to": "level:C3",
+      "kind": "before"
+    },
+    {
+      "from": "level:C3",
+      "to": "level:C4",
+      "kind": "before"
+    },
+    {
+      "from": "level:C4",
+      "to": "level:C5",
+      "kind": "before"
+    },
+    {
+      "from": "realm:ICE",
+      "to": "level:I1",
+      "kind": "contains"
+    },
+    {
+      "from": "realm:ICE",
+      "to": "level:I2",
+      "kind": "contains"
+    },
+    {
+      "from": "realm:ICE",
+      "to": "level:I3",
+      "kind": "contains"
+    },
+    {
+      "from": "realm:ICE",
+      "to": "level:I4",
+      "kind": "contains"
+    },
+    {
+      "from": "realm:ICE",
+      "to": "level:I5",
+      "kind": "contains"
+    },
+    {
+      "from": "level:I1",
+      "to": "level:I2",
+      "kind": "before"
+    },
+    {
+      "from": "level:I2",
+      "to": "level:I3",
+      "kind": "before"
+    },
+    {
+      "from": "level:I3",
+      "to": "level:I4",
+      "kind": "before"
+    },
+    {
+      "from": "level:I4",
+      "to": "level:I5",
+      "kind": "before"
+    },
+    {
+      "from": "realm:DREAM",
+      "to": "level:J1",
+      "kind": "contains"
+    },
+    {
+      "from": "realm:DREAM",
+      "to": "level:J2",
+      "kind": "contains"
+    },
+    {
+      "from": "realm:DREAM",
+      "to": "level:J3",
+      "kind": "contains"
+    },
+    {
+      "from": "realm:DREAM",
+      "to": "level:J6",
+      "kind": "contains"
+    },
+    {
+      "from": "realm:DREAM",
+      "to": "level:J4",
+      "kind": "contains"
+    },
+    {
+      "from": "realm:DREAM",
+      "to": "level:J5",
+      "kind": "contains"
+    },
+    {
+      "from": "level:J1",
+      "to": "level:J2",
+      "kind": "before"
+    },
+    {
+      "from": "level:J2",
+      "to": "level:J3",
+      "kind": "before"
+    },
+    {
+      "from": "level:J3",
+      "to": "level:J6",
+      "kind": "before"
+    },
+    {
+      "from": "level:J6",
+      "to": "level:J4",
+      "kind": "before"
+    },
+    {
+      "from": "level:J4",
+      "to": "level:J5",
+      "kind": "before"
+    },
+    {
+      "from": "realm:TEMPLE",
+      "to": "level:E1",
+      "kind": "contains"
+    },
+    {
+      "from": "realm:TEMPLE",
+      "to": "level:E2",
+      "kind": "contains"
+    },
+    {
+      "from": "level:E1",
+      "to": "level:E2",
+      "kind": "before"
+    },
+    {
+      "from": "realm:HELL",
+      "to": "level:F1",
+      "kind": "contains"
+    },
+    {
+      "from": "realm:HELL",
+      "to": "level:F2",
+      "kind": "contains"
+    },
+    {
+      "from": "level:F1",
+      "to": "level:F2",
+      "kind": "before"
+    },
+    {
+      "from": "realm:BATTLE",
+      "to": "level:H1",
+      "kind": "contains"
+    },
+    {
+      "from": "realm:BATTLE",
+      "to": "level:H2",
+      "kind": "contains"
+    },
+    {
+      "from": "realm:BATTLE",
+      "to": "level:H3",
+      "kind": "contains"
+    },
+    {
+      "from": "realm:BATTLE",
+      "to": "level:H4",
+      "kind": "contains"
+    },
+    {
+      "from": "level:H1",
+      "to": "level:H2",
+      "kind": "before"
+    },
+    {
+      "from": "level:H2",
+      "to": "level:H3",
+      "kind": "before"
+    },
+    {
+      "from": "level:H3",
+      "to": "level:H4",
+      "kind": "before"
+    },
+    {
+      "from": "realm:SECRET",
+      "to": "level:S1",
+      "kind": "contains"
+    },
+    {
+      "from": "realm:SECRET",
+      "to": "level:S2",
+      "kind": "contains"
+    },
+    {
+      "from": "realm:SECRET",
+      "to": "level:S3",
+      "kind": "contains"
+    },
+    {
+      "from": "realm:SECRET",
+      "to": "level:S4",
+      "kind": "contains"
+    },
+    {
+      "from": "realm:SECRET",
+      "to": "level:S5",
+      "kind": "contains"
+    },
+    {
+      "from": "realm:SECRET",
+      "to": "level:S6",
+      "kind": "contains"
+    },
+    {
+      "from": "realm:SECRET",
+      "to": "level:S7",
+      "kind": "contains"
+    },
+    {
+      "from": "realm:SECRET",
+      "to": "level:S8",
+      "kind": "contains"
+    },
+    {
+      "from": "realm:SECRET",
+      "to": "level:S9",
+      "kind": "contains"
+    },
+    {
+      "from": "level:S1",
+      "to": "level:S2",
+      "kind": "before"
+    },
+    {
+      "from": "level:S2",
+      "to": "level:S3",
+      "kind": "before"
+    },
+    {
+      "from": "level:S3",
+      "to": "level:S4",
+      "kind": "before"
+    },
+    {
+      "from": "level:S4",
+      "to": "level:S5",
+      "kind": "before"
+    },
+    {
+      "from": "level:S5",
+      "to": "level:S6",
+      "kind": "before"
+    },
+    {
+      "from": "level:S6",
+      "to": "level:S7",
+      "kind": "before"
+    },
+    {
+      "from": "level:S7",
+      "to": "level:S8",
+      "kind": "before"
+    },
+    {
+      "from": "level:S8",
+      "to": "level:S9",
+      "kind": "before"
+    },
+    {
+      "from": "realm:TOWER",
+      "to": "level:L1",
+      "kind": "contains"
+    },
+    {
+      "from": "realm:TOWER",
+      "to": "level:L2",
+      "kind": "contains"
+    },
+    {
+      "from": "level:L1",
+      "to": "level:L2",
+      "kind": "before"
+    },
+    {
+      "from": "realm:TEST",
+      "to": "level:T1",
+      "kind": "contains"
+    },
+    {
+      "from": "realm:TEST",
+      "to": "level:T2",
+      "kind": "contains"
+    },
+    {
+      "from": "realm:TEST",
+      "to": "level:T3",
+      "kind": "contains"
+    },
+    {
+      "from": "level:T1",
+      "to": "level:T2",
+      "kind": "before"
+    },
+    {
+      "from": "level:T2",
+      "to": "level:T3",
+      "kind": "before"
+    },
+    {
+      "from": "realm:TOWER",
+      "to": "realm:TOWN",
+      "kind": "leads_to",
+      "requires": {
+        "rule": "crystalGate",
+        "gate": 1,
+        "crystalsNeeded": 15,
+        "crystalsFrom": "TOWER",
+        "shards": [],
+        "runes": 0
+      }
+    },
+    {
+      "from": "realm:TOWN",
+      "to": "realm:MOUNT",
+      "kind": "leads_to",
+      "requires": {
+        "rule": "crystalGate",
+        "gate": 2,
+        "crystalsNeeded": 100,
+        "crystalsFrom": "TOWN",
+        "shards": [],
+        "runes": 0
+      }
+    },
+    {
+      "from": "realm:MOUNT",
+      "to": "realm:CASTLE",
+      "kind": "leads_to",
+      "requires": {
+        "rule": "crystalGate",
+        "gate": 3,
+        "crystalsNeeded": 125,
+        "crystalsFrom": "MOUNT",
+        "shards": [],
+        "runes": 0
+      }
+    },
+    {
+      "from": "realm:CASTLE",
+      "to": "realm:SKY",
+      "kind": "leads_to",
+      "requires": {
+        "rule": "crystalGate",
+        "gate": 4,
+        "crystalsNeeded": 150,
+        "crystalsFrom": "CASTLE",
+        "shards": [],
+        "runes": 0
+      }
+    },
+    {
+      "from": "realm:SKY",
+      "to": "realm:FOREST",
+      "kind": "leads_to",
+      "requires": {
+        "rule": "crystalGate",
+        "gate": 5,
+        "crystalsNeeded": 175,
+        "crystalsFrom": "SKY",
+        "shards": [],
+        "runes": 0
+      }
+    },
+    {
+      "from": "realm:FOREST",
+      "to": "realm:DESERT",
+      "kind": "leads_to",
+      "requires": {
+        "rule": "crystalGate",
+        "gate": 6,
+        "crystalsNeeded": 200,
+        "crystalsFrom": "FOREST",
+        "shards": [],
+        "runes": 0
+      }
+    },
+    {
+      "from": "realm:DESERT",
+      "to": "realm:ICE",
+      "kind": "leads_to",
+      "requires": {
+        "rule": "crystalGate",
+        "gate": 7,
+        "crystalsNeeded": 225,
+        "crystalsFrom": "DESERT",
+        "shards": [],
+        "runes": 0
+      }
+    },
+    {
+      "from": "realm:ICE",
+      "to": "realm:DREAM",
+      "kind": "leads_to",
+      "requires": {
+        "rule": "crystalGate",
+        "gate": 8,
+        "crystalsNeeded": 250,
+        "crystalsFrom": "ICE",
+        "shards": [],
+        "runes": 0
+      }
+    },
+    {
+      "from": "realm:DREAM",
+      "to": "realm:TEMPLE",
+      "kind": "leads_to",
+      "requires": {
+        "rule": "bossShards",
+        "gate": 0,
+        "crystalsNeeded": 0,
+        "crystalsFrom": null,
+        "shards": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "runes": 0
+      }
+    },
+    {
+      "from": "realm:TEMPLE",
+      "to": "realm:HELL",
+      "kind": "leads_to",
+      "requires": {
+        "rule": "bossShards",
+        "gate": 0,
+        "crystalsNeeded": 0,
+        "crystalsFrom": null,
+        "shards": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "runes": 12
+      }
+    },
+    {
+      "from": "realm:HELL",
+      "to": "realm:BATTLE",
+      "kind": "leads_to",
+      "requires": {
+        "rule": "bossShards",
+        "gate": 0,
+        "crystalsNeeded": 0,
+        "crystalsFrom": null,
+        "shards": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "runes": 0
+      }
+    },
+    {
+      "from": "realm:TOWER",
+      "to": "realm:TOWN",
+      "kind": "towerPortal"
+    },
+    {
+      "from": "realm:TOWER",
+      "to": "realm:MOUNT",
+      "kind": "towerPortal"
+    },
+    {
+      "from": "realm:TOWER",
+      "to": "realm:CASTLE",
+      "kind": "towerPortal"
+    },
+    {
+      "from": "realm:TOWER",
+      "to": "realm:SKY",
+      "kind": "towerPortal"
+    },
+    {
+      "from": "realm:TOWER",
+      "to": "realm:FOREST",
+      "kind": "towerPortal"
+    },
+    {
+      "from": "realm:TOWER",
+      "to": "realm:DESERT",
+      "kind": "towerPortal"
+    },
+    {
+      "from": "realm:TOWER",
+      "to": "realm:ICE",
+      "kind": "towerPortal"
+    },
+    {
+      "from": "realm:TOWER",
+      "to": "realm:DREAM",
+      "kind": "towerPortal"
+    },
+    {
+      "from": "realm:TOWER",
+      "to": "realm:TEMPLE",
+      "kind": "towerPortal"
+    },
+    {
+      "from": "realm:TOWER",
+      "to": "realm:HELL",
+      "kind": "towerPortal"
+    },
+    {
+      "from": "realm:TOWER",
+      "to": "realm:BATTLE",
+      "kind": "towerPortal"
+    }
+  ]
+}

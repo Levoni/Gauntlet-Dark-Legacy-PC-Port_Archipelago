@@ -1,7 +1,7 @@
 # Feature Discovery: Chest Data Loading and Item Swapping
 
-**Date**: October 2026  
-**Investigation Scope**: Chest system architecture and item content modification points  
+**Date**: October 2026
+**Investigation Scope**: Chest system architecture and item content modification points
 **Status**: Complete
 
 ## Summary
@@ -20,9 +20,9 @@ The investigation covers:
 
 | File | Symbol | Purpose |
 |------|--------|---------|
-| `src/game/world/Chests.h` / `.cpp` | `Chests::bind()`, `Chests::update()`, `Chests::resolveContents()` | Core chest system: binding, opening, contents resolution |
+| `src/game/level/Chests.h` / `.cpp` | `Chests::bind()`, `Chests::update()`, `Chests::resolveContents()` | Core chest system: binding, opening, contents resolution |
 | `src/engine/assets/WorldLayout.h` | `ItemInfo`, `ItemInstance` | Item type/subtype definitions and level placement data |
-| `src/game/screens/LevelFixtures.cpp` | `dispatchChestEvent()`, `placeItemRecord()` | Chest event handling and item spawning |
+| `src/game/level/LevelFixtures.cpp` | `dispatchChestEvent()`, `placeItemRecord()` | Chest event handling and item spawning |
 
 ## Execution Flow
 
@@ -109,30 +109,30 @@ static constexpr s32 kTransmuted = 1;       // Transmute subtype marker
 
 ### 1. `Chests::changeContents(usize index, s32 record, ...)`
 
-**When**: Chest must be shut (`state == kShut`)  
+**When**: Chest must be shut (`state == kShut`)
 **What it does**:
 - Swaps `chest.contents` to new record
 - Optionally loads a new visual figure
 - Preserves chest state for opening
 
-**Use case**: Archipelago randomization, potion transmutation  
+**Use case**: Archipelago randomization, potion transmutation
 **Impact**: Affects only the specific chest
 
 ### 2. `Chests::transmute(usize index, s32 record, f32 power)`
 
-**When**: Chest must be shut  
+**When**: Chest must be shut
 **What it does**:
 - Swaps `chest.contents` to new record
 - Makes chest "wobble" (rock animation) based on power
 - Updates **all chests of the same `info` type** to subtype `kTransmuted`
 
-**Use case**: Magic transmutation with side effects  
+**Use case**: Magic transmutation with side effects
 **Impact**: Potentially affects multiple chests of the same authored type
 
 ### 3. Direct Access (`m_sim.chests[index].contents = record`)**
 
-**When**: Any time (no validation)  
-**What it does**: Directly mutates the contents field  
+**When**: Any time (no validation)
+**What it does**: Directly mutates the contents field
 **Caution**: Bypasses state checks; can cause undefined behavior if chest is mid-animation
 
 ## Entry Points for Archipelago Integration
