@@ -63,6 +63,18 @@ bool ProgressionState::addItem(int64_t itemId) {
     return added;
 }
 
+bool ProgressionState::grantShard(int32_t order) {
+    if (order < 1 || order > kShardItemCount) {
+        return false; // the tower, the temple and the battlefield are the only shard orders
+    }
+    const std::scoped_lock lock(m_mutex);
+    const bool added = setBit(m_access.shardMask, static_cast<uint16_t>(1U << order));
+    if (added) {
+        ++m_access.revision;
+    }
+    return added;
+}
+
 void ProgressionState::clearItems() {
     const std::scoped_lock lock(m_mutex);
     if (m_access.realmMask != 0 || m_access.shardMask != 0 || m_access.levelMask != 0) {

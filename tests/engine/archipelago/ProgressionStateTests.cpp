@@ -214,3 +214,27 @@ TEST_CASE("concurrent adds only ever grow the snapshot", "[archipelago][progress
         CHECK((last.levelMask & (uint64_t{1} << slot)) != 0);
     }
 }
+
+TEST_CASE("grantShard records the game's own mirror shards in the session set",
+          "[archipelago][progression][shard]") {
+    ProgressionState state;
+    CHECK(state.grantShard(1));
+    CHECK(state.grantShard(9));        // Temple
+    CHECK(state.grantShard(10));       // Underworld
+    CHECK_FALSE(state.grantShard(1));  // already held
+    CHECK_FALSE(state.grantShard(0));  // below the tower's first shard
+    CHECK_FALSE(state.grantShard(11)); // the battlefield has no mirror shard
+    const ProgressionAccess items = state.access();
+    CHECK(items.shardMask == static_cast<uint16_t>((1U << 1) | (1U << 9) | (1U << 10)));
+    CHECK_FALSE(items.shards); // granting a shard is not the world turning an option on
+}
+
+TEST_CASE("grantShard bumps the revision only when the set changes",
+          "[archipelago][progression][shard]") {
+    ProgressionState state;
+    const uint32_t before = state.access().revision;
+    REQUIRE(state.grantShard(4));
+    CHECK(state.access().revision == before + 1);
+    CHECK_FALSE(state.grantShard(4));
+    CHECK(state.access().revision == before + 1);
+}
