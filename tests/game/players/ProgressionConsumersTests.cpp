@@ -40,7 +40,9 @@ constexpr int64_t kMountainShardItem = 1085;
 constexpr int64_t kTempleShardItem = 1092;
 constexpr u16 kProvinces = 0x1FE; // orders 1 to 8
 
-constexpr u16 orderBit(s32 world) {
+// Not constexpr: LevelRef::orderOf is not a constant expression, and MSVC rejects the
+// definition outright rather than waiting for a use that needs one.
+u16 orderBit(s32 world) {
     return static_cast<u16>(1U << static_cast<u32>(LevelRef::orderOf(world)));
 }
 
