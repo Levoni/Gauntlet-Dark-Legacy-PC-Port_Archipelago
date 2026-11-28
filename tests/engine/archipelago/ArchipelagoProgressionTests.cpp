@@ -341,6 +341,7 @@ TEST_CASE("the seed alone decides which mirror shard locations it uses",
           "[archipelago][progression][shard]") {
     const ModeClient mode;
     REQUIRE_FALSE(ArchipelagoClient::progression().shards); // the option starts off
+    CHECK(ArchipelagoClient::progression().active);         // the session owns shards anyway
     ArchipelagoClient::ingestValidLocationsForTest("[25508, 25517]");
     CHECK(mode.client.isValidLocation(25508));
     CHECK(mode.client.isValidLocation(25517));

@@ -1246,11 +1246,40 @@ std::optional<int64_t> ArchipelagoClient::notifyCrystalTypeComplete(int32_t gate
     return detected;
 }
 
+bool ArchipelagoClient::grantShard(int32_t order) {
+    ArchipelagoClient* const client = g_instance.load();
+    if (client == nullptr || !client->m_archipelagoModeSelected) {
+        return false;
+    }
+    if (!client->m_progression.grantShard(order)) {
+        return false;
+    }
+    log::info("Archipelago: Mirror shard granted by the game (order {})", order);
+    return true;
+}
+
 std::optional<int64_t> ArchipelagoClient::notifyShardEarned(int32_t order) {
     ArchipelagoClient* const client = g_instance.load();
+    if (client == nullptr || !client->m_archipelagoModeSelected) {
+        return std::nullopt;
+    }
     const int64_t locationId = shardLocationId(order);
-    if (client == nullptr || !client->m_archipelagoModeSelected || locationId == 0 ||
-        !client->m_progression.access().shards) {
+    if (locationId == 0) {
+        return std::nullopt; // the tower and the battlefield have no mirror shard
+    }
+    if (!client->isValidLocation(locationId)) {
+        grantShard(order); // the seed never offered this shard: the game keeps its own
+        return std::nullopt;
+    }
+    if (client->connectState() != ConnectState::Ready) {
+        // The seed does offer this location, so the shard must come back as an item. Report it
+        // when the connection returns (Spec FR-008); granting it here would hand out an item the
+        // server still owes.
+        client->m_deferredShards.fetch_or(static_cast<uint16_t>(1U << order),
+                                          std::memory_order_relaxed);
+        log::info("Archipelago: Mirror shard check deferred until the connection is ready "
+                  "(location {})",
+                  locationId);
         return std::nullopt;
     }
     const auto detected = client->detectLocation(locationId);

@@ -132,19 +132,65 @@ TEST_CASE("notifyShardEarned sends the mirror-shard location when shard randomiz
     REQUIRE(sent == std::vector<int64_t>{25508});
 }
 
-TEST_CASE("notifyShardEarned does nothing when shard randomization is off",
-          "[archipelago][check]") {
+TEST_CASE("notifyShardEarned reports a valid mirror shard location with the option off",
+          "[archipelago][check][shard]") {
+    ArchipelagoClient::resetSessionForTest();
+    ArchipelagoClient client;
+    client.markActive();
+    client.setArchipelagoModeSelected(true);
+    client.setConnectStateForTest(ArchipelagoClient::ConnectState::Ready);
+    client.ingestValidLocationsForTest(R"([25508])"); // Town only
+    std::vector<int64_t> sent;
+    client.setSendObserverForTest([&](int64_t id) { sent.push_back(id); });
+    const auto id = ArchipelagoClient::notifyShardEarned(1);
+    REQUIRE(id.has_value());
+    CHECK(*id == 25508);
+    CHECK(sent == std::vector<int64_t>{25508});
+    CHECK(ArchipelagoClient::progression().shardMask == 0); // a reported shard is not granted
+}
+
+TEST_CASE("notifyShardEarned grants the game's own shard when the seed omits the location",
+          "[archipelago][check][shard]") {
+    ArchipelagoClient::resetSessionForTest();
+    ArchipelagoClient client;
+    client.markActive();
+    client.setArchipelagoModeSelected(true);
+    client.setConnectStateForTest(ArchipelagoClient::ConnectState::Ready);
+    client.ingestValidLocationsForTest(R"([])"); // the seed offers no shard location
+    std::vector<int64_t> sent;
+    client.setSendObserverForTest([&](int64_t id) { sent.push_back(id); });
+    CHECK_FALSE(ArchipelagoClient::notifyShardEarned(1).has_value());
+    CHECK(sent.empty()); // nothing is reported for a shard the seed never offered
+    CHECK((ArchipelagoClient::progression().shardMask & (1U << 1)) !=
+          0); // the game granted its own shard
+    CHECK_FALSE(ArchipelagoClient::notifyShardEarned(1).has_value()); // idempotent
+    CHECK((ArchipelagoClient::progression().shardMask & (1U << 1)) != 0);
+}
+
+TEST_CASE("notifyShardEarned ignores orders with no mirror shard", "[archipelago][check][shard]") {
     ArchipelagoClient::resetSessionForTest();
     ArchipelagoClient client;
     client.markActive();
     client.setArchipelagoModeSelected(true);
     client.setConnectStateForTest(ArchipelagoClient::ConnectState::Ready);
     client.ingestValidLocationsForTest(R"([25508])");
-    // shard randomization left OFF
     std::vector<int64_t> sent;
     client.setSendObserverForTest([&](int64_t id) { sent.push_back(id); });
-    ArchipelagoClient::notifyShardEarned(1);
-    REQUIRE(sent.empty());
+    CHECK_FALSE(ArchipelagoClient::notifyShardEarned(0).has_value());  // the tower
+    CHECK_FALSE(ArchipelagoClient::notifyShardEarned(11).has_value()); // the battlefield
+    CHECK(sent.empty());
+    CHECK(ArchipelagoClient::progression().shardMask == 0);
+}
+
+TEST_CASE("grantShard is refused outside an Archipelago session", "[archipelago][check][shard]") {
+    ArchipelagoClient::resetSessionForTest();
+    CHECK_FALSE(ArchipelagoClient::grantShard(1)); // no session selected
+    ArchipelagoClient client;
+    client.markActive();
+    client.setArchipelagoModeSelected(true);
+    CHECK(ArchipelagoClient::grantShard(1));
+    CHECK_FALSE(ArchipelagoClient::grantShard(11)); // no shard for the battlefield
+    CHECK(ArchipelagoClient::progression().shardMask == (1U << 1));
 }
 
 TEST_CASE("checkLevelLocation sends a chest location when chest randomization is on",

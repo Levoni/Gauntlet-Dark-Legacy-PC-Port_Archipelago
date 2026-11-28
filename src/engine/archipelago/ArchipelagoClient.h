@@ -306,14 +306,16 @@ public:
      */
     static std::optional<int64_t> notifyCrystalTypeComplete(int32_t gate);
 
-    /**
-     * A realm's boss was just defeated, granting its mirror shard. For tower orders 1 to 10 with
-     * shard randomization on, under the same conditions as notifyLevelBeaten, logs the detection,
-     * sends the mirror-shard location check (via checkLocation: deduped per session, only when
-     * Ready) and returns its location id; nullopt when the order is out of range, shard
-     * randomization is off, or mode is not selected.
-     */
+    // Called when a realm boss falls. The seed decides: if this seed offers that realm's mirror
+    // shard location the check is reported and the shard comes back as an item; if it does not,
+    // the game grants its own mirror shard into the session set and nothing is reported. The
+    // world's shard option decides nothing. Orders with no mirror shard (the tower, the
+    // battlefield) are ignored. Returns the reported location id, if any (Spec FR-007, FR-009).
     static std::optional<int64_t> notifyShardEarned(int32_t order);
+
+    // Grants one of the game's own mirror shards into the session set. False outside an
+    // Archipelago session, for an order with no shard, or when the shard is already held.
+    static bool grantShard(int32_t order);
 
     /**
      * A boss was just defeated (its WorldLayout bossType). When Archipelago mode is selected,
@@ -574,6 +576,9 @@ private:
     bool m_debugMode = false;  // Track if we're in debug print mode
     bool m_debugInfoPrinted = false;  // Track if we've already printed info
     bool m_archipelagoModeSelected = false; // game thread only
+    // Mirror shard orders earned while the connection was down, bit o for tower order o (1 to 10).
+    // Written on the game thread, drained on it once the connection is Ready again.
+    std::atomic<uint16_t> m_deferredShards{0};
     // One-shot guard for pollScouts(); reset on the network thread at every (re)connection.
     std::atomic<bool> m_scoutsRequested{false};
 
