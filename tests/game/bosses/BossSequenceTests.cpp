@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <array>
 #include <filesystem>
 #include <format>
@@ -7,6 +8,8 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include "engine/archipelago/ArchipelagoClient.h"
+#include "engine/archipelago/ProgressionItems.h"
 #include "engine/audio/AudioMixer.h"
 #include "engine/core/Types.h"
 #include "engine/io/File.h"
@@ -194,6 +197,55 @@ TEST_CASE("departed players neither receive boss rewards nor inflate the rune an
     CHECK(f.sequence.victory().state().runeQuality() == 1);
     CHECK(f.players[0].actor.save().progress().relics.hasShard(LevelRef::orderOf(7)));
     CHECK_FALSE(f.players[1].actor.save().progress().relics.hasShard(LevelRef::orderOf(7)));
+}
+
+// FR-009 and FR-010: in an Archipelago session the server owns the realm's mirror shard, so the
+// boss's fall reports the mirror location instead of writing the vanilla shard into the save.
+TEST_CASE("an Archipelago session reports the realm's mirror shard instead of awarding it",
+          "[game][screens][boss-sequence][archipelago]") {
+    archipelago::ArchipelagoClient::resetSessionForTest();
+    archipelago::ArchipelagoClient client;
+    client.markActive();
+    client.setArchipelagoModeSelected(true);
+    client.setConnectStateForTest(archipelago::ArchipelagoClient::ConnectState::Ready);
+    std::vector<int64_t> sent;
+    client.setSendObserverForTest([&](int64_t id) { sent.push_back(id); });
+    int goals = 0;
+    client.setGoalObserverForTest([&] { ++goals; }); // the town boss is also the seed's goal
+    const int64_t mirror = archipelago::shardLocationId(LevelRef::orderOf(7));
+    archipelago::ArchipelagoClient::ingestValidLocationsForTest(std::format("[{}]", mirror));
+    Fixture f;
+    f.loadLevel();
+    f.sequence.fallen(Vec3{0}, f.bosses, f.players);
+    CHECK(f.players[0].actor.save().progress().relics.shards == 0); // no local award
+    CHECK(f.players[1].actor.save().progress().relics.shards == 0);
+    CHECK(std::ranges::find(sent, mirror) != sent.end());                // the check was reported
+    CHECK(archipelago::ArchipelagoClient::progression().shardMask == 0); // the seed owns the shard
+    CHECK(goals == 1);
+    client.setGoalObserverForTest(nullptr);
+    archipelago::ArchipelagoClient::resetSessionForTest();
+}
+
+// A realm whose mirror shard this seed does not offer still grants the game's own shard (FR-009),
+// and the vanilla award stays skipped so the party's shard set stays the session's.
+TEST_CASE("a realm the seed does not offer still grants its mirror shard",
+          "[game][screens][boss-sequence][archipelago]") {
+    archipelago::ArchipelagoClient::resetSessionForTest();
+    archipelago::ArchipelagoClient client;
+    client.markActive();
+    client.setArchipelagoModeSelected(true);
+    client.setConnectStateForTest(archipelago::ArchipelagoClient::ConnectState::Ready);
+    std::vector<int64_t> sent;
+    client.setSendObserverForTest([&](int64_t id) { sent.push_back(id); });
+    archipelago::ArchipelagoClient::ingestValidLocationsForTest("[]");
+    Fixture f;
+    f.loadLevel();
+    f.sequence.fallen(Vec3{0}, f.bosses, f.players);
+    const s32 order = LevelRef::orderOf(7);
+    CHECK(archipelago::ArchipelagoClient::progression().shardMask == (1U << order)); // self-granted
+    CHECK(f.players[0].actor.save().progress().relics.shards == 0);
+    CHECK(sent.empty()); // nothing checkable for this realm on this seed
+    archipelago::ArchipelagoClient::resetSessionForTest();
 }
 
 TEST_CASE("boss coins count waiting party members but not departed controller slots",

@@ -559,3 +559,31 @@ TEST_CASE("a new seed clears deferred shard checks", "[archipelago][check][shard
     client.drainDeferredShardsForTest();
     CHECK(sent.empty()); // the old seed's shard is not reported into the new one
 }
+
+// The deferred set is only useful if the once-per-frame call the game makes drains it. The other
+// tests in this file reach reportDeferredShards through drainDeferredShardsForTest, so this one
+// goes through updateDebugInfo, the call site PlayScene makes every frame (FR-008).
+TEST_CASE("updateDebugInfo drains the deferred shard checks", "[archipelago][check][shard]") {
+    ArchipelagoClient::resetSessionForTest();
+    ArchipelagoClient client;
+    // AP_Init only records the connection details and registers the callbacks; no socket is
+    // opened because start() is never called, so the client stays offline and deterministic.
+    REQUIRE(client.init("Gauntlet", "127.0.0.1:38281", "tester", ""));
+    client.markActive();
+    client.setArchipelagoModeSelected(true);
+    client.setConnectStateForTest(ArchipelagoClient::ConnectState::Ready);
+    ArchipelagoClient::ingestValidLocationsForTest(R"([25508])");
+    std::vector<int64_t> sent;
+    client.setSendObserverForTest([&](int64_t id) { sent.push_back(id); });
+    client.setConnectStateForTest(std::nullopt); // the socket drops; the location list survives
+    CHECK_FALSE(ArchipelagoClient::notifyShardEarned(1).has_value());
+    client.updateDebugInfo();
+    CHECK(sent.empty()); // still offline: the frame leaves the shard queued
+    client.setConnectStateForTest(ArchipelagoClient::ConnectState::Ready);
+    client.updateDebugInfo();
+    CHECK(sent == std::vector<int64_t>{25508}); // the frame reported it
+    client.updateDebugInfo();
+    CHECK(sent == std::vector<int64_t>{25508}); // and does not repeat it
+    client.shutdown();
+    ArchipelagoClient::resetSessionForTest();
+}
