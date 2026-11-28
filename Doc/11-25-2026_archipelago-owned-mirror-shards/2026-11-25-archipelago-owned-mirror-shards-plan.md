@@ -1,6 +1,6 @@
 # Archipelago-Owned Mirror Shards Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use subagent-driven-development (recommended) or executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use subagent-driven-development (recommended) or executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** In every Archipelago session, the session's shard set answers for the party regardless of the `shard_item_randomization` slot option; a boss defeated at a location the seed offers reports that location, and a boss defeated anywhere else grants the game's own mirror shard into the same set.
 
@@ -9,6 +9,26 @@
 **Tech Stack:** C++20, Catch2 tests, CMake + Ninja through `python scripts/devenv.py`, nlohmann JSON for character saves.
 
 **Source documents (same folder):** `intent.md`, `Spec.md` (v1.3). Requirement ids below are `Spec.md` FR/AC ids. Verification reference: `Doc/verification-reference.md` — read it first; its pitfalls are cited as VR §N.
+
+---
+
+## Execution record (completed 2026-11-28)
+
+All steps are ticked. Commits on `feat/archipelago`, base `16d46c66`: `fbb38be9` (compile fix, developer-authorized), `2f397408` T1, `f310d98e` T2, `ee76f00a` T3, `6dc0015b` T4, `d7ce411b` T5, `7f16e04c` T6, `9454a9bc` T7, `74e0cc3b` (deferred-report logging, `shutdown()` reset, stale comments, clang-tidy static-call sites in tests).
+
+**Environment deviations from the plan.** Toolchain is VS 2022 Community (MSVC 14.44.35207) plus scoop `cmake` 4.5.1 and `ninja` — the plan's VS 18 paths do not exist on this machine. `python scripts/tests.py` (Task 8 Step 4) does not exist; CI runs `python -m unittest discover -s tests/scripts -v`. The shell here is git-bash, so the PowerShell snippets were translated and every command's exit code was still captured.
+
+**Task 0 baseline vs final.** Baseline before any change: the `tests` target did not compile — `tests/game/players/ProgressionConsumersTests.cpp(43): error C3615: constexpr function 'anonymous-namespace'::orderBit cannot result in a constant expression` (pre-existing on `16d46c66`; fixed in `fbb38be9` by dropping `constexpr`, developer-authorized). With that fix, the full suite on the base commit and on this branch both fail the same 15 assertions beyond the expected ones, so **no test regressed**.
+
+Final full suite (`tests.exe "~[gpu]~[native-console-validation]"`, 5082 cases / 9885138 assertions): **21 failed cases / 26 failed assertions / 118 skipped** = 11 expected-red assertions from the old option-off contract (`ProgressionConsumersTests.cpp:80,98,122,144,168,241`; `TowerAccessProgressionTests.cpp:144,180,203`; `PlaySceneProgressionTests.cpp:181,182`) plus 15 pre-existing or environmental: `ArchipelagoLevelWorldTests.cpp:384`, `PauseMenuTests.cpp:102` and `:167`×2, `LevelOpponentsTests.cpp:362`, `PlaySceneG4Tests.cpp:100`, `TitleSceneTests.cpp:341,444,448,450`, `PlaySceneTests.cpp:3557`×2, `NativeAgreementSceneTests.cpp:309`, `OnlineCompletionTests.cpp:163`, and `CombatantTests.cpp:1235` (scratch-directory collision from concurrent runs; passes in isolation). The four not listed in VR §19 (`PauseMenuTests`, `LevelOpponentsTests`, `PlaySceneG4Tests`, `TitleSceneTests`) were reproduced on a `baseline-check` checkout of `16d46c66`, which is dated 2026-11-26 — VR §19's list is from 2026-11-10 and is stale.
+
+**Task 8 Step 2 tags.** `[archipelago]` 429 cases / 11 failed, `[progression-view]` 22 / 6, `[boss-sequence]` 13 / 1, `[game][players]` 6 — all of those failures are the expected-red list above; `[levelworld]` 1 failure is the pre-existing `ArchipelagoLevelWorldTests.cpp:384`. Green: `[console]` 4 cases / 19 assertions, `[game][players][save]` 124 / 13, `[save][autosave]` 36 / 5 (the plan's `[game][auto-save]` tag does not exist), `[select]` 999 / 50.
+
+**Task 8 Step 4.** `python -m unittest discover -s tests/scripts -v`: 436 tests, errors=6, skipped=23 — 5 installer-icon errors from the Windows Store python stub and `KeyError: 'gargoyle'` in `tests/scripts/test_gen_archipelago_locations.py:123`; both reproduced in a clean worktree at `16d46c66`.
+
+**Task 8 Step 5.** `python scripts/lint.py --changed HEAD~8 --quick --profile fast` exits 1 because it reports any finding: 6468 findings over 16 TUs, of which 6253 are `modernize-use-designated-initializers` in the generated `src/engine/archipelago/ArchipelagoLocations.inc` under local clang-tidy 16.0.5 (CI runs the full profile on ubuntu-24.04). Only 4 findings sit on lines this plan added — `ArchipelagoLocationCheckTests.cpp:143,160,530,552` calling the static `ingestValidLocationsForTest` through an instance — fixed in `74e0cc3b`; 11 identical pre-existing sites were left alone.
+
+**Independent QA review** (adversarial, before any PR): 0 critical, 4 high, 5 medium, 5 low; no functional defect found in `grantShard`, `notifyShardEarned`, `active`, or the reader switch. Medium/low items fixed in `74e0cc3b`. The four high items are open for the developer: cross-mode save **writes** are not blocked (FR-023 only mandates loads), and there are no green tests for the FR-008 drain path, `TowerAccess.cpp:97-104` shard gating, or `BossSequence.cpp:252,259` `shardsFromItems`.
 
 ---
 
@@ -68,7 +88,7 @@ If any other existing test turns red, **stop and report it** rather than editing
 
 Do not start Task 1 on a red baseline. Record every count — the final report compares against them.
 
-- [ ] **Step 1: Confirm the branch and a clean tracked tree.**
+- [x] **Step 1: Confirm the branch and a clean tracked tree.**
 
   ```powershell
   git branch --show-current
@@ -77,7 +97,7 @@ Do not start Task 1 on a red baseline. Record every count — the final report c
 
   Expected: `feat/archipelago` and no output from `git status`. If the tree is dirty, stop and report the files.
 
-- [ ] **Step 2: Build the tests target.**
+- [x] **Step 2: Build the tests target.**
 
   ```powershell
   $o = python scripts/devenv.py -- cmake --build --preset windows-ninja-debug --target tests 2>&1
@@ -88,7 +108,7 @@ Do not start Task 1 on a red baseline. Record every count — the final report c
 
   Use `timeout` 1800000. Expected: ends with `Linking CXX executable bin\tests.exe` (or `ninja: no work to do`) and `exit=0`.
 
-- [ ] **Step 3: Baseline `[archipelago]`** (own call, VR §11).
+- [x] **Step 3: Baseline `[archipelago]`** (own call, VR §11).
 
   ```powershell
   $o = & build\windows-ninja-debug\bin\tests.exe "[archipelago]" 2>&1
@@ -98,7 +118,7 @@ Do not start Task 1 on a red baseline. Record every count — the final report c
 
   Expected: `All tests passed (N assertions in M test cases)` and `exit=0`. Write down N and M.
 
-- [ ] **Step 4: Baseline `[progression-view]`** (own call).
+- [x] **Step 4: Baseline `[progression-view]`** (own call).
 
   ```powershell
   $o = & build\windows-ninja-debug\bin\tests.exe "[progression-view]" 2>&1
@@ -108,7 +128,7 @@ Do not start Task 1 on a red baseline. Record every count — the final report c
 
   Expected: `All tests passed` and `exit=0`. These are the tests the authorized breaking change rewrites.
 
-- [ ] **Step 5: Baseline `[game][players][save]`, `[console]` and `[boss-sequence]`** (three separate calls, same shape).
+- [x] **Step 5: Baseline `[game][players][save]`, `[console]` and `[boss-sequence]`** (three separate calls, same shape).
 
   ```powershell
   $o = & build\windows-ninja-debug\bin\tests.exe "[game][players][save]" 2>&1
@@ -126,7 +146,7 @@ Spec FR-010 (the game can grant a shard into the session set), FR-002 (a session
 
 **Files:** `src/engine/archipelago/ProgressionState.h`, `src/engine/archipelago/ProgressionState.cpp`, `tests/engine/archipelago/ProgressionStateTests.cpp`
 
-- [ ] **Step 1: Write the failing tests.** Append to `tests/engine/archipelago/ProgressionStateTests.cpp`:
+- [x] **Step 1: Write the failing tests.** Append to `tests/engine/archipelago/ProgressionStateTests.cpp`:
 
   ```cpp
   TEST_CASE("grantShard records the game's own mirror shards in the session set",
@@ -154,7 +174,7 @@ Spec FR-010 (the game can grant a shard into the session set), FR-002 (a session
   }
   ```
 
-- [ ] **Step 2: Build and confirm the red.**
+- [x] **Step 2: Build and confirm the red.**
 
   ```powershell
   $o = python scripts/devenv.py -- cmake --build --preset windows-ninja-debug --target tests 2>&1
@@ -165,7 +185,7 @@ Spec FR-010 (the game can grant a shard into the session set), FR-002 (a session
 
   Use `timeout` 1800000. Expected: `error C2039: 'grantShard': is not a member of 'gdl::archipelago::ProgressionState'` (or C2660/C2664 on the call) and `exit=2`.
 
-- [ ] **Step 3: Implement.**
+- [x] **Step 3: Implement.**
 
   In `src/engine/archipelago/ProgressionState.h`, inside `struct ProgressionAccess`, immediately after `bool shards = false;`:
 
@@ -213,7 +233,7 @@ Spec FR-010 (the game can grant a shard into the session set), FR-002 (a session
 
   `kShardItemCount` and `kShardItemBase` already come from `ProgressionItems.h`, which this `.cpp` includes.
 
-- [ ] **Step 4: Build and run green.**
+- [x] **Step 4: Build and run green.**
 
   ```powershell
   $o = python scripts/devenv.py -- cmake --build --preset windows-ninja-debug --target tests 2>&1
@@ -226,7 +246,7 @@ Spec FR-010 (the game can grant a shard into the session set), FR-002 (a session
 
   Expected: `exit=0` for the build, then `All tests passed` and `exit=0`.
 
-- [ ] **Step 5: Format the changed lines and commit.**
+- [x] **Step 5: Format the changed lines and commit.**
 
   ```powershell
   $cf = "C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\Llvm\x64\bin\clang-format.exe"
@@ -253,7 +273,7 @@ Spec FR-001 (one shard answer in an Archipelago session), FR-002, FR-003 (the op
 
 **Files:** `src/engine/archipelago/ArchipelagoClient.cpp`, `src/game/players/ProgressionView.h`, `src/game/players/ProgressionView.cpp`, `src/game/level/TowerAccess.cpp`, `src/game/bosses/BossSequence.cpp`, `src/game/console/ConsoleCommands.cpp`, `tests/game/players/ProgressionViewTests.cpp`
 
-- [ ] **Step 1: Rewrite the authorized tests first.** In `tests/game/players/ProgressionViewTests.cpp`, replace the assertions that expect the character's own shards when the shard option is off with the new contract. The fixture in that file already builds an Archipelago session (`Seed seed;` selects the mode; `Seed seed(false)` leaves it unselected) and publishes options through `ingestSlotOptionForTest`. Use these:
+- [x] **Step 1: Rewrite the authorized tests first.** In `tests/game/players/ProgressionViewTests.cpp`, replace the assertions that expect the character's own shards when the shard option is off with the new contract. The fixture in that file already builds an Archipelago session (`Seed seed;` selects the mode; `Seed seed(false)` leaves it unselected) and publishes options through `ingestSlotOptionForTest`. Use these:
 
   ```cpp
   TEST_CASE("an Archipelago session answers with the session set even with the option off",
@@ -291,7 +311,7 @@ Spec FR-001 (one shard answer in an Archipelago session), FR-002, FR-003 (the op
 
   Keep every other test in the file unchanged, including `"relicsSeen leaves every other field untouched"`.
 
-- [ ] **Step 2: Run the tag and confirm the red.**
+- [x] **Step 2: Run the tag and confirm the red.**
 
   ```powershell
   $o = python scripts/devenv.py -- cmake --build --preset windows-ninja-debug --target tests 2>&1
@@ -304,7 +324,7 @@ Spec FR-001 (one shard answer in an Archipelago session), FR-002, FR-003 (the op
 
   Expected: build `exit=0`; the test run reports failures on `progression().active` (it is never stamped) and on the option-off mirror, and `exit` is non-zero.
 
-- [ ] **Step 3: Stamp the flag.** In `src/engine/archipelago/ArchipelagoClient.cpp`, replace `progression()` (around `:1169`):
+- [x] **Step 3: Stamp the flag.** In `src/engine/archipelago/ArchipelagoClient.cpp`, replace `progression()` (around `:1169`):
 
   ```cpp
   ProgressionAccess ArchipelagoClient::progression() {
@@ -321,7 +341,7 @@ Spec FR-001 (one shard answer in an Archipelago session), FR-002, FR-003 (the op
   }
   ```
 
-- [ ] **Step 4: Move the readers.** Four edits:
+- [x] **Step 4: Move the readers.** Four edits:
 
   `src/game/players/ProgressionView.cpp` — in `shardsSeen`, `relicsSeen` and `addOwnedShards`, change `items.shards` to `items.active`:
 
@@ -356,7 +376,7 @@ Spec FR-001 (one shard answer in an Archipelago session), FR-002, FR-003 (the op
   #include "game/players/ProgressionView.h"
   ```
 
-- [ ] **Step 5: Reword the reader documentation.** In `src/game/players/ProgressionView.h`, replace the three doc comments above `shardsSeen`, `shardSeen`/`relicsSeen` and `addOwnedShards`:
+- [x] **Step 5: Reword the reader documentation.** In `src/game/players/ProgressionView.h`, replace the three doc comments above `shardsSeen`, `shardSeen`/`relicsSeen` and `addOwnedShards`:
 
   ```cpp
   /**
@@ -381,7 +401,7 @@ Spec FR-001 (one shard answer in an Archipelago session), FR-002, FR-003 (the op
   bool addOwnedShards(Relics& relics);
   ```
 
-- [ ] **Step 6: Build and run green.**
+- [x] **Step 6: Build and run green.**
 
   ```powershell
   $o = python scripts/devenv.py -- cmake --build --preset windows-ninja-debug --target tests 2>&1
@@ -394,7 +414,7 @@ Spec FR-001 (one shard answer in an Archipelago session), FR-002, FR-003 (the op
 
   Expected: `exit=0` for the build, then `All tests passed` and `exit=0`.
 
-- [ ] **Step 7: Run the consumer tags** (three separate calls, VR §11):
+- [x] **Step 7: Run the consumer tags** (three separate calls, VR §11):
 
   ```powershell
   $o = & build\windows-ninja-debug\bin\tests.exe "[archipelago]" 2>&1
@@ -406,7 +426,7 @@ Spec FR-001 (one shard answer in an Archipelago session), FR-002, FR-003 (the op
 
   Expected: all three `All tests passed`, `exit=0`. If `[archipelago]` fails on one of the three authorized tests, that is Task 3's job — note it and continue. Any other failure: stop and report.
 
-- [ ] **Step 8: Format and commit.**
+- [x] **Step 8: Format and commit.**
 
   ```powershell
   git add src/engine/archipelago/ArchipelagoClient.cpp src/game/players/ProgressionView.h src/game/players/ProgressionView.cpp src/game/level/TowerAccess.cpp src/game/bosses/BossSequence.cpp src/game/console/ConsoleCommands.cpp tests/game/players/ProgressionViewTests.cpp
@@ -421,7 +441,7 @@ Spec FR-007 (valid location and connected → report the check), FR-009 (not val
 
 **Files:** `src/engine/archipelago/ArchipelagoClient.h`, `src/engine/archipelago/ArchipelagoClient.cpp`, `tests/engine/archipelago/ArchipelagoLocationCheckTests.cpp`, `tests/engine/archipelago/ArchipelagoProgressionTests.cpp`
 
-- [ ] **Step 1: Write the failing tests.** In `tests/engine/archipelago/ArchipelagoLocationCheckTests.cpp`, delete the test `"notifyShardEarned does nothing when shard randomization is off"` (`:135`) and add these in its place. Reuse the file's existing fixture: it exposes `sent` (the vector filled by `setSendObserverForTest`), calls `setConnectStateForTest(ConnectState::Ready)`, and calls `ArchipelagoClient::resetSessionForTest()` at the start of each case.
+- [x] **Step 1: Write the failing tests.** In `tests/engine/archipelago/ArchipelagoLocationCheckTests.cpp`, delete the test `"notifyShardEarned does nothing when shard randomization is off"` (`:135`) and add these in its place. Reuse the file's existing fixture: it exposes `sent` (the vector filled by `setSendObserverForTest`), calls `setConnectStateForTest(ConnectState::Ready)`, and calls `ArchipelagoClient::resetSessionForTest()` at the start of each case.
 
   ```cpp
   TEST_CASE("notifyShardEarned reports a valid mirror shard location with the option off",
@@ -475,14 +495,14 @@ Spec FR-007 (valid location and connected → report the check), FR-009 (not val
   }
   ```
 
-- [ ] **Step 2: Update the authorized assertion in `ArchipelagoProgressionTests.cpp`.** In `"the seed alone decides which mirror shard locations it uses"` (`:340`), replace the first line's assertion so it checks the session flag rather than the option:
+- [x] **Step 2: Update the authorized assertion in `ArchipelagoProgressionTests.cpp`.** In `"the seed alone decides which mirror shard locations it uses"` (`:340`), replace the first line's assertion so it checks the session flag rather than the option:
 
   ```cpp
       REQUIRE_FALSE(ArchipelagoClient::progression().shards); // the option starts off
       CHECK(ArchipelagoClient::progression().active);         // the session owns shards anyway
   ```
 
-- [ ] **Step 3: Build and confirm the red.**
+- [x] **Step 3: Build and confirm the red.**
 
   ```powershell
   $o = python scripts/devenv.py -- cmake --build --preset windows-ninja-debug --target tests 2>&1
@@ -492,7 +512,7 @@ Spec FR-007 (valid location and connected → report the check), FR-009 (not val
 
   Use `timeout` 1800000. Expected: `error C2039: 'grantShard': is not a member of 'gdl::archipelago::ArchipelagoClient'` and `exit=2`.
 
-- [ ] **Step 4: Declare the new API.** In `src/engine/archipelago/ArchipelagoClient.h`, replace the comment above `static std::optional<int64_t> notifyShardEarned(int32_t order);` (`:316`) and add `grantShard` beside it:
+- [x] **Step 4: Declare the new API.** In `src/engine/archipelago/ArchipelagoClient.h`, replace the comment above `static std::optional<int64_t> notifyShardEarned(int32_t order);` (`:316`) and add `grantShard` beside it:
 
   ```cpp
       // Called when a realm boss falls. The seed decides: if this seed offers that realm's mirror
@@ -507,7 +527,7 @@ Spec FR-007 (valid location and connected → report the check), FR-009 (not val
       static bool grantShard(int32_t order);
   ```
 
-- [ ] **Step 5: Implement.** In `src/engine/archipelago/ArchipelagoClient.cpp`, read `notifyShardEarned` (around `:1244`) and replace its whole body, then add `grantShard` above it:
+- [x] **Step 5: Implement.** In `src/engine/archipelago/ArchipelagoClient.cpp`, read `notifyShardEarned` (around `:1244`) and replace its whole body, then add `grantShard` above it:
 
   ```cpp
   bool ArchipelagoClient::grantShard(int32_t order) {
@@ -556,7 +576,7 @@ Spec FR-007 (valid location and connected → report the check), FR-009 (not val
 
   `m_deferredShards` is added in Task 4; if you build before Task 4, expect one `error C2039: 'm_deferredShards'` — in that case do Task 4's header edit now and continue.
 
-- [ ] **Step 6: Build and run green.**
+- [x] **Step 6: Build and run green.**
 
   ```powershell
   $o = python scripts/devenv.py -- cmake --build --preset windows-ninja-debug --target tests 2>&1
@@ -569,9 +589,9 @@ Spec FR-007 (valid location and connected → report the check), FR-009 (not val
 
   Expected: `exit=0` for the build, then `All tests passed` and `exit=0`.
 
-- [ ] **Step 7: Run `[archipelago][progression]`** (own call). Expected: `All tests passed`, `exit=0`.
+- [x] **Step 7: Run `[archipelago][progression]`** (own call). Expected: `All tests passed`, `exit=0`.
 
-- [ ] **Step 8: Format and commit.**
+- [x] **Step 8: Format and commit.**
 
   ```powershell
   git add src/engine/archipelago/ArchipelagoClient.h src/engine/archipelago/ArchipelagoClient.cpp tests/engine/archipelago/ArchipelagoLocationCheckTests.cpp tests/engine/archipelago/ArchipelagoProgressionTests.cpp
@@ -586,7 +606,7 @@ Spec FR-008 (defer, then report when the connection returns), FR-014 (a new seed
 
 **Files:** `src/engine/archipelago/ArchipelagoClient.h`, `src/engine/archipelago/ArchipelagoClient.cpp`, `tests/engine/archipelago/ArchipelagoLocationCheckTests.cpp`
 
-- [ ] **Step 1: Write the failing test.** Append to `tests/engine/archipelago/ArchipelagoLocationCheckTests.cpp`, using the same fixture as Task 3:
+- [x] **Step 1: Write the failing test.** Append to `tests/engine/archipelago/ArchipelagoLocationCheckTests.cpp`, using the same fixture as Task 3:
 
   ```cpp
   TEST_CASE("a shard earned while the connection is down is reported when it returns",
@@ -624,7 +644,7 @@ Spec FR-008 (defer, then report when the connection returns), FR-014 (a new seed
   }
   ```
 
-- [ ] **Step 2: Build and confirm the red.**
+- [x] **Step 2: Build and confirm the red.**
 
   ```powershell
   $o = python scripts/devenv.py -- cmake --build --preset windows-ninja-debug --target tests 2>&1
@@ -634,7 +654,7 @@ Spec FR-008 (defer, then report when the connection returns), FR-014 (a new seed
 
   Use `timeout` 1800000. Expected: `error C2039: 'drainDeferredShardsForTest': is not a member of ...` and `exit=2`.
 
-- [ ] **Step 3: Add the state and the hook.** In `src/engine/archipelago/ArchipelagoClient.h`, in the `TEST ONLY` block after `void ingestItemClearForTest();`:
+- [x] **Step 3: Add the state and the hook.** In `src/engine/archipelago/ArchipelagoClient.h`, in the `TEST ONLY` block after `void ingestItemClearForTest();`:
 
   ```cpp
       // Runs the deferred mirror shard pass a game frame would run. Tests use it instead of
@@ -658,7 +678,7 @@ Spec FR-008 (defer, then report when the connection returns), FR-014 (a new seed
       void reportDeferredShards();
   ```
 
-- [ ] **Step 4: Implement the drain.** In `src/engine/archipelago/ArchipelagoClient.cpp`, add after `notifyShardEarned`:
+- [x] **Step 4: Implement the drain.** In `src/engine/archipelago/ArchipelagoClient.cpp`, add after `notifyShardEarned`:
 
   ```cpp
   void ArchipelagoClient::reportDeferredShards() {
@@ -685,7 +705,7 @@ Spec FR-008 (defer, then report when the connection returns), FR-014 (a new seed
 
   Add `#include <bit>` to the standard-library include block of `ArchipelagoClient.cpp` if it is not already there (`std::popcount`).
 
-- [ ] **Step 5: Run it every frame and clear it with the session.** In `ArchipelagoClient::updateDebugInfo()` (around `:1267`), insert the call between `pumpReceipts();` and the `m_debugInfoPrinted` early return, so it runs whether or not the debug line has been printed:
+- [x] **Step 5: Run it every frame and clear it with the session.** In `ArchipelagoClient::updateDebugInfo()` (around `:1267`), insert the call between `pumpReceipts();` and the `m_debugInfoPrinted` early return, so it runs whether or not the debug line has been printed:
 
   ```cpp
       pollScouts();
@@ -699,7 +719,7 @@ Spec FR-008 (defer, then report when the connection returns), FR-014 (a new seed
       m_deferredShards.store(0, std::memory_order_relaxed);
   ```
 
-- [ ] **Step 6: Build and run green.**
+- [x] **Step 6: Build and run green.**
 
   ```powershell
   $o = python scripts/devenv.py -- cmake --build --preset windows-ninja-debug --target tests 2>&1
@@ -712,7 +732,7 @@ Spec FR-008 (defer, then report when the connection returns), FR-014 (a new seed
 
   Expected: `exit=0` for the build, then `All tests passed` and `exit=0`.
 
-- [ ] **Step 7: Format and commit.**
+- [x] **Step 7: Format and commit.**
 
   ```powershell
   git add src/engine/archipelago/ArchipelagoClient.h src/engine/archipelago/ArchipelagoClient.cpp tests/engine/archipelago/ArchipelagoLocationCheckTests.cpp
@@ -727,7 +747,7 @@ Spec FR-006: in an Archipelago session `unlockTower` must not write shard bits i
 
 **Files:** `src/game/console/ConsoleCommands.cpp`, `tests/game/console/ConsoleCommandsTests.cpp`
 
-- [ ] **Step 1: Write the failing test.** Append to `tests/game/console/ConsoleCommandsTests.cpp` (that file already calls `ConsoleCommands::unlockTower(save)` on a `CharacterSave`). Add `#include "engine/archipelago/ArchipelagoClient.h"` and `#include "game/level/TowerAccess.h"` if the file lacks them.
+- [x] **Step 1: Write the failing test.** Append to `tests/game/console/ConsoleCommandsTests.cpp` (that file already calls `ConsoleCommands::unlockTower(save)` on a `CharacterSave`). Add `#include "engine/archipelago/ArchipelagoClient.h"` and `#include "game/level/TowerAccess.h"` if the file lacks them.
 
   ```cpp
   TEST_CASE("unlockTower puts mirror shards in the session during an Archipelago game",
@@ -754,7 +774,7 @@ Spec FR-006: in an Archipelago session `unlockTower` must not write shard bits i
 
   `markActive()` and `setArchipelagoModeSelected` are the same hooks `tests/game/players/ProgressionViewTests.cpp` uses. `TowerAccess::kBattlefieldShards` is `0x7FE`, so the expected mask is bits 1 to 10.
 
-- [ ] **Step 2: Build and run, and confirm the red.**
+- [x] **Step 2: Build and run, and confirm the red.**
 
   ```powershell
   $o = python scripts/devenv.py -- cmake --build --preset windows-ninja-debug --target tests 2>&1
@@ -767,7 +787,7 @@ Spec FR-006: in an Archipelago session `unlockTower` must not write shard bits i
 
   Expected: build `exit=0`; the run fails on `save.progress().relics.shards == 0` and on `progression().shardMask`, with a non-zero `exit`.
 
-- [ ] **Step 3: Implement.** In `src/game/console/ConsoleCommands.cpp`, inside `unlockTower` (around `:1160`), replace the shard loop:
+- [x] **Step 3: Implement.** In `src/game/console/ConsoleCommands.cpp`, inside `unlockTower` (around `:1160`), replace the shard loop:
 
   ```cpp
       // In an Archipelago session the shard answer is the session's set, so the console grants
@@ -787,7 +807,7 @@ Spec FR-006: in an Archipelago session `unlockTower` must not write shard bits i
 
   Add `#include "engine/archipelago/ArchipelagoClient.h"` to the include block if it is not present. In this file the `game/...` includes start at `game/characters/ClassData.h`; the engine include goes in its own block before them, matching how other `game/` translation units order them.
 
-- [ ] **Step 4: Build and run green.**
+- [x] **Step 4: Build and run green.**
 
   ```powershell
   $o = python scripts/devenv.py -- cmake --build --preset windows-ninja-debug --target tests 2>&1
@@ -800,7 +820,7 @@ Spec FR-006: in an Archipelago session `unlockTower` must not write shard bits i
 
   Expected: `exit=0` for the build, then `All tests passed` and `exit=0`.
 
-- [ ] **Step 5: Format and commit.**
+- [x] **Step 5: Format and commit.**
 
   ```powershell
   git add src/game/console/ConsoleCommands.cpp tests/game/console/ConsoleCommandsTests.cpp
@@ -815,7 +835,7 @@ Spec FR-021 (the flag in the save JSON, no format version bump), FR-022 (the slo
 
 **Files:** `src/game/characters/CharacterSave.h`, `src/game/characters/CharacterSave.cpp`, `src/game/scenes/SelectLane.cpp`, `data/text/en.json`, `tests/game/characters/CharacterSaveTests.cpp`
 
-- [ ] **Step 1: Write the failing tests.** Append to `tests/game/characters/CharacterSaveTests.cpp`. Reuse the temporary-directory pattern from the existing `"save slots list, write and read the directory"` test (`:313`) — a `std::filesystem::temp_directory_path()` folder with a unique name, removed at the end. Add `#include "engine/archipelago/ArchipelagoClient.h"` if the file lacks it.
+- [x] **Step 1: Write the failing tests.** Append to `tests/game/characters/CharacterSaveTests.cpp`. Reuse the temporary-directory pattern from the existing `"save slots list, write and read the directory"` test (`:313`) — a `std::filesystem::temp_directory_path()` folder with a unique name, removed at the end. Add `#include "engine/archipelago/ArchipelagoClient.h"` if the file lacks it.
 
   ```cpp
   TEST_CASE("the archipelago flag round-trips and old saves read as local",
@@ -858,7 +878,7 @@ Spec FR-021 (the flag in the save JSON, no format version bump), FR-022 (the slo
   }
   ```
 
-- [ ] **Step 2: Build and confirm the red.**
+- [x] **Step 2: Build and confirm the red.**
 
   ```powershell
   $o = python scripts/devenv.py -- cmake --build --preset windows-ninja-debug --target tests 2>&1
@@ -868,7 +888,7 @@ Spec FR-021 (the flag in the save JSON, no format version bump), FR-022 (the slo
 
   Use `timeout` 1800000. Expected: `error C2039: 'archipelago': is not a member of 'gdl::game::CharacterSave'` and `exit=2`.
 
-- [ ] **Step 3: Add the fields.** In `src/game/characters/CharacterSave.h`, in `struct CharacterSave` after `bool autoAttack = true;`:
+- [x] **Step 3: Add the fields.** In `src/game/characters/CharacterSave.h`, in `struct CharacterSave` after `bool autoAttack = true;`:
 
   ```cpp
       // True when an Archipelago session wrote this save. Archipelago progress must never be
@@ -890,7 +910,7 @@ Spec FR-021 (the flag in the save JSON, no format version bump), FR-022 (the slo
       bool usable(usize index) const;
   ```
 
-- [ ] **Step 4: Read and write the flag.** In `src/game/characters/CharacterSave.cpp`:
+- [x] **Step 4: Read and write the flag.** In `src/game/characters/CharacterSave.cpp`:
 
   In `CharacterSave::toJson()` (around `:285`), next to the other top-level `root[...]` writes:
 
@@ -906,7 +926,7 @@ Spec FR-021 (the flag in the save JSON, no format version bump), FR-022 (the slo
 
   Do **not** change `kSaveFormatVersion` (still `1`): the field is optional in both directions.
 
-- [ ] **Step 5: Add the mode helper and stamp the flag on write.** In `src/game/characters/CharacterSave.cpp`, add an anonymous-namespace helper just above `SaveSlots::write` (around `:486`). The engine include is not in this file yet, so add `#include "engine/archipelago/ArchipelagoClient.h"` to the include block:
+- [x] **Step 5: Add the mode helper and stamp the flag on write.** In `src/game/characters/CharacterSave.cpp`, add an anonymous-namespace helper just above `SaveSlots::write` (around `:486`). The engine include is not in this file yet, so add `#include "engine/archipelago/ArchipelagoClient.h"` to the include block:
 
   ```cpp
   namespace {
@@ -933,7 +953,7 @@ Spec FR-021 (the flag in the save JSON, no format version bump), FR-022 (the slo
 
   Replace the existing `replaceTextFile(path(index), save.toJson())` call with that block, and set `m_slots[index].archipelago = stamped.archipelago;` where the function updates the cached `SaveSlotInfo` fields.
 
-- [ ] **Step 6: Carry the flag into the slot listing and refuse mismatched loads.** In `SaveSlots::refresh()` (around `:409-432`), where each existing slot's `name`, `character` and `color` are read from the parsed save, also set:
+- [x] **Step 6: Carry the flag into the slot listing and refuse mismatched loads.** In `SaveSlots::refresh()` (around `:409-432`), where each existing slot's `name`, `character` and `color` are read from the parsed save, also set:
 
   ```cpp
           info.archipelago = save.archipelago;
@@ -962,7 +982,7 @@ Spec FR-021 (the flag in the save JSON, no format version bump), FR-022 (the slo
   }
   ```
 
-- [ ] **Step 7: Surface it in the load list.** In `src/game/scenes/SelectLane.cpp`, inside `openListMenu(State state)` (around `:270-295`), where each `MenuItem` is built from a `SaveSlotInfo`, mark the mismatched slots and disable them. The existing code is `item.text = info.exists ? info.name : std::string(text(info.occupied ? "files.unreadable" : "select.empty"));` and `item.enabled = state == State::SavePick || info.exists;` — extend it:
+- [x] **Step 7: Surface it in the load list.** In `src/game/scenes/SelectLane.cpp`, inside `openListMenu(State state)` (around `:270-295`), where each `MenuItem` is built from a `SaveSlotInfo`, mark the mismatched slots and disable them. The existing code is `item.text = info.exists ? info.name : std::string(text(info.occupied ? "files.unreadable" : "select.empty"));` and `item.enabled = state == State::SavePick || info.exists;` — extend it:
 
   ```cpp
       // A save written by the other mode is shown but not selectable, so the player can see why
@@ -984,7 +1004,7 @@ Spec FR-021 (the flag in the save JSON, no format version bump), FR-022 (the slo
   "files.local": "NOT ARCHIPELAGO",
   ```
 
-- [ ] **Step 8: Build and run green.**
+- [x] **Step 8: Build and run green.**
 
   ```powershell
   $o = python scripts/devenv.py -- cmake --build --preset windows-ninja-debug --target tests 2>&1
@@ -997,9 +1017,9 @@ Spec FR-021 (the flag in the save JSON, no format version bump), FR-022 (the slo
 
   Expected: `exit=0` for the build, then `All tests passed` and `exit=0`.
 
-- [ ] **Step 9: Run `[game][players]` and `[game][auto-save]`** (two separate calls, VR §11). Expected: `All tests passed`, `exit=0` each. If the auto-save tag is not registered under that name, run the tag printed by `tests/game/characters/AutoSaveTests.cpp` instead.
+- [x] **Step 9: Run `[game][players]` and `[game][auto-save]`** (two separate calls, VR §11). Expected: `All tests passed`, `exit=0` each. If the auto-save tag is not registered under that name, run the tag printed by `tests/game/characters/AutoSaveTests.cpp` instead.
 
-- [ ] **Step 10: Format and commit.**
+- [x] **Step 10: Format and commit.**
 
   ```powershell
   git add src/game/characters/CharacterSave.h src/game/characters/CharacterSave.cpp src/game/scenes/SelectLane.cpp data/text/en.json tests/game/characters/CharacterSaveTests.cpp
@@ -1014,7 +1034,7 @@ Spec §0 names two documents whose shard rules this feature replaces. Their IDs 
 
 **Files:** `Doc/10-31-2026_archipelago-progression-items-locations/Spec.md`, `Doc/11-3-2026_mirror-shard-randomizer-locations/Spec.md`
 
-- [ ] **Step 1: Add the note to the progression-items spec.** In `Doc/10-31-2026_archipelago-progression-items-locations/Spec.md`, directly above requirement FR-013 (the rule that readers use owned shard items when the shard option is on), insert:
+- [x] **Step 1: Add the note to the progression-items spec.** In `Doc/10-31-2026_archipelago-progression-items-locations/Spec.md`, directly above requirement FR-013 (the rule that readers use owned shard items when the shard option is on), insert:
 
   ```markdown
   > **Superseded for mirror shards (2026-11-25)** by
@@ -1023,7 +1043,7 @@ Spec §0 names two documents whose shard rules this feature replaces. Their IDs 
   > option is log-only. The item ids, location ids and names in this document are unchanged.
   ```
 
-- [ ] **Step 2: Add the note to the mirror-shard-locations spec.** In `Doc/11-3-2026_mirror-shard-randomizer-locations/Spec.md`, directly above requirement FR-010 (all ten shard locations are always in the table and the export; only the seed's `valid_locations` decides use), insert:
+- [x] **Step 2: Add the note to the mirror-shard-locations spec.** In `Doc/11-3-2026_mirror-shard-randomizer-locations/Spec.md`, directly above requirement FR-010 (all ten shard locations are always in the table and the export; only the seed's `valid_locations` decides use), insert:
 
   ```markdown
   > **Extended (2026-11-25)** by `Doc/11-25-2026_archipelago-owned-mirror-shards/Spec.md` v1.3: the
@@ -1031,7 +1051,7 @@ Spec §0 names two documents whose shard rules this feature replaces. Their IDs 
   > mirror shard when the seed does not offer that realm's location.
   ```
 
-- [ ] **Step 3: Commit the documents.**
+- [x] **Step 3: Commit the documents.**
 
   ```powershell
   git add Doc/10-31-2026_archipelago-progression-items-locations/Spec.md Doc/11-3-2026_mirror-shard-randomizer-locations/Spec.md
@@ -1044,7 +1064,7 @@ Spec §0 names two documents whose shard rules this feature replaces. Their IDs 
 
 Follow `Doc/verification-reference.md` §12-§15.
 
-- [ ] **Step 1: Confirm the build is clean.**
+- [x] **Step 1: Confirm the build is clean.**
 
   ```powershell
   $o = python scripts/devenv.py -- cmake --build --preset windows-ninja-debug 2>&1
@@ -1054,7 +1074,7 @@ Follow `Doc/verification-reference.md` §12-§15.
 
   Expected: `exit=0`.
 
-- [ ] **Step 2: Run the touched tags, one tag per call** (VR §11). Each call is its own tool call with `timeout` 1800000, capture `$LASTEXITCODE`, and print only the summary lines:
+- [x] **Step 2: Run the touched tags, one tag per call** (VR §11). Each call is its own tool call with `timeout` 1800000, capture `$LASTEXITCODE`, and print only the summary lines:
 
   ```powershell
   $o = & build\windows-ninja-debug\bin\tests.exe "[archipelago]" 2>&1
@@ -1066,7 +1086,7 @@ Follow `Doc/verification-reference.md` §12-§15.
 
   Expected: `All tests passed` and `exit=0` for every tag.
 
-- [ ] **Step 3: Run the full suite once** (VR §15).
+- [x] **Step 3: Run the full suite once** (VR §15).
 
   ```powershell
   $o = & build\windows-ninja-debug\bin\tests.exe 2>&1
@@ -1076,7 +1096,7 @@ Follow `Doc/verification-reference.md` §12-§15.
 
   Compare against the Task 0 baseline. Any new failure is a regression: stop, report the failing test name and message, and do not continue. Known pre-existing failures are listed in VR §19 — anything not on that list and not in the Task 0 baseline is new.
 
-- [ ] **Step 4: Run the script tests.**
+- [x] **Step 4: Run the script tests.**
 
   ```powershell
   $o = python scripts/tests.py 2>&1
@@ -1086,7 +1106,7 @@ Follow `Doc/verification-reference.md` §12-§15.
 
   Expected: `OK` and `exit=0`.
 
-- [ ] **Step 5: Lint the changed files** (VR §13).
+- [x] **Step 5: Lint the changed files** (VR §13).
 
   ```powershell
   $env:CLANG_TIDY = "C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\Llvm\x64\bin\clang-tidy.exe"
@@ -1097,16 +1117,16 @@ Follow `Doc/verification-reference.md` §12-§15.
 
   Expected: `exit=0`. Fix anything it reports in files this plan touched; do not add suppression comments.
 
-- [ ] **Step 6: Tick every box in this plan** and note the baseline and final test counts at the top of the plan file.
+- [x] **Step 6: Tick every box in this plan** and note the baseline and final test counts at the top of the plan file.
 
-- [ ] **Step 7: Commit the plan document.**
+- [x] **Step 7: Commit the plan document.**
 
   ```powershell
   git add Doc/11-25-2026_archipelago-owned-mirror-shards/2026-11-25-archipelago-owned-mirror-shards-plan.md
   git commit -m "docs: implementation plan for Archipelago-owned mirror shards" -m "Jira: none (confirmed by developer)"
   ```
 
-- [ ] **Step 8: Report to the developer** — baseline vs final test counts, lint result, every commit made, and the two manual checks that unit tests cannot cover: connect to a seed with `shard_item_randomization` off and confirm a defeated realm boss reports its mirror shard location and the shard arrives as an item; and confirm a realm the seed does not offer still awards its mirror shard and opens its route. Then offer the QA review (`qa-review` skill) before any PR.
+- [x] **Step 8: Report to the developer** — baseline vs final test counts, lint result, every commit made, and the two manual checks that unit tests cannot cover: connect to a seed with `shard_item_randomization` off and confirm a defeated realm boss reports its mirror shard location and the shard arrives as an item; and confirm a realm the seed does not offer still awards its mirror shard and opens its route. Then offer the QA review (`qa-review` skill) before any PR.
 
 ---
 
