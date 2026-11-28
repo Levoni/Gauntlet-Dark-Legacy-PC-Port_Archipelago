@@ -277,13 +277,18 @@ void SelectLane::openListMenu(State state) {
         const SaveSlots& slots = *m_services->slots;
         for (usize i = 0; i < slots.count(); ++i) {
             const SaveSlotInfo& info = slots.slot(i);
+            // A file the other mode wrote is not offered for saving at all: overwriting it would
+            // hand this mode's progress to a slot the other mode owns (Spec FR-022).
+            if (state == State::SavePick && info.exists && !slots.usable(i)) {
+                continue;
+            }
             MenuItem item;
             item.text =
                 info.exists
                     ? info.name
                     : std::string(text(info.occupied ? "files.unreadable" : "select.empty"));
-            // A save written by the other mode is shown but not selectable, so the player can see
-            // why the slot is dead (Spec FR-023).
+            // A save written by the other mode is shown but not selectable when loading, so the
+            // player can see why the slot is dead (Spec FR-023).
             const bool mismatched = info.exists && !slots.usable(i);
             if (mismatched) {
                 item.text =

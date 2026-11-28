@@ -43,7 +43,13 @@ bool SaveMenu::available(usize slot) const {
             return false;
         }
     }
-    return m_mode == Mode::Save || m_slots->slot(slot).exists;
+    const auto& info = m_slots->slot(slot);
+    // A file the other mode wrote is neither loadable nor overwritable: either direction hands
+    // one mode's progress to the other (Spec FR-022, FR-023).
+    if (info.exists && !m_slots->usable(slot)) {
+        return false;
+    }
+    return m_mode == Mode::Save || info.exists;
 }
 MenuDefinition SaveMenu::definition() const {
     MenuDefinition menu;
@@ -70,9 +76,17 @@ MenuDefinition SaveMenu::definition() const {
             for (usize i = m_page * kPageSize;
                  i < std::min(m_slots->count(), (m_page + 1) * kPageSize); ++i) {
                 const auto& slot = m_slots->slot(i);
-                const auto label = slot.exists
-                                       ? slot.name
-                                       : text(slot.occupied ? "files.unreadable" : "files.empty");
+                const bool foreign = slot.exists && !m_slots->usable(i);
+                if (m_mode == Mode::Save && foreign) {
+                    continue; // the other mode's file is not offered for overwriting
+                }
+                auto label = slot.exists ? slot.name
+                                         : text(slot.occupied ? "files.unreadable" : "files.empty");
+                if (foreign) {
+                    // Loading shows the dead slot and says whose it is (Spec FR-023).
+                    label +=
+                        " (" + text(slot.archipelago ? "files.archipelago" : "files.local") + ")";
+                }
                 menu.items.push_back({std::format("{} {}: {}", text("files.slot"), i + 1, label),
                                       static_cast<s32>(i), 0, available(i)});
             }

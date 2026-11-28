@@ -1,8 +1,10 @@
+#include <algorithm>
 #include <array>
 #include <filesystem>
 
 #include <catch2/catch_test_macros.hpp>
 
+#include "engine/archipelago/ArchipelagoClient.h"
 #include "engine/io/File.h"
 
 #include "TestSupport.h"
@@ -136,5 +138,40 @@ TEST_CASE("save slots paginate and invalid owners cannot perform operations", "[
     CHECK(f.menu.state() == SaveMenu::State::Done);
     f.menu.choose(0);
     CHECK_FALSE(f.menu.succeeded());
+}
+TEST_CASE("a save from the other mode is hidden while saving and dead while loading",
+          "[save-menu][archipelago]") {
+    Fixture f;
+    CharacterSave foreign;
+    foreign.name = "APHERO";
+    gdl::archipelago::ArchipelagoClient::resetSessionForTest();
+    {
+        gdl::archipelago::ArchipelagoClient client; // a session client that never connects
+        client.markActive();
+        client.setArchipelagoModeSelected(true);
+        REQUIRE(f.slots.write(3, foreign)); // written by an Archipelago session
+    }
+    gdl::archipelago::ArchipelagoClient::resetSessionForTest();
+    REQUIRE(f.slots.slot(3).archipelago);
+
+    // Saving never offers the other mode's file, so a local game cannot overwrite it.
+    f.open(SaveMenu::Mode::Save);
+    const MenuDefinition saving = f.menu.definition();
+    CHECK_FALSE(
+        std::ranges::any_of(saving.items, [](const MenuItem& item) { return item.code == 3; }));
+    CHECK_FALSE(f.menu.available(3));
+    f.menu.choose(3);
+    CHECK(f.menu.state() == SaveMenu::State::Slots);
+    CHECK_FALSE(f.menu.succeeded());
+    CHECK(f.slots.slot(3).name == foreign.name);
+
+    // Loading lists the dead slot and says whose it is.
+    f.open(SaveMenu::Mode::Load);
+    const MenuDefinition loading = f.menu.definition();
+    const auto dead =
+        std::ranges::find_if(loading.items, [](const MenuItem& item) { return item.code == 3; });
+    REQUIRE(dead != loading.items.end());
+    CHECK_FALSE(dead->enabled);
+    CHECK(dead->text.find("archipelago") != std::string::npos);
 }
 } // namespace

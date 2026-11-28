@@ -6,6 +6,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include "engine/archipelago/ArchipelagoClient.h"
 #include "engine/assets/BitmapFont.h"
 #include "engine/assets/TextureSet.h"
 #include "engine/core/Types.h"
@@ -881,6 +882,55 @@ TEST_CASE("save slot ownership keeps large slot ids distinct from low slots", "[
         CHECK_FALSE(f.lane.slotInUse());
         CHECK_FALSE(f.slots.slot(32).exists);
     }
+}
+
+TEST_CASE("the other mode's file is hidden from the save list and dead in the load list",
+          "[game][select][archipelago]") {
+    Fixture f("select-foreign-slot");
+    f.lane.activate();
+    f.createCharacter();
+    f.step(press(true)); // lock in the warrior
+    f.step(press(false, false, true));
+    REQUIRE(f.lane.state() == SelectLane::State::SaveMenu);
+
+    CharacterSave foreign;
+    foreign.name = "APHERO";
+    gdl::archipelago::ArchipelagoClient::resetSessionForTest();
+    {
+        gdl::archipelago::ArchipelagoClient client; // a session client that never connects
+        client.markActive();
+        client.setArchipelagoModeSelected(true);
+        REQUIRE(f.slots.write(0, foreign)); // written by an Archipelago session
+    }
+    gdl::archipelago::ArchipelagoClient::resetSessionForTest();
+    REQUIRE(f.slots.slot(0).archipelago);
+
+    for (s32 i = 0; i < 3; ++i) {
+        f.step(press(false, false, false, true)); // Done -> Save
+    }
+    f.step(press(true));
+    REQUIRE(f.lane.state() == SelectLane::State::SavePick);
+    // A local game is never offered the Archipelago file, so it cannot overwrite it (FR-022).
+    const auto& saveItems = f.lane.menu().definition().items;
+    REQUIRE(saveItems.size() == 2);
+    CHECK(std::ranges::none_of(saveItems, [&](const MenuItem& item) {
+        return item.text.find(foreign.name) != std::string::npos;
+    }));
+
+    // Loading still lists it, labelled and inert, so the player can see why the slot is dead.
+    SelectLane other;
+    other.reset(2, &f.services);
+    other.activate();
+    other.update(press(true), 1, {}); // Load is preselected once a save exists
+    REQUIRE(other.state() == SelectLane::State::LoadPick);
+    const auto& loadItems = other.menu().definition().items;
+    REQUIRE(loadItems.size() == 3);
+    const auto dead = std::ranges::find_if(loadItems, [&](const MenuItem& item) {
+        return item.text.find(foreign.name) != std::string::npos;
+    });
+    REQUIRE(dead != loadItems.end());
+    CHECK_FALSE(dead->enabled);
+    CHECK(dead->text.find("archipelago") != std::string::npos);
 }
 
 TEST_CASE("new characters in every lane use shared unlocks without loading their owner",
