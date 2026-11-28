@@ -13,6 +13,8 @@
 #include <system_error>
 #include <utility>
 
+#include "engine/archipelago/ArchipelagoClient.h"
+
 #include "game/characters/ClassData.h"
 #include "game/characters/LevelRecord.h"
 #include "game/characters/NameCheats.h"
@@ -1170,9 +1172,17 @@ void ConsoleCommands::unlockTower(CharacterSave& save) {
         progress.relics.addRune(rune);
     }
     // The bosses' shards by their realms' places in the tower's order: the eight realms',
-    // the temple's and the underworld's (TowerAccess::kBattlefieldShards).
+    // the temple's and the underworld's (TowerAccess::kBattlefieldShards). In an Archipelago
+    // session the shard answer is the session's set, so the console grants there; writing save
+    // bits would be invisible to every reader (Spec FR-006).
+    const bool archipelago = archipelago::ArchipelagoClient::progression().active;
     for (s32 order = 1; (TowerAccess::kBattlefieldShards >> order) != 0; ++order) {
-        if ((TowerAccess::kBattlefieldShards & (1U << order)) != 0) {
+        if ((TowerAccess::kBattlefieldShards & (1U << order)) == 0) {
+            continue;
+        }
+        if (archipelago) {
+            archipelago::ArchipelagoClient::grantShard(order);
+        } else {
             progress.relics.addShard(order);
         }
     }

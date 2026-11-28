@@ -9,21 +9,23 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
+#include "engine/archipelago/ArchipelagoClient.h"
 #include "engine/core/Types.h"
 
 #include "TestSupport.h"
 #include "game/characters/Progression.h"
+#include "game/console/ConsoleCommands.h"
 #include "game/enemies/EnemyKinds.h"
 #include "game/level/LevelCatalog.h"
 #include "game/level/TowerAccess.h"
 #include "game/players/ItemPickup.h"
 #include "game/players/PowerupEffects.h"
-#include "game/console/ConsoleCommands.h"
 
 namespace {
 using namespace gdl;
 using namespace gdl::game;
 using Catch::Approx;
+using gdl::archipelago::ArchipelagoClient;
 using Args = std::vector<std::string>;
 using Kind = ConsoleCommands::Gift::Kind;
 
@@ -685,6 +687,27 @@ TEST_CASE("party_count takes a count from one to four, or off", "[dev-console][c
         CHECK_FALSE(ConsoleCommands::parsePartyCount(args, error).has_value());
         CHECK(error == ConsoleCommands::partyCountUsage());
     }
+}
+
+TEST_CASE("unlockTower puts mirror shards in the session during an Archipelago game",
+          "[console][unlock-tower][shard]") {
+    ArchipelagoClient::resetSessionForTest();
+    {
+        ArchipelagoClient client; // a session client that never connects
+        client.markActive();
+        client.setArchipelagoModeSelected(true);
+        CharacterSave save;
+        save.name = "HERO";
+        ConsoleCommands::unlockTower(save);
+        CHECK(save.progress().relics.shards == 0); // the save is not the shard answer here
+        CHECK(ArchipelagoClient::progression().shardMask == TowerAccess::kBattlefieldShards);
+    }
+    ArchipelagoClient::resetSessionForTest();
+    CharacterSave save;
+    save.name = "HERO";
+    ConsoleCommands::unlockTower(save);
+    CHECK(save.progress().relics.shards == TowerAccess::kBattlefieldShards); // a local game
+    CHECK(ArchipelagoClient::progression().shardMask == 0);
 }
 
 } // namespace
