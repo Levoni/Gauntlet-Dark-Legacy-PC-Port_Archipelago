@@ -22,9 +22,11 @@
 #include "game/level/LevelCatalog.h"
 #include "game/tower/SumnerHints.h"
 
-// Every reader of the shard bits goes through ProgressionView (FR-013). These tests set an
-// earned shard that is not owned and an owned shard that is not earned, and ask each reader
-// what it shows, with the shard option on and off.
+// Every reader of the shard bits goes through ProgressionView. These tests set an earned shard
+// that is not owned and an owned shard that is not earned, and ask each reader what it shows,
+// with the shard option on and off. Inside an Archipelago session both answers are the session's
+// shard set - the option is log-only (Doc/11-25-2026_archipelago-owned-mirror-shards/Spec.md
+// FR-002, FR-003) - so each "option off" case asserts what its "option on" twin asserts.
 
 namespace {
 
@@ -72,12 +74,12 @@ TEST_CASE("the inventory panel shows the owned shards with the option on",
     CHECK(InventoryContents::of(progress).shards == orderBit(kMountainWorld));
 }
 
-TEST_CASE("the inventory panel shows the earned shards with the option off",
+TEST_CASE("the inventory panel shows the session shards with the option off too",
           "[game][players][progression-view][archipelago][inventory]") {
     Seed seed(false);
     ClassProgress progress;
     earnTownOwnMountain(progress.relics);
-    CHECK(InventoryContents::of(progress).shards == orderBit(kTownWorld));
+    CHECK(InventoryContents::of(progress).shards == orderBit(kMountainWorld));
 }
 
 TEST_CASE("Sumner counts a guardian beaten by the owned shard with the option on",
@@ -89,13 +91,13 @@ TEST_CASE("Sumner counts a guardian beaten by the owned shard with the option on
     CHECK(knowledge.guardiansBeaten == (1U << kMountainWorld));
 }
 
-TEST_CASE("Sumner counts a guardian beaten by the earned shard with the option off",
+TEST_CASE("Sumner counts a guardian beaten by the session shard with the option off too",
           "[game][players][progression-view][archipelago][hints]") {
     Seed seed(false);
     std::vector<ClassProgress> party(2);
     earnTownOwnMountain(party[0].relics);
     const HintKnowledge knowledge = HintKnowledge::ofParty(party);
-    CHECK(knowledge.guardiansBeaten == (1U << kTownWorld));
+    CHECK(knowledge.guardiansBeaten == (1U << kMountainWorld));
 }
 
 TEST_CASE("Sumner's open temple follows the owned province shards with the option on",
@@ -112,15 +114,17 @@ TEST_CASE("Sumner's open temple follows the owned province shards with the optio
     CHECK((HintKnowledge::ofParty(party).worldsOpen & (1U << kTempleWorld)) != 0);
 }
 
-TEST_CASE("Sumner's open temple follows the earned province shards with the option off",
+TEST_CASE("Sumner's open temple follows the session province shards with the option off too",
           "[game][players][progression-view][archipelago][hints]") {
     Seed seed(false);
     std::vector<ClassProgress> party(1);
-    for (int64_t item = kTownShardItem; item < kTownShardItem + 8; ++item) {
-        ArchipelagoClient::ingestItemReceivedForTest(item); // owned, option off
-    }
+    party[0].relics.shards = kProvinces; // earned locally: not the answer in a session
     CHECK((HintKnowledge::ofParty(party).worldsOpen & (1U << kTempleWorld)) == 0);
-    party[0].relics.shards = kProvinces;
+
+    party[0].relics.shards = 0;
+    for (int64_t item = kTownShardItem; item < kTownShardItem + 8; ++item) {
+        ArchipelagoClient::ingestItemReceivedForTest(item); // the session owns all eight
+    }
     CHECK((HintKnowledge::ofParty(party).worldsOpen & (1U << kTempleWorld)) != 0);
 }
 
@@ -136,13 +140,15 @@ TEST_CASE("the rune meter follows the owned temple shard with the option on",
     CHECK(RuneMeter::eligible(0, kTownWorld, party));
 }
 
-TEST_CASE("the rune meter follows the earned temple shard with the option off",
+TEST_CASE("the rune meter follows the session temple shard with the option off too",
           "[game][players][progression-view][archipelago][rune-meter]") {
     Seed seed(false);
     std::array<PartyMember, 1> party{};
-    ArchipelagoClient::ingestItemReceivedForTest(kTempleShardItem); // owned, option off
+    party[0].save.progress().relics.shards = orderBit(kTempleWorld); // earned, not owned
     CHECK_FALSE(RuneMeter::eligible(0, kTownWorld, party));
-    party[0].save.progress().relics.shards = orderBit(kTempleWorld);
+
+    party[0].save.progress().relics.shards = 0;
+    ArchipelagoClient::ingestItemReceivedForTest(kTempleShardItem); // owned, not earned
     CHECK(RuneMeter::eligible(0, kTownWorld, party));
 }
 
@@ -157,7 +163,7 @@ TEST_CASE("the party status box shows the owned shard keys with the option on",
     CHECK(PartyHud::status(0, players).bossKeys == orderBit(kMountainWorld));
 }
 
-TEST_CASE("the party status box shows the earned shard keys with the option off",
+TEST_CASE("the party status box shows the session shard keys with the option off too",
           "[game][players][progression-view][archipelago][party-hud]") {
     Seed seed(false);
     std::array<PlayerRuntime, 1> players;
@@ -165,7 +171,7 @@ TEST_CASE("the party status box shows the earned shard keys with the option off"
     save.name = "ONE";
     earnTownOwnMountain(save.progress().relics);
     players[0].actor.spawn(0, save, nullptr, Vec3{0}, 0);
-    CHECK(PartyHud::status(0, players).bossKeys == orderBit(kTownWorld));
+    CHECK(PartyHud::status(0, players).bossKeys == orderBit(kMountainWorld));
 }
 
 /** A one-level Town boss arena in a scratch directory, as BossSequenceTests builds one. */
@@ -232,14 +238,17 @@ TEST_CASE("a boss's fall does not earn a shard for standing players with the opt
     CHECK(f.relics(1).shards == 0);
 }
 
-TEST_CASE("a boss's fall earns the shard for standing players with the option off",
+TEST_CASE("a boss's fall leaves the local shards alone with the option off too",
           "[game][players][progression-view][archipelago][boss-sequence]") {
     Seed seed(false);
     BossFixture f;
     f.players[1].life = PlayerLife::InTower;
     f.sequence.fallen(Vec3{0}, f.bosses, f.players);
-    CHECK(f.relics(0).hasShard(LevelRef::orderOf(kTownWorld)));
-    CHECK_FALSE(f.relics(1).hasShard(LevelRef::orderOf(kTownWorld))); // the fallen get none
+    CHECK(f.relics(0).shards == 0); // the session owns the answer, not the party
+    CHECK(f.relics(0).pendingShards == 0);
+    CHECK(f.relics(1).shards == 0);
+    // This seed never offered the Town's mirror shard, so the game keeps its own (FR-009).
+    CHECK(ArchipelagoClient::progression().shardMask == orderBit(kTownWorld));
 }
 
 } // namespace

@@ -140,11 +140,14 @@ TEST_CASE("temple, underworld and battlefield portals still want their realm ope
     Seed::own(kTrenchesItem);
     Seed::own(kCitadelItem);
     REQUIRE_FALSE(TowerAccess{party}.portalOpen(kTempleWorld, 0)); // the realm is shut
-    party[0].relics.shards = TowerAccess::kTempleShards; // earned (the shard option is off)
+    party[0].relics.shards = TowerAccess::kTempleShards; // earned locally: not the answer
+    REQUIRE_FALSE(TowerAccess{party}.portalOpen(kTempleWorld, 0)); // the session owns shards
+    Seed::ownShards(8); // the eight province shards, with the shard option off
     REQUIRE(TowerAccess{party}.portalOpen(kTempleWorld, 0));
 
     REQUIRE_FALSE(TowerAccess{party}.portalOpen(kBattlefield, 0));
     party[0].relics.shards = TowerAccess::kBattlefieldShards;
+    Seed::ownShards(10); // the tenth shard opens the battlefield realm
     REQUIRE(TowerAccess{party}.portalOpen(kBattlefield, 0)); // no earlier level needed
     REQUIRE_FALSE(TowerAccess{party}.portalOpen(kBattlefield, TowerAccess::kGarmGate));
     party[0].relics.runes = TowerAccess::kGarmRunes; // all thirteen runestones
@@ -172,13 +175,13 @@ TEST_CASE("shard items replace the shards the party earned",
     REQUIRE(TowerAccess{party}.worldOpen(kBattlefield));
 }
 
-TEST_CASE("with the shard option off earned shards still open the temple",
+TEST_CASE("the shard option being off does not move the temple off the session shards",
           "[game][world][tower-access][archipelago]") {
     Seed seed;
-    Seed::ownShards(10); // owned, but the option is off
     std::vector<ClassProgress> party(1);
+    party[0].relics.shards = TowerAccess::kTempleShards; // earned locally: not the answer
     REQUIRE_FALSE(TowerAccess{party}.worldOpen(kTempleWorld));
-    party[0].relics.shards = TowerAccess::kTempleShards;
+    Seed::ownShards(10); // owned with the option off: still the answer (FR-003)
     REQUIRE(TowerAccess{party}.worldOpen(kTempleWorld));
 }
 
@@ -188,19 +191,17 @@ TEST_CASE("an underworld level item still wants shards 1 to 9 and the twelve run
     Seed seed;
     Seed::on(ArchipelagoClient::kLevelUnlockItemsKey);
     std::vector<ClassProgress> party(1);
-    party[0].relics.shards = TowerAccess::kUnderworldShards;
+    Seed::ownShards(9); // the session owns shards 1 to 9, with the shard option off
     party[0].relics.runes = TowerAccess::kUnderworldRunes;
     REQUIRE_FALSE(TowerAccess{party}.portalOpen(kUnderworld, 0)); // the realm is open, no item
     party[0].relics = {};
     Seed::own(kUnderworldFirstItem);
-    REQUIRE_FALSE(TowerAccess{party}.portalOpen(kUnderworld, 0)); // neither shards nor runes
-    party[0].relics.shards = TowerAccess::kUnderworldShards;
-    REQUIRE_FALSE(TowerAccess{party}.portalOpen(kUnderworld, 0)); // shards alone
+    REQUIRE_FALSE(TowerAccess{party}.portalOpen(kUnderworld, 0)); // the runes are missing
+    party[0].relics.shards = TowerAccess::kUnderworldShards; // earned shards add nothing
+    REQUIRE_FALSE(TowerAccess{party}.portalOpen(kUnderworld, 0)); // still no runes
     party[0].relics.shards = 0;
     party[0].relics.runes = TowerAccess::kUnderworldRunes;
-    REQUIRE_FALSE(TowerAccess{party}.portalOpen(kUnderworld, 0)); // runes alone
-    party[0].relics.shards = TowerAccess::kUnderworldShards;
-    REQUIRE(TowerAccess{party}.portalOpen(kUnderworld, 0));
+    REQUIRE(TowerAccess{party}.portalOpen(kUnderworld, 0)); // item, session shards, runes
 }
 
 // Fails against the pre-item TowerAccess (items ignored, the earned shards would count).

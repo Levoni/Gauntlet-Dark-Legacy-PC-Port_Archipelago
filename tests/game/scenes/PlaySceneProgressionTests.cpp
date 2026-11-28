@@ -170,16 +170,19 @@ TEST_CASE("a shard item received in the tower counts and queues its ceremony",
     CHECK((tower.relics().pendingShards & kOrderOne) != 0);
 }
 
-TEST_CASE("a shard item leaves the relics alone while the shard option is off",
+TEST_CASE("a shard item counts and queues its ceremony with the shard option off too",
           "[game][screens][play-scene][archipelago][shards][assets]") {
     ClientGuard guard;
     REQUIRE(ArchipelagoClient::ingestSlotOptionForTest(ArchipelagoClient::kLevelUnlockItemsKey,
                                                        "true"));
     TowerFixture tower;
+    CHECK((tower.relics().shards & kOrderOne) == 0);
     ArchipelagoClient::ingestItemReceivedForTest(kTownShard);
     tower.step();
-    CHECK(tower.relics().shards == 0);
-    CHECK(tower.relics().pendingShards == 0);
+    // The session owns the shard set whatever the option says, and held shards are mirrored into
+    // the save so the tower's ceremony still plays (FR-003, FR-005).
+    CHECK((tower.relics().shards & kOrderOne) != 0);
+    CHECK((tower.relics().pendingShards & kOrderOne) != 0);
 }
 
 TEST_CASE("a realm item received in the tower opens its crystal door on the next frame",
