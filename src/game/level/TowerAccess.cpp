@@ -94,8 +94,8 @@ bool TowerAccess::worldOpen(s32 world) const {
 }
 
 bool TowerAccess::worldOpen(s32 world, const archipelago::ProgressionAccess& items) const {
-    // With shard randomization on, the owned shard items stand in for the earned shards.
-    const u16 shards = items.shards ? items.shardMask : m_shards;
+    // In an Archipelago session the session's shard set stands in for the earned shards.
+    const u16 shards = items.active ? items.shardMask : m_shards;
     switch (world) {
     case kTowerWorld: return true;
     case kTempleWorld: return holds(shards, kTempleShards);

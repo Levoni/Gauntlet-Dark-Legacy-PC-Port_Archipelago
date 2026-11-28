@@ -23,6 +23,7 @@
 #include "game/level/LevelTriggers.h"
 #include "game/level/TowerAccess.h"
 #include "game/players/PowerupEffects.h"
+#include "game/players/ProgressionView.h"
 
 namespace gdl::game {
 
@@ -1143,7 +1144,7 @@ std::vector<std::string> ConsoleCommands::inventoryLines(const CharacterSave& sa
     const Relics& relics = progress.relics;
     lines.push_back(std::format(
         "Runestones {}/{}, boss shards {}, legend items {}, gargoyle pieces {}/{} {}/{} {}/{}",
-        relics.runeCount(), Relics::kRuneCount, std::popcount(relics.shards),
+        relics.runeCount(), Relics::kRuneCount, std::popcount(shardsSeen(relics)),
         std::popcount(relics.legends), relics.gargoylePieces[0], Relics::kGargoyleNeeded[0],
         relics.gargoylePieces[1], Relics::kGargoyleNeeded[1], relics.gargoylePieces[2],
         Relics::kGargoyleNeeded[2]));

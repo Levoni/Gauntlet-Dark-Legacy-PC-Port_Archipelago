@@ -11,6 +11,7 @@ namespace {
 using namespace gdl;
 using namespace gdl::game;
 using gdl::archipelago::ArchipelagoClient;
+using gdl::archipelago::ProgressionAccess;
 
 constexpr u16 kProvinces = 0x1FE; // orders 1 to 8
 constexpr int64_t kTownShard = 1084;
@@ -18,9 +19,13 @@ constexpr int64_t kMountainShard = 1085;
 constexpr int64_t kTempleShard = 1092;
 constexpr int64_t kUnderworldShard = 1093;
 
+// The session's shard answer, exactly as every reader sees it.
+ProgressionAccess progression() { return ArchipelagoClient::progression(); }
+
 struct Seed {
     ArchipelagoClient client;
-    explicit Seed(bool shardOption) {
+    // Archipelago mode selected. `shardOption` publishes the world's shard_item_randomization.
+    explicit Seed(bool shardOption = false) {
         client.markActive();
         client.setArchipelagoModeSelected(true);
         if (shardOption) {
@@ -30,19 +35,39 @@ struct Seed {
     }
 };
 
-TEST_CASE("without shard randomization the readers see the earned shards",
-          "[game][players][progression-view][archipelago]") {
-    Seed seed(false);
-    ArchipelagoClient::ingestItemReceivedForTest(kTownShard); // owned, option off
+TEST_CASE("an Archipelago session answers with the session set even with the option off",
+          "[game][players][progression-view][archipelago][shard]") {
+    const Seed seed; // Archipelago mode selected, no slot option published
+    CHECK_FALSE(progression().shards); // the world's option is off
+    CHECK(progression().active);       // the session still owns shard state
     Relics relics;
-    relics.shards = kProvinces;
-    relics.pendingShards = 1U << 3;
-    CHECK(shardsSeen(relics) == kProvinces);
-    CHECK(shardSeen(relics, 3));
-    const Relics seen = relicsSeen(relics);
-    CHECK(seen.shards == kProvinces);
-    CHECK(seen.pendingShards == (1U << 3));
-    CHECK_FALSE(addOwnedShards(relics)); // nothing is granted
+    relics.addShard(3); // a shard this session never earned
+    CHECK(shardsSeen(relics) == 0);
+    CHECK_FALSE(shardSeen(relics, 3));
+}
+
+TEST_CASE("the session's held shards are mirrored into a save with the option off",
+          "[game][players][progression-view][archipelago][shard]") {
+    const Seed seed;
+    ArchipelagoClient::ingestItemReceivedForTest(kMountainShard); // Mountain, tower order 2
+    Relics relics;
+    REQUIRE(addOwnedShards(relics));
+    CHECK(relics.shards == (1U << 2));
+    CHECK(relics.pendingShards == (1U << 2)); // newly earned, so the ceremony will play
+    CHECK_FALSE(addOwnedShards(relics));      // already mirrored
+}
+
+TEST_CASE("a local or netplay game keeps the character's own shards",
+          "[game][players][progression-view][archipelago][shard]") {
+    ArchipelagoClient client; // Archipelago mode not selected
+    client.markActive();
+    client.setArchipelagoModeSelected(false);
+    CHECK_FALSE(progression().active);
+    Relics relics;
+    relics.addShard(5);
+    CHECK(shardsSeen(relics) == (1U << 5));
+    CHECK(shardSeen(relics, 5));
+    CHECK_FALSE(addOwnedShards(relics));
 }
 
 TEST_CASE("with shard randomization the readers see only the owned items",

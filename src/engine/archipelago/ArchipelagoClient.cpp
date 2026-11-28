@@ -1171,7 +1171,12 @@ ProgressionAccess ArchipelagoClient::progression() {
     if (client == nullptr || !client->m_archipelagoModeSelected) {
         return {};
     }
-    return client->m_progression.access();
+    ProgressionAccess items = client->m_progression.access();
+    // An Archipelago session owns shard state for the whole party. The stamp comes from the mode
+    // the player chose, not from a slot option, so an outage or a seed that publishes no options
+    // cannot hand shard answers back to the character saves (Spec FR-002).
+    items.active = true;
+    return items;
 }
 
 std::optional<int64_t> ArchipelagoClient::detectLocation(int64_t locationId) const {

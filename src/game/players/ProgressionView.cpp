@@ -11,7 +11,7 @@ constexpr s32 kMostShardOrder = 15; // Relics::shards is a u16, a bit per order
 
 u16 shardsSeen(const Relics& relics) {
     const archipelago::ProgressionAccess items = archipelago::ArchipelagoClient::progression();
-    return items.shards ? items.shardMask : relics.shards;
+    return items.active ? items.shardMask : relics.shards;
 }
 
 bool shardSeen(const Relics& relics, s32 order) {
@@ -23,7 +23,7 @@ bool shardSeen(const Relics& relics, s32 order) {
 
 Relics relicsSeen(const Relics& relics) {
     const archipelago::ProgressionAccess items = archipelago::ArchipelagoClient::progression();
-    if (!items.shards) {
+    if (!items.active) {
         return relics;
     }
     Relics seen = relics;
@@ -34,7 +34,7 @@ Relics relicsSeen(const Relics& relics) {
 
 bool addOwnedShards(Relics& relics) {
     const archipelago::ProgressionAccess items = archipelago::ArchipelagoClient::progression();
-    if (!items.shards) {
+    if (!items.active) {
         return false;
     }
     bool added = false;

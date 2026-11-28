@@ -249,7 +249,7 @@ void BossSequence::fallen(const Vec3& where, const Bosses& bosses,
         m_legend->reset();
     }
     const s32 order = LevelRef::orderOf(r.world.ref().realmId);
-    const bool shardsFromItems = archipelago::ArchipelagoClient::progression().shards;
+    const bool shardsFromItems = archipelago::ArchipelagoClient::progression().active;
     u16 found = 0;
     for (PlayerRuntime& runtime : players) {
         if (runtime.departed) {
