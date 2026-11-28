@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <atomic>
+#include <bit>
 #include <cctype>
 #include <functional>
 #include <map>
@@ -926,6 +927,7 @@ void ArchipelagoClient::onItemClear() {
     self->m_scoutsRequested.store(false);
     self->m_sessionBound.store(false);
     self->m_goalReported.store(false);
+    self->m_deferredShards.store(0, std::memory_order_relaxed);
     // The server replays the whole item list from position one: restart the count and forget
     // receipts not yet pumped (they come again), and hold new ones until the session is rebound.
     self->m_receiptsBound.store(false);
@@ -1298,12 +1300,34 @@ const LocationInfo* ArchipelagoClient::findLocation(std::string_view levelName,
     return found == LOCATION_NAME_TO_ID.end() ? nullptr : &found->second;
 }
 
+void ArchipelagoClient::reportDeferredShards() {
+    const uint16_t deferred = m_deferredShards.exchange(0, std::memory_order_relaxed);
+    if (deferred == 0) {
+        return;
+    }
+    if (connectState() != ConnectState::Ready) {
+        m_deferredShards.fetch_or(deferred, std::memory_order_relaxed); // still offline
+        return;
+    }
+    for (int32_t order = 1; order <= kShardItemCount; ++order) {
+        if ((deferred & static_cast<uint16_t>(1U << order)) == 0) {
+            continue;
+        }
+        const auto detected = detectLocation(shardLocationId(order));
+        if (detected) {
+            checkLocation(*detected);
+        }
+    }
+    log::info("Archipelago: Deferred mirror shard checks resolved ({})", std::popcount(deferred));
+}
+
 void ArchipelagoClient::updateDebugInfo() {
     if (!m_initialized) {
         return;
     }
     pollScouts();
     pumpReceipts();
+    reportDeferredShards();
     if (m_debugInfoPrinted || AP_GetConnectionStatus() != AP_ConnectionStatus::Authenticated) {
         return;
     }

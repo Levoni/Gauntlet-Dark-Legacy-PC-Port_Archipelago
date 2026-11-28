@@ -1,3 +1,4 @@
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -517,4 +518,44 @@ TEST_CASE("findItemMappingById finds chest-content and progression items",
     REQUIRE(shard != nullptr);
     CHECK(shard->priority == ItemPriority::Progression);
     CHECK(ArchipelagoClient::findItemMappingById(999999) == nullptr);
+}
+
+TEST_CASE("a shard earned while the connection is down is reported when it returns",
+          "[archipelago][check][shard]") {
+    ArchipelagoClient::resetSessionForTest();
+    ArchipelagoClient client;
+    client.markActive();
+    client.setArchipelagoModeSelected(true);
+    client.setConnectStateForTest(ArchipelagoClient::ConnectState::Ready);
+    client.ingestValidLocationsForTest(R"([25508])");
+    std::vector<int64_t> sent;
+    client.setSendObserverForTest([&](int64_t id) { sent.push_back(id); });
+    client.setConnectStateForTest(std::nullopt); // the socket drops; the location list survives
+    CHECK_FALSE(ArchipelagoClient::notifyShardEarned(1).has_value());
+    CHECK(sent.empty());
+    CHECK(ArchipelagoClient::progression().shardMask == 0); // offered by the seed: not granted
+    client.drainDeferredShardsForTest();
+    CHECK(sent.empty()); // still offline: nothing to report yet
+    client.setConnectStateForTest(ArchipelagoClient::ConnectState::Ready);
+    client.drainDeferredShardsForTest();
+    CHECK(sent == std::vector<int64_t>{25508});
+    client.drainDeferredShardsForTest();
+    CHECK(sent == std::vector<int64_t>{25508}); // the deferred set is empty now
+}
+
+TEST_CASE("a new seed clears deferred shard checks", "[archipelago][check][shard]") {
+    ArchipelagoClient::resetSessionForTest();
+    ArchipelagoClient client;
+    client.markActive();
+    client.setArchipelagoModeSelected(true);
+    client.setConnectStateForTest(ArchipelagoClient::ConnectState::Ready);
+    client.ingestValidLocationsForTest(R"([25508])");
+    std::vector<int64_t> sent;
+    client.setSendObserverForTest([&](int64_t id) { sent.push_back(id); });
+    client.setConnectStateForTest(std::nullopt);
+    CHECK_FALSE(ArchipelagoClient::notifyShardEarned(1).has_value());
+    ArchipelagoClient::ingestItemClearForTest(); // the Connected packet of the new session
+    client.setConnectStateForTest(ArchipelagoClient::ConnectState::Ready);
+    client.drainDeferredShardsForTest();
+    CHECK(sent.empty()); // the old seed's shard is not reported into the new one
 }

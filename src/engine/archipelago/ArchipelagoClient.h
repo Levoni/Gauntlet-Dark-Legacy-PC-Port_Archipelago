@@ -547,6 +547,10 @@ public:
     /** TEST ONLY: runs the handler APCpp calls at the start of every (re)connection. */
     static void ingestItemClearForTest();
 
+    // TEST ONLY: runs the deferred mirror shard pass a game frame would run. Tests use it instead
+    // of waiting for updateDebugInfo.
+    void drainDeferredShardsForTest() { reportDeferredShards(); }
+
     /** TEST ONLY: feeds one progression toggle (raw JSON text) through its slot data handler. */
     static bool ingestSlotOptionForTest(std::string_view key, const std::string& json);
 
@@ -571,14 +575,14 @@ public:
     void setGoalObserverForTest(std::function<void()> observer);
 
 private:
+    // Reports mirror shard checks that were deferred while the connection was down.
+    void reportDeferredShards();
+
     bool m_initialized = false;
     bool m_connected = false;
     bool m_debugMode = false;  // Track if we're in debug print mode
     bool m_debugInfoPrinted = false;  // Track if we've already printed info
     bool m_archipelagoModeSelected = false; // game thread only
-    // Mirror shard orders earned while the connection was down, bit o for tower order o (1 to 10).
-    // Written on the game thread, drained on it once the connection is Ready again.
-    std::atomic<uint16_t> m_deferredShards{0};
     // One-shot guard for pollScouts(); reset on the network thread at every (re)connection.
     std::atomic<bool> m_scoutsRequested{false};
 
@@ -591,6 +595,11 @@ private:
     std::atomic<bool> m_legendRandomization{false};      // network-written, read anywhere
     std::atomic<bool> m_barrelRandomization{false};      // network-written, read anywhere
     std::atomic<bool> m_chestRandomization{false};       // network-written, read anywhere
+
+    // Mirror shard orders earned while the connection was down, by tower order. Set on the game
+    // thread when a boss falls, cleared on the network thread when a new session's Connected
+    // packet wipes the session, drained on the game thread (Spec FR-008, FR-014).
+    std::atomic<uint16_t> m_deferredShards{0};
 
     // location id -> assigned item name; written on the network thread, read on the game thread
     mutable std::mutex m_assignmentsMutex;
