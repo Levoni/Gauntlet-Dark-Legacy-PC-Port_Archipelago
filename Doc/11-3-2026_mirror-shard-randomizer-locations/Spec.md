@@ -57,6 +57,10 @@ This story adds no player-visible behavior.
 - FR-007. The exported, game-agnostic location list includes the ten locations with the same names and IDs, so the world can offer them.
 - FR-008. The location table, the exported list and the generator's documentation stay in step. All of them are produced by the existing generator, never edited by hand.
 - FR-009. No Battlefield location is created.
+> **Extended (2026-11-25)** by `Doc/11-25-2026_archipelago-owned-mirror-shards/Spec.md` v1.3: the
+> ten locations and their ids are unchanged, and a boss defeat now also grants the game's own
+> mirror shard when the seed does not offer that realm's location.
+
 - FR-010. Whether a shard location is used in a seed is decided only by that seed's `valid_locations`. The game adds no extra gating. In particular, the game does not stop the seed from listing these locations when `shard_item_randomization` is off.
 - FR-011. Looking up a location by level and instance for the existing kinds returns the same result as before. This includes boss levels, which now also hold a shard location.
 - FR-012. Awarding mirror shards on boss defeat is unchanged, with the option on or off.

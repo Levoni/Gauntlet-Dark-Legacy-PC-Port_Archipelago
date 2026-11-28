@@ -86,6 +86,11 @@ Wherever an appearance is needed for a new item (for example when a chest holds 
 ### Gating
 - FR-011. With `realm_unlock_items` on, each realm gate (1 to 8) counts as met only if its realm-unlock item is owned. This applies to world-open checks, start markers, and the tower's physical crystal doors. A Sumner, and a crystal count marked complete, do not make a gate count as met.
 - FR-012. With `level_unlock_items` on, a level's portal is open only if its level-unlock item is owned. The previous-level-beaten rule and the "first portal always open" rule no longer apply to it. Every requirement based on shards, runestones, or gargoyle keys still applies in addition, whether or not those are themselves randomized (for example the thirteen-runestone rule on H4, and the realm-open rule for the Temple, Underworld and Battlefield levels). Where `shard_item_randomization` is on, those shard requirements are met by owned shard items; where it is off, by boss-earned shards.
+> **Superseded for mirror shards (2026-11-25)** by
+> `Doc/11-25-2026_archipelago-owned-mirror-shards/Spec.md` v1.3: in any Archipelago session the
+> session's shard set is the answer whether or not `shard_item_randomization` is on, and the
+> option is log-only. The item ids, location ids and names in this document are unchanged.
+
 - FR-013. With `shard_item_randomization` on, every reader of the shard bits sees the owned shard items instead of the boss-earned shards.
 - FR-022. With `shard_item_randomization` on, a shard item received (including one received while the player is inside a level) is treated as a newly earned shard, so the window ceremony plays on the next return to the tower.
 - FR-023. With `realm_unlock_items` on, the tower's "gate opened" announcement that normally follows reaching a crystal threshold is suppressed. The realm opens only through its item.
