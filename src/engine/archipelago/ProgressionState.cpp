@@ -65,7 +65,7 @@ bool ProgressionState::addItem(int64_t itemId) {
 
 bool ProgressionState::grantShard(int32_t order) {
     if (order < 1 || order > kShardItemCount) {
-        return false; // the tower, the temple and the battlefield are the only shard orders
+        return false; // shard orders are 1 to 10: the eight provinces, then temple and underworld
     }
     const std::scoped_lock lock(m_mutex);
     const bool added = setBit(m_access.shardMask, static_cast<uint16_t>(1U << order));

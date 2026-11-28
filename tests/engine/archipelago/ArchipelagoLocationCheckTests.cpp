@@ -140,7 +140,7 @@ TEST_CASE("notifyShardEarned reports a valid mirror shard location with the opti
     client.markActive();
     client.setArchipelagoModeSelected(true);
     client.setConnectStateForTest(ArchipelagoClient::ConnectState::Ready);
-    client.ingestValidLocationsForTest(R"([25508])"); // Town only
+    ArchipelagoClient::ingestValidLocationsForTest(R"([25508])"); // Town only
     std::vector<int64_t> sent;
     client.setSendObserverForTest([&](int64_t id) { sent.push_back(id); });
     const auto id = ArchipelagoClient::notifyShardEarned(1);
@@ -157,7 +157,7 @@ TEST_CASE("notifyShardEarned grants the game's own shard when the seed omits the
     client.markActive();
     client.setArchipelagoModeSelected(true);
     client.setConnectStateForTest(ArchipelagoClient::ConnectState::Ready);
-    client.ingestValidLocationsForTest(R"([])"); // the seed offers no shard location
+    ArchipelagoClient::ingestValidLocationsForTest(R"([])"); // the seed offers no shard location
     std::vector<int64_t> sent;
     client.setSendObserverForTest([&](int64_t id) { sent.push_back(id); });
     CHECK_FALSE(ArchipelagoClient::notifyShardEarned(1).has_value());
@@ -527,7 +527,7 @@ TEST_CASE("a shard earned while the connection is down is reported when it retur
     client.markActive();
     client.setArchipelagoModeSelected(true);
     client.setConnectStateForTest(ArchipelagoClient::ConnectState::Ready);
-    client.ingestValidLocationsForTest(R"([25508])");
+    ArchipelagoClient::ingestValidLocationsForTest(R"([25508])");
     std::vector<int64_t> sent;
     client.setSendObserverForTest([&](int64_t id) { sent.push_back(id); });
     client.setConnectStateForTest(std::nullopt); // the socket drops; the location list survives
@@ -549,7 +549,7 @@ TEST_CASE("a new seed clears deferred shard checks", "[archipelago][check][shard
     client.markActive();
     client.setArchipelagoModeSelected(true);
     client.setConnectStateForTest(ArchipelagoClient::ConnectState::Ready);
-    client.ingestValidLocationsForTest(R"([25508])");
+    ArchipelagoClient::ingestValidLocationsForTest(R"([25508])");
     std::vector<int64_t> sent;
     client.setSendObserverForTest([&](int64_t id) { sent.push_back(id); });
     client.setConnectStateForTest(std::nullopt);

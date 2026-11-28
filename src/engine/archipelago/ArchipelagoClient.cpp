@@ -374,6 +374,7 @@ void ArchipelagoClient::shutdown() {
     // Runs even when never initialized (no APCpp calls) so a reused client has no stale data.
     clearAssignments();
     m_progression.reset();
+    m_deferredShards.store(0, std::memory_order_relaxed);
     m_received = ReceivedLedger{};
     m_ledgerLoaded = false;
     m_receiptsBound.store(false);
@@ -927,7 +928,13 @@ void ArchipelagoClient::onItemClear() {
     self->m_scoutsRequested.store(false);
     self->m_sessionBound.store(false);
     self->m_goalReported.store(false);
-    self->m_deferredShards.store(0, std::memory_order_relaxed);
+    // A shard earned while offline is never reported into a new seed (Spec FR-014), so the
+    // deferred bits are dropped. Say so: the shard is lost unless the seed offers it again.
+    if (const uint16_t dropped =
+            self->m_deferredShards.exchange(0, std::memory_order_relaxed); dropped != 0) {
+        log::warn("Archipelago: {} deferred mirror shard check(s) dropped by a new item list",
+                  std::popcount(dropped));
+    }
     // The server replays the whole item list from position one: restart the count and forget
     // receipts not yet pumped (they come again), and hold new ones until the session is rebound.
     self->m_receiptsBound.store(false);
@@ -1309,16 +1316,24 @@ void ArchipelagoClient::reportDeferredShards() {
         m_deferredShards.fetch_or(deferred, std::memory_order_relaxed); // still offline
         return;
     }
+    int reported = 0;
     for (int32_t order = 1; order <= kShardItemCount; ++order) {
         if ((deferred & static_cast<uint16_t>(1U << order)) == 0) {
             continue;
         }
         const auto detected = detectLocation(shardLocationId(order));
-        if (detected) {
-            checkLocation(*detected);
+        if (!detected) {
+            // No checkable location for this order on the current seed. The bit is dropped, not
+            // re-queued: re-queueing would retry it every frame forever.
+            log::warn("Archipelago: Deferred mirror shard {} has no checkable location on this "
+                      "seed",
+                      order);
+            continue;
         }
+        checkLocation(*detected);
+        ++reported;
     }
-    log::info("Archipelago: Deferred mirror shard checks resolved ({})", std::popcount(deferred));
+    log::info("Archipelago: Deferred mirror shard checks resolved ({})", reported);
 }
 
 void ArchipelagoClient::updateDebugInfo() {
