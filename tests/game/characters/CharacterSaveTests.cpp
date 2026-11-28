@@ -3,6 +3,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include "engine/archipelago/ArchipelagoClient.h"
 #include "engine/core/Error.h"
 #include "engine/core/Types.h"
 #include "engine/io/File.h"
@@ -14,6 +15,7 @@ namespace {
 
 using namespace gdl;
 using namespace gdl::game;
+using gdl::archipelago::ArchipelagoClient;
 
 CharacterSave sampleSave() {
     CharacterSave save;
@@ -462,6 +464,44 @@ TEST_CASE("save slots live under a folder named beyond the system code page",
     CharacterSave loaded;
     REQUIRE(reopened.load(0, loaded));
     CHECK(loaded.name == sampleSave().name);
+}
+
+TEST_CASE("the archipelago flag round-trips and old saves read as local",
+          "[game][players][save][archipelago]") {
+    CharacterSave save;
+    save.name = "HERO";
+    save.character = 1;
+    CHECK(CharacterSave::fromJson(save.toJson()).archipelago == false);
+    save.archipelago = true;
+    CHECK(CharacterSave::fromJson(save.toJson()).archipelago == true);
+    // A save written before this flag existed reads as a local one.
+    CHECK(CharacterSave::fromJson(R"({"name":"HERO","character":0})").archipelago == false);
+}
+
+TEST_CASE("an Archipelago session tags the save it writes and a local session refuses it",
+          "[game][players][save][archipelago]") {
+    const auto dir = test::scratchDirectory("save-slots-archipelago");
+    SaveSlots slots;
+    REQUIRE(slots.open(dir, 4));
+    slots.refresh();
+    ArchipelagoClient::resetSessionForTest();
+    ArchipelagoClient client; // a session client that never connects
+    client.markActive();
+    client.setArchipelagoModeSelected(true);
+    CharacterSave save;
+    save.name = "HERO";
+    REQUIRE(slots.write(0, save));
+    CHECK(slots.slot(0).archipelago);
+    CHECK(slots.usable(0));
+    CharacterSave loaded;
+    CHECK(slots.load(0, loaded));
+    CHECK(loaded.archipelago);
+    // The same slot in a local game: refused, and the menu would grey it out.
+    client.setArchipelagoModeSelected(false);
+    CHECK_FALSE(slots.usable(0));
+    CharacterSave refused;
+    CHECK_FALSE(slots.load(0, refused));
+    ArchipelagoClient::resetSessionForTest();
 }
 
 } // namespace

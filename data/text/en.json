@@ -61,6 +61,8 @@
   "files.slot": "SLOT",
   "files.empty": "EMPTY",
   "files.unreadable": "UNREADABLE SAVE",
+  "files.archipelago": "ARCHIPELAGO SAVE",
+  "files.local": "NOT ARCHIPELAGO",
   "files.unavailable": "SAVE DIRECTORY UNAVAILABLE",
   "files.previous": "PREVIOUS PAGE",
   "files.next": "NEXT PAGE",

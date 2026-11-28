@@ -12,6 +12,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include "engine/archipelago/ArchipelagoClient.h"
 #include "engine/core/Assert.h"
 #include "engine/core/Error.h"
 #include "engine/core/Log.h"
@@ -29,6 +30,13 @@ using Json = nlohmann::json;
 
 constexpr s32 kSaveFormatVersion = 1;
 constexpr u16 kClassUnlockMask = (1U << (kClassCount - kStartingClassCount)) - 1;
+
+// Whether the running session is an Archipelago one: the same test TitleScene uses to decide
+// whether to connect at all (Spec FR-022).
+bool archipelagoSession() {
+    const archipelago::ArchipelagoClient* const client = archipelago::ArchipelagoClient::current();
+    return client != nullptr && client->archipelagoModeSelected();
+}
 
 void prepareSumner(CharacterSave& save) {
     if (save.character != kSumnerClass || save.experience() >= levelExperience(kMaxLevel)) {
@@ -291,6 +299,7 @@ std::string CharacterSave::toJson() const {
     root["classUnlock"] = classUnlock;
     root["gold"] = gold;
     root["autoAttack"] = autoAttack;
+    root["archipelago"] = archipelago;
     root["helpSeen"] = helpSeen;
     root["moviesSeen"] = moviesSeen;
     root["levelTotal"] = levelTotal;
@@ -323,6 +332,7 @@ CharacterSave CharacterSave::fromJson(std::string_view text) {
     save.classUnlock = static_cast<u16>(root.value("classUnlock", 0));
     save.gold = root.value("gold", 0);
     save.autoAttack = root.value("autoAttack", save.autoAttack);
+    save.archipelago = root.value("archipelago", false);
     save.helpSeen = root.value("helpSeen", std::vector<s32>{});
     save.moviesSeen = root.value("moviesSeen", std::vector<std::string>{});
     std::ranges::sort(save.helpSeen);
@@ -424,6 +434,7 @@ void SaveSlots::refresh() {
             info.name = save.name;
             info.character = save.character;
             info.color = save.color;
+            info.archipelago = save.archipelago;
             imported |= save.classUnlock;
         } catch (const std::exception& e) {
             log::warn("Saves: {}: {}", paths::utf8(file), e.what());
@@ -474,6 +485,15 @@ bool SaveSlots::load(usize index, CharacterSave& out) const {
     if (index >= m_slots.size() || !m_slots[index].exists) {
         return false;
     }
+    // An Archipelago save holds progress a local or netplay game was never given, and a local
+    // save holds shards and levels an Archipelago session does not own. Either direction breaks
+    // the mode's own rules, and netplay would desync (Spec FR-023).
+    if (m_slots[index].archipelago != archipelagoSession()) {
+        log::warn("Archipelago: slot {} is a {} save; the running session is {}", index + 1,
+                  m_slots[index].archipelago ? "Archipelago" : "local",
+                  archipelagoSession() ? "Archipelago" : "local");
+        return false;
+    }
     try {
         out = CharacterSave::fromJson(readTextFile(path(index)));
         return true;
@@ -483,12 +503,21 @@ bool SaveSlots::load(usize index, CharacterSave& out) const {
     }
 }
 
+bool SaveSlots::usable(usize index) const {
+    return index < m_slots.size() && m_slots[index].exists &&
+           m_slots[index].archipelago == archipelagoSession();
+}
+
 bool SaveSlots::write(usize index, const CharacterSave& save) {
     if (index >= m_slots.size()) {
         return false;
     }
+    // The flag records who is writing, not what the caller passed: a save carried in from
+    // another mode is re-tagged here rather than keeping its old mark (Spec FR-021).
+    CharacterSave stamped = save;
+    stamped.archipelago = archipelagoSession();
     try {
-        replaceTextFile(path(index), save.toJson());
+        replaceTextFile(path(index), stamped.toJson());
     } catch (const std::exception& e) {
         log::warn("Saves: {}: {}", paths::utf8(path(index)), e.what());
         return false;
@@ -499,6 +528,7 @@ bool SaveSlots::write(usize index, const CharacterSave& save) {
     info.name = save.name;
     info.character = save.character;
     info.color = save.color;
+    info.archipelago = stamped.archipelago;
     unlockClasses(save.classUnlock);
     return true;
 }

@@ -29,6 +29,9 @@ struct CharacterSave {
     s32 gold = 0;        ///< the selected class's live wallet
     s32 levelTotal = 0;
     bool autoAttack = true;    ///< native control_autoattack belongs to the name, not the class
+    /// True when an Archipelago session wrote this save. Its shard and level answers live in the
+    /// session, not in the file (Spec FR-021).
+    bool archipelago = false;
     std::vector<s32> helpSeen; ///< the help messages already shown to it, in order
     std::vector<std::string> moviesSeen; ///< legacy saves only; never gates level-entry movies
     std::array<ClassProgress, kClassCount> classes{};
@@ -56,6 +59,7 @@ struct SaveSlotInfo {
     std::string name;
     s32 character = 0;
     s32 color = 0;
+    bool archipelago = false; ///< the save in this slot came from an Archipelago session
 };
 
 /**
@@ -80,6 +84,10 @@ public:
 
     /** Reads a slot; false (with a warning) when it is empty or unreadable. */
     bool load(usize index, CharacterSave& out) const;
+
+    /** Whether the current session may load this slot: an Archipelago save in a local game, or
+     * the reverse, is not usable (Spec FR-022). */
+    bool usable(usize index) const;
 
     /** Writes a slot; false (with a warning) when the file cannot be written. */
     bool write(usize index, const CharacterSave& save);

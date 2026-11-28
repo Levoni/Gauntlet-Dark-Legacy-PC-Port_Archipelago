@@ -282,8 +282,16 @@ void SelectLane::openListMenu(State state) {
                 info.exists
                     ? info.name
                     : std::string(text(info.occupied ? "files.unreadable" : "select.empty"));
+            // A save written by the other mode is shown but not selectable, so the player can see
+            // why the slot is dead (Spec FR-023).
+            const bool mismatched = info.exists && !slots.usable(i);
+            if (mismatched) {
+                item.text =
+                    info.name + " (" +
+                    std::string(text(info.archipelago ? "files.archipelago" : "files.local")) + ")";
+            }
             item.code = kMenuSlotBase + static_cast<s32>(i);
-            item.enabled = state == State::SavePick || info.exists;
+            item.enabled = state == State::SavePick || (info.exists && !mismatched);
             definition.items.push_back(item);
             if (m_slotTarget.has_value() && *m_slotTarget == i) {
                 selection = static_cast<s32>(i);
