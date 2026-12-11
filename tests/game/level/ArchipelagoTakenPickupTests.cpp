@@ -374,8 +374,9 @@ TEST_CASE("a taken pickup that stands for a gargoyle mini-boss reports its locat
     CHECK(session.sent == std::vector<int64_t>{601});
 }
 
-TEST_CASE("a mini-boss location sends nothing with the toggle off, unlisted, or for another instance",
-          "[archipelago][gargoyle-boss]") {
+TEST_CASE(
+    "a mini-boss location sends nothing with the toggle off, unlisted, or for another instance",
+    "[archipelago][gargoyle-boss]") {
     Chests chests;
     Breakables barrels;
     {
@@ -387,16 +388,16 @@ TEST_CASE("a mini-boss location sends nothing with the toggle off, unlisted, or 
     }
     {
         Session session;
-        ArchipelagoClient::ingestSlotOptionForTest(
-            ArchipelagoClient::kGargoyleKeyRandomizationKey, "true");
+        ArchipelagoClient::ingestSlotOptionForTest(ArchipelagoClient::kGargoyleKeyRandomizationKey,
+                                                   "true");
         ArchipelagoClient::ingestValidLocationsForTest("[1]"); // 601 is not in the seed
         checkTakenPickupLocation("LEVELG2", chests, barrels, kDroppedItem, 74);
         CHECK(session.sent.empty());
     }
     {
         Session session;
-        ArchipelagoClient::ingestSlotOptionForTest(
-            ArchipelagoClient::kGargoyleKeyRandomizationKey, "true");
+        ArchipelagoClient::ingestSlotOptionForTest(ArchipelagoClient::kGargoyleKeyRandomizationKey,
+                                                   "true");
         ArchipelagoClient::ingestValidLocationsForTest("[601]");
         checkTakenPickupLocation("LEVELG2", chests, barrels, kDroppedItem, 75); // not a location
         checkTakenPickupLocation("LEVELG2", chests, barrels, kDroppedItem, -1); // no instance

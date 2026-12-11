@@ -200,7 +200,8 @@ struct GargoyleBossA1 {
         }
         return nullptr;
     }
-};} // namespace
+};
+} // namespace
 
 TEST_CASE("a rune assigned to a chest is placeable with its own art", "[archipelago][levelworld]") {
     const auto root = realRoot();

@@ -795,11 +795,11 @@ void LevelWorld::applyArchipelagoGargoyleBosses(RenderDevice& device) {
             return placeGargoyleBossItem(device, instance, item.name, recordName, false);
         });
     if (m_genericBase >= 0) {
-        client->applyGenericOverrides(
-            level, archipelago::kLocationTypeGargoyleBoss,
-            [&](int64_t instance, const archipelago::ItemMapping& item) {
-                return placeGargoyleBossItem(device, instance, item.name, item.recordName, false);
-            });
+        client->applyGenericOverrides(level, archipelago::kLocationTypeGargoyleBoss,
+                                      [&](int64_t instance, const archipelago::ItemMapping& item) {
+                                          return placeGargoyleBossItem(device, instance, item.name,
+                                                                       item.recordName, false);
+                                      });
     }
 }
 bool LevelWorld::placeGargoyleBossItem(RenderDevice& device, int64_t instance,
@@ -825,8 +825,7 @@ bool LevelWorld::placeGargoyleBossItem(RenderDevice& device, int64_t instance,
     if (!m_placedItems.placeForInstance(device, record, post.position,
                                         m_collision.loaded() ? &m_collision : nullptr,
                                         static_cast<s32>(instance))) {
-        log::warn("Level: gargoyle {} stays vanilla; {} could not be placed", instance,
-                  recordName);
+        log::warn("Level: gargoyle {} stays vanilla; {} could not be placed", instance, recordName);
         return false;
     }
     if (death) {

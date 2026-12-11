@@ -14,9 +14,6 @@
 #include <catch2/generators/catch_generators.hpp>
 
 #include "engine/archipelago/ArchipelagoClient.h"
-#include "game/level/ArchipelagoLocationChecks.h"
-#include "game/level/Breakables.h"
-#include "game/level/Chests.h"
 #include "engine/audio/AudioMixer.h"
 #include "engine/core/Strings.h"
 #include "engine/core/Types.h"
@@ -37,6 +34,9 @@
 #include "game/enemies/LevelOpponents.h"
 #include "game/enemies/SwarmAggression.h"
 #include "game/hud/HelpMessages.h"
+#include "game/level/ArchipelagoLocationChecks.h"
+#include "game/level/Breakables.h"
+#include "game/level/Chests.h"
 #include "game/level/LevelCatalog.h"
 #include "game/level/LevelFixtures.h"
 #include "game/level/LevelWorld.h"

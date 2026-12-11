@@ -40,6 +40,7 @@ explicitly out of scope and handled in a future story.
 - Defining how a seed/world decides which Gargoyle key locations are valid; this feature only
   honors the valid-location set the run provides.
 
+- Gargoyle mini-bosses that carry no pickup also leave a Gargoyle key when slain. They are covered by `Doc/12-10-2026_gargoyle-key-randomization-feature/Spec.md` (locations named `... - Gargoyle {n}`), not by this spec.
 ## 4. Users and Personas
 
 - **Archipelago player:** Starts a run with a seed. Experiences the feature as the item that
