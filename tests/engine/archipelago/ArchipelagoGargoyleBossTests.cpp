@@ -136,5 +136,5 @@ TEST_CASE("a mini-boss's own-slot item adds its art to the level's record names"
     BossSession session;
     session.client.cacheAssignmentForTest(kBoss, "Apple");
     const auto names = session.client.assignedRecordNames("LEVELG2");
-    CHECK(std::find(names.begin(), names.end(), "APPLE") != names.end());
+    CHECK(std::ranges::find(names, "APPLE") != names.end());
 }

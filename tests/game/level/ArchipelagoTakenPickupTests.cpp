@@ -367,8 +367,8 @@ TEST_CASE("a taken pickup that stands for a gargoyle mini-boss reports its locat
                                                "true");
     ArchipelagoClient::ingestValidLocationsForTest("[601]");
     session.client.cacheAssignmentForTest(601, "Apple");
-    Chests chests;
-    Breakables barrels;
+    const Chests chests;
+    const Breakables barrels;
     // The drop carries the gargoyle's layout instance (74 in LEVELG2) as its placed instance.
     checkTakenPickupLocation("LEVELG2", chests, barrels, kDroppedItem, 74);
     CHECK(session.sent == std::vector<int64_t>{601});
@@ -377,8 +377,8 @@ TEST_CASE("a taken pickup that stands for a gargoyle mini-boss reports its locat
 TEST_CASE(
     "a mini-boss location sends nothing with the toggle off, unlisted, or for another instance",
     "[archipelago][gargoyle-boss]") {
-    Chests chests;
-    Breakables barrels;
+    const Chests chests;
+    const Breakables barrels;
     {
         Session session; // the Gargoyle key toggle was never turned on
         ArchipelagoClient::ingestValidLocationsForTest("[601]");
@@ -387,7 +387,7 @@ TEST_CASE(
         CHECK(session.sent.empty());
     }
     {
-        Session session;
+        const Session session;
         ArchipelagoClient::ingestSlotOptionForTest(ArchipelagoClient::kGargoyleKeyRandomizationKey,
                                                    "true");
         ArchipelagoClient::ingestValidLocationsForTest("[1]"); // 601 is not in the seed
@@ -395,7 +395,7 @@ TEST_CASE(
         CHECK(session.sent.empty());
     }
     {
-        Session session;
+        const Session session;
         ArchipelagoClient::ingestSlotOptionForTest(ArchipelagoClient::kGargoyleKeyRandomizationKey,
                                                    "true");
         ArchipelagoClient::ingestValidLocationsForTest("[601]");

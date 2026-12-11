@@ -4141,8 +4141,8 @@ TEST_CASE("a slain gargoyle mini-boss drops its item and the pickup sends the ch
     CHECK_FALSE(drop->carried);
     CHECK(drop->takeable());
     CHECK(kill.sent.empty()); // killing it sends nothing; taking the drop does
-    Chests chests;
-    Breakables barrels;
+    const Chests chests;
+    const Breakables barrels;
     checkTakenPickupLocation("LEVELA1", chests, barrels, index, drop->instance);
     CHECK(kill.sent == std::vector<int64_t>{BossKill::kLocation});
 }
