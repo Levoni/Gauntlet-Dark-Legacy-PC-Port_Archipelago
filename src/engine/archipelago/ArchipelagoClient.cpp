@@ -433,7 +433,8 @@ std::set<int64_t> ArchipelagoClient::scoutableLocationIds() const {
     for (const auto& [name, info] : LOCATION_NAME_TO_ID) {
         const bool swappable = (chestsOn && info.type == kLocationTypeChest) ||
                                info.type == kLocationTypeRunestone ||
-                               (keysOn && info.type == kLocationTypeGargoyleKey) ||
+                               (keysOn && (info.type == kLocationTypeGargoyleKey ||
+                                           info.type == kLocationTypeGargoyleBoss)) ||
                                (legendsOn && info.type == kLocationTypeLegend) ||
                                (barrelsOn && info.type == kLocationTypeBarrel);
         if (swappable && m_validLocations.contains(info.archipelagoId)) {
@@ -670,6 +671,10 @@ void ArchipelagoClient::applyGargoyleKeyOverrides(std::string_view levelName,
     applyOverrides(levelName, kLocationTypeGargoyleKey, "Gargoyle Key", applyOne);
 }
 
+void ArchipelagoClient::applyGargoyleBossOverrides(std::string_view levelName,
+                                                   const ChestOverrideFn& applyOne) {
+    applyOverrides(levelName, kLocationTypeGargoyleBoss, "Gargoyle Boss", applyOne);
+}
 void ArchipelagoClient::applyLegendOverrides(std::string_view levelName,
                                              const ChestOverrideFn& applyOne) {
     applyOverrides(levelName, kLocationTypeLegend, "Legend", applyOne);
@@ -740,7 +745,7 @@ std::vector<std::string> ArchipelagoClient::assignedRecordNames(std::string_view
     }
     // Silent: this pre-pass picks the art to load; the apply passes log the outcomes.
     for (const int32_t type : {kLocationTypeChest, kLocationTypeRunestone, kLocationTypeGargoyleKey,
-                               kLocationTypeLegend, kLocationTypeBarrel}) {
+                               kLocationTypeGargoyleBoss, kLocationTypeLegend, kLocationTypeBarrel}) {
         forEachLevelLocation(levelName, type, slot, false,
                              [&](const std::string&, const LocationInfo&, const ItemMapping* item) {
                                  if (item != nullptr) {
@@ -767,6 +772,7 @@ std::string_view ArchipelagoClient::swapBlockedReason(int32_t type,
         return m_chestRandomization.load() && listed ? "" : "chest not randomized";
     case kLocationTypeRunestone: return listed ? "" : "not in this seed";
     case kLocationTypeGargoyleKey:
+    case kLocationTypeGargoyleBoss:
         return m_gargoyleKeyRandomization.load() && listed ? "" : "gargoyle key not randomized";
     case kLocationTypeLegend:
         return m_legendRandomization.load() && listed ? "" : "legend not randomized";
@@ -793,7 +799,7 @@ void ArchipelagoClient::forEachGenericLocation(
     const std::function<void(const std::string&, const LocationInfo&)>& visit) const {
     static constexpr std::array kSwapTypes{kLocationTypeChest, kLocationTypeBarrel,
                                            kLocationTypeRunestone, kLocationTypeGargoyleKey,
-                                           kLocationTypeLegend};
+                                           kLocationTypeGargoyleBoss, kLocationTypeLegend};
     if (std::ranges::find(kSwapTypes, type) == kSwapTypes.end()) {
         return; // beat-level, crystal-type and mirror-shard checks are not physical spots
     }
@@ -832,7 +838,7 @@ bool ArchipelagoClient::hasGenericItems(std::string_view levelName) const {
     }
     bool found = false;
     for (const int32_t type : {kLocationTypeChest, kLocationTypeRunestone, kLocationTypeGargoyleKey,
-                               kLocationTypeLegend, kLocationTypeBarrel}) {
+                               kLocationTypeGargoyleBoss, kLocationTypeLegend, kLocationTypeBarrel}) {
         forEachGenericLocation(levelName, type, slot,
                                [&](const std::string&, const LocationInfo&) { found = true; });
     }

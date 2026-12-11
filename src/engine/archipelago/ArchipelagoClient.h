@@ -31,6 +31,7 @@ inline constexpr int32_t kLocationTypeBarrel = 2;
 inline constexpr int32_t kLocationTypeRunestone = 3;
 inline constexpr int32_t kLocationTypeLegend = 4;
 inline constexpr int32_t kLocationTypeGargoyleKey = 7; ///< a gargoyle key floor pickup
+inline constexpr int32_t kLocationTypeGargoyleBoss = 9; ///< the key a Gargoyle mini-boss drops
 
 /**
  * Structure to hold location information for Archipelago items.
@@ -466,6 +467,13 @@ public:
      * item to put there.
      */
     void applyGargoyleKeyOverrides(std::string_view levelName, const ChestOverrideFn& applyOne);
+    /**
+     * Like applyGargoyleKeyOverrides, for the Gargoyle mini-bosses of levelName that leave a
+     * Gargoyle key. Resolves a location only when gargoyle key randomization is on and the seed
+     * reported the location as valid; any other stays vanilla. Calls applyOne with the
+     * mini-boss's ItemInstance id (its layout index) and the item it should drop.
+     */
+    void applyGargoyleBossOverrides(std::string_view levelName, const ChestOverrideFn& applyOne);
 
     /**
      * Like applyGargoyleKeyOverrides, for the standing legend items of levelName. Resolves a

@@ -290,6 +290,7 @@ add_executable(tests
     engine/archipelago/CheckedLocationsTests.cpp
     engine/archipelago/ProgressionStateTests.cpp
     engine/archipelago/ArchipelagoProgressionTests.cpp
+    engine/archipelago/ArchipelagoGargoyleBossTests.cpp
     engine/archipelago/ArchipelagoLocationCheckTests.cpp
     engine/archipelago/ArchipelagoGenericOverrideTests.cpp
     engine/archipelago/ReceivedLedgerTests.cpp
