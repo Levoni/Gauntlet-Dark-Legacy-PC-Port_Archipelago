@@ -3,6 +3,7 @@
 #include <cmath>
 #include <string_view>
 
+#include "engine/core/Log.h"
 #include "engine/math/PortableMath.h"
 
 #include "game/characters/Progression.h"
@@ -57,6 +58,11 @@ bool LevelOpponents::releaseRandomizedDeath(usize item, const Vec3& position) {
     // reports nothing.
     if (m_enemies.loadKind(kDeathKind) && spawnDeath(position, 1)) {
         checkLevelLocation(world.ref().directoryName(), instance, /*obtained=*/false);
+    } else {
+        // Dropping the stand-in instead would hand out a real Gargoyle key, so nothing drops.
+        log::warn("Archipelago: Death would not stand for gargoyle {}; its location is not "
+                  "reported this visit",
+                  instance);
     }
     return true;
 }

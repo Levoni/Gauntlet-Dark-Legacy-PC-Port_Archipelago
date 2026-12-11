@@ -4179,3 +4179,66 @@ TEST_CASE("a slain gargoyle mini-boss is vanilla when the toggle is off",
     CHECK_FALSE(kill.deathStands());
     CHECK(kill.sent.empty());
 }
+
+TEST_CASE("every randomized gargoyle mini-boss in the game claims its own hidden pickup",
+          "[level-opponents][carried][gargoyle-boss][assets][sweep]") {
+    // The generator's carry rule must match the game's: a mini-boss the game would not let carry
+    // its pickup would leave the item lying in the level for anyone to take.
+    const auto root =
+        test::assetOrSkip("LEVELS/LEVELA1/WORLDS.PS2").parent_path().parent_path().parent_path();
+    ArchipelagoClient::resetSessionForTest();
+    ArchipelagoClient client;
+    client.markActive();
+    client.setArchipelagoModeSelected(true);
+    client.setOwnSlotForTest(ArchipelagoClient::kTestOwnSlot);
+    ArchipelagoClient::ingestSlotOptionForTest(ArchipelagoClient::kGargoyleKeyRandomizationKey,
+                                               "true");
+    std::string valid = "[0";
+    for (int id = 1; id <= 26000; ++id) {
+        valid += "," + std::to_string(id);
+    }
+    ArchipelagoClient::ingestValidLocationsForTest(valid + "]");
+    std::map<std::string, std::vector<const gdl::archipelago::LocationInfo*>> byLevel;
+    usize total = 0;
+    for (const int64_t id : client.scoutableLocationIds()) {
+        const auto* location = ArchipelagoClient::findLocationById(id);
+        if (location != nullptr && location->type == gdl::archipelago::kLocationTypeGargoyleBoss) {
+            byLevel[location->level].push_back(location);
+            client.cacheAssignmentForTest(id, "Apple");
+            ++total;
+        }
+    }
+    REQUIRE(total == 37);
+    LevelCatalog catalog;
+    REQUIRE(catalog.load(root));
+    ItemArchive weapons;
+    REQUIRE(weapons.load(root / "WEAPONS"));
+    for (const auto& [levelCode, locations] : byLevel) {
+        INFO("level " << levelCode);
+        test::FakeRenderDevice device;
+        LevelWorld world;
+        REQUIRE(world.load(device, root, *catalog.byName(levelCode.substr(5))));
+        world.setPlayerCount(1);
+        EffectTrees effects;
+        LevelSoundscape audio;
+        LevelOpponents opponents;
+        std::array<PlayerRuntime, 1> players;
+        players[0].actor.spawn(0, {}, nullptr, Vec3{0.0f, 0.0f, 0.0f}, 0);
+        opponents.open({device, world, weapons, effects, audio, root, 1}, players);
+        for (const auto* location : locations) {
+            INFO("location " << location->name);
+            const PlacedItems& placed = world.placedItems();
+            usize found = 0;
+            for (usize i = 0; i < placed.size(); ++i) {
+                if (placed.item(i).instance == location->localGameInstanceId) {
+                    ++found;
+                    CHECK(placed.item(i).carried);
+                    CHECK_FALSE(placed.item(i).visible);
+                }
+            }
+            CHECK(found == 1);
+        }
+        opponents.close();
+    }
+    ArchipelagoClient::resetSessionForTest();
+}
