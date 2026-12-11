@@ -359,3 +359,58 @@ TEST_CASE("a pickup that is no location logs nothing, and no client logs nothing
                           kRunestoneInstance);
     CHECK(hud.receipts().log(0).count == 0); // nothing recorded, nothing thrown
 }
+
+TEST_CASE("a taken pickup that stands for a gargoyle mini-boss reports its location",
+          "[archipelago][gargoyle-boss]") {
+    Session session;
+    ArchipelagoClient::ingestSlotOptionForTest(ArchipelagoClient::kGargoyleKeyRandomizationKey,
+                                               "true");
+    ArchipelagoClient::ingestValidLocationsForTest("[601]");
+    session.client.cacheAssignmentForTest(601, "Apple");
+    Chests chests;
+    Breakables barrels;
+    // The drop carries the gargoyle's layout instance (74 in LEVELG2) as its placed instance.
+    checkTakenPickupLocation("LEVELG2", chests, barrels, kDroppedItem, 74);
+    CHECK(session.sent == std::vector<int64_t>{601});
+}
+
+TEST_CASE("a mini-boss location sends nothing with the toggle off, unlisted, or for another instance",
+          "[archipelago][gargoyle-boss]") {
+    Chests chests;
+    Breakables barrels;
+    {
+        Session session; // the Gargoyle key toggle was never turned on
+        ArchipelagoClient::ingestValidLocationsForTest("[601]");
+        session.client.cacheAssignmentForTest(601, "Apple");
+        checkTakenPickupLocation("LEVELG2", chests, barrels, kDroppedItem, 74);
+        CHECK(session.sent.empty());
+    }
+    {
+        Session session;
+        ArchipelagoClient::ingestSlotOptionForTest(
+            ArchipelagoClient::kGargoyleKeyRandomizationKey, "true");
+        ArchipelagoClient::ingestValidLocationsForTest("[1]"); // 601 is not in the seed
+        checkTakenPickupLocation("LEVELG2", chests, barrels, kDroppedItem, 74);
+        CHECK(session.sent.empty());
+    }
+    {
+        Session session;
+        ArchipelagoClient::ingestSlotOptionForTest(
+            ArchipelagoClient::kGargoyleKeyRandomizationKey, "true");
+        ArchipelagoClient::ingestValidLocationsForTest("[601]");
+        checkTakenPickupLocation("LEVELG2", chests, barrels, kDroppedItem, 75); // not a location
+        checkTakenPickupLocation("LEVELG2", chests, barrels, kDroppedItem, -1); // no instance
+        CHECK(session.sent.empty());
+    }
+}
+
+TEST_CASE("a mini-boss location can be reported without its item, as a released Death does",
+          "[archipelago][gargoyle-boss]") {
+    Session session;
+    ArchipelagoClient::ingestSlotOptionForTest(ArchipelagoClient::kGargoyleKeyRandomizationKey,
+                                               "true");
+    ArchipelagoClient::ingestValidLocationsForTest("[601]");
+    session.client.cacheAssignmentForTest(601, "Apple");
+    checkLevelLocation("LEVELG2", 74, /*obtained=*/false);
+    CHECK(session.sent == std::vector<int64_t>{601});
+}

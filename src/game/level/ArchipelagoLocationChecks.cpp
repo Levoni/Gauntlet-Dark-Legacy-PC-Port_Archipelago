@@ -19,7 +19,8 @@ bool typeRandomizationOn(const archipelago::ArchipelagoClient& client,
     case kLocationTypeChest: return client.chestRandomization();
     case kLocationTypeBarrel: return client.barrelRandomization();
     case kLocationTypeLegend: return client.legendRandomization();
-    case kLocationTypeGargoyleKey: return client.gargoyleKeyRandomization();
+    case kLocationTypeGargoyleKey:
+    case kLocationTypeGargoyleBoss: return client.gargoyleKeyRandomization();
     case kLocationTypeRunestone: return true; // no separate toggle
     default: return false;
     }
