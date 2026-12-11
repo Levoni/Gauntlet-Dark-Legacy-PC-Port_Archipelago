@@ -10,6 +10,7 @@
 #include "../../TestSupport.h"
 #include "../../engine/world/SampleLevel.h"
 #include "FakeRenderDevice.h"
+#include "game/level/ArchipelagoGenericItem.h"
 #include "game/level/ArchipelagoItemArt.h"
 #include "game/level/ArchipelagoItemTable.h"
 #include "game/level/LevelCatalog.h"
@@ -157,6 +158,49 @@ struct GargoyleKeyG1 {
     }
 };
 
+/** The unpacked root holding the real LEVELA1; skips the test when the game data is absent. */
+std::filesystem::path realA1Root() {
+    return test::assetOrSkip("LEVELS/LEVELA1/WORLDS.PS2").parent_path().parent_path().parent_path();
+}
+
+/** Loads the real A1 with one assignment for its gargoyle mini-boss: location 5575, layout
+ * instance 134. The Gargoyle key toggle is on unless @p randomize is false. */
+struct GargoyleBossA1 {
+    static constexpr usize kInstance = 134;
+    ArchipelagoClient client;
+    test::FakeRenderDevice device;
+    LevelWorld world;
+    GargoyleBossA1(const std::filesystem::path& root, std::string_view item, bool listed = true,
+                   bool randomize = true, int player = ArchipelagoClient::kTestOwnSlot) {
+        ArchipelagoClient::resetSessionForTest();
+        client.markActive();
+        client.setArchipelagoModeSelected(true);
+        client.setOwnSlotForTest(ArchipelagoClient::kTestOwnSlot);
+        if (randomize) {
+            ArchipelagoClient::ingestSlotOptionForTest(
+                ArchipelagoClient::kGargoyleKeyRandomizationKey, "true");
+        }
+        if (listed) {
+            ArchipelagoClient::ingestValidLocationsForTest("[5575]");
+        }
+        if (!item.empty()) {
+            client.cacheAssignmentForTest(5575, std::string(item), player);
+        }
+        LevelCatalog catalog;
+        REQUIRE(catalog.load(root));
+        REQUIRE(world.load(device, root, *catalog.byName("A1")));
+    }
+    /** The hidden pickup placed for the mini-boss, or null. */
+    const PlacedItems::Item* pickup() const {
+        const PlacedItems& placed = world.placedItems();
+        for (usize i = 0; i < placed.size(); ++i) {
+            if (placed.item(i).instance == static_cast<s32>(kInstance)) {
+                return &placed.item(i);
+            }
+        }
+        return nullptr;
+    }
+};
 } // namespace
 
 TEST_CASE("a rune assigned to a chest is placeable with its own art", "[archipelago][levelworld]") {
@@ -483,4 +527,52 @@ TEST_CASE("a gargoyle key stays vanilla when it cannot be replaced",
         GargoyleKeyG1 g1(root, "", true, true);
         CHECK(g1.record() == vanilla);
     }
+}
+
+TEST_CASE("an own item assigned to a gargoyle mini-boss is placed as a pickup of its record",
+          "[archipelago][levelworld][gargoyle-boss]") {
+    const GargoyleBossA1 a1(realA1Root(), "Apple");
+    const auto* pickup = a1.pickup();
+    REQUIRE(pickup != nullptr);
+    CHECK(pickup->name == "APPLE");
+    CHECK(pickup->minPlayers == 0);
+    CHECK_FALSE(a1.world.gargoyleBossReleasesDeath(GargoyleBossA1::kInstance));
+}
+
+TEST_CASE("a Time Bomb assigned to a gargoyle mini-boss stands in as a rotten apple",
+          "[archipelago][levelworld][gargoyle-boss]") {
+    const GargoyleBossA1 a1(realA1Root(), "Time Bomb");
+    const auto* pickup = a1.pickup();
+    REQUIRE(pickup != nullptr);
+    CHECK(pickup->name == "GAPPLE");
+    CHECK_FALSE(a1.world.gargoyleBossReleasesDeath(GargoyleBossA1::kInstance));
+}
+
+TEST_CASE("Death assigned to a gargoyle mini-boss is marked and carried by a stand-in pickup",
+          "[archipelago][levelworld][gargoyle-boss]") {
+    const GargoyleBossA1 a1(realA1Root(), "Death");
+    const auto* pickup = a1.pickup();
+    REQUIRE(pickup != nullptr);
+    CHECK(pickup->name == "GARGEAGL"); // never shown: the gargoyle carries it unseen
+    CHECK(a1.world.gargoyleBossReleasesDeath(GargoyleBossA1::kInstance));
+}
+
+TEST_CASE("another player's item at a gargoyle mini-boss is the generic Archipelago pickup",
+          "[archipelago][levelworld][gargoyle-boss]") {
+    const ScopedGenericItemArtRootForTest art(GDL_TEST_ARCHIPELAGO_ART_DIR);
+    const GargoyleBossA1 a1(realA1Root(), "Sword", true, true, /*player=*/2);
+    const auto* pickup = a1.pickup();
+    REQUIRE(pickup != nullptr);
+    CHECK(pickup->name == "ARCHIPELAGO");
+    CHECK_FALSE(a1.world.gargoyleBossReleasesDeath(GargoyleBossA1::kInstance));
+}
+
+TEST_CASE("a gargoyle mini-boss stays vanilla when it is gated or unassigned",
+          "[archipelago][levelworld][gargoyle-boss]") {
+    const auto root = realA1Root();
+    CHECK(GargoyleBossA1(root, "Apple", /*listed=*/false).pickup() == nullptr);
+    CHECK(GargoyleBossA1(root, "Apple", true, /*randomize=*/false).pickup() == nullptr);
+    CHECK(GargoyleBossA1(root, "").pickup() == nullptr);
+    CHECK_FALSE(GargoyleBossA1(root, "Death", true, false)
+                    .world.gargoyleBossReleasesDeath(GargoyleBossA1::kInstance));
 }

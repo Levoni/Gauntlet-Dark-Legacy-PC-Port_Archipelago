@@ -2139,21 +2139,27 @@ void LevelOpponents::dropCarried(const CombatLoss& loss, std::span<const PlayerR
     }
     Bag bag;
     bag.position = loss.position;
+    bool deathReleased = false; // Death let out stands in for the bag
     if (loss.critter >= 0 && static_cast<usize>(loss.critter) < m_sim.carried.size()) {
         std::optional<usize>& carried = m_sim.carried[static_cast<usize>(loss.critter)];
         if (carried.has_value()) {
-            bag.item = carried;
+            deathReleased = releaseRandomizedDeath(*carried, loss.position);
+            if (!deathReleased) {
+                bag.item = carried;
+            }
             carried.reset();
         }
     }
-    if (!bag.item && loss.kind == CombatantKind::Gargoyle && !loss.form.empty()) {
-        // A gargoyle carrying nothing leaves the piece its form is named by.
-        bag.name = "GARG" + loss.form;
+    if (!deathReleased) {
+        if (!bag.item && loss.kind == CombatantKind::Gargoyle && !loss.form.empty()) {
+            // A gargoyle carrying nothing leaves the piece its form is named by.
+            bag.name = "GARG" + loss.form;
+        }
+        if (!bag.item && bag.name.empty()) {
+            return;
+        }
+        throwBag(bag);
     }
-    if (!bag.item && bag.name.empty()) {
-        return;
-    }
-    throwBag(bag);
     if (!events.help) {
         return;
     }

@@ -1315,6 +1315,14 @@
       "type": 7
     },
     {
+      "name": "Town - Town - Gargoyle 1",
+      "id": 601,
+      "realm": "Town",
+      "level": "Town",
+      "minPlayers": 1,
+      "type": 9
+    },
+    {
       "name": "Town - Cemetary - Chest 1",
       "id": 1001,
       "realm": "Town",
@@ -1939,6 +1947,14 @@
       "type": 5
     },
     {
+      "name": "Town - Cemetary - Gargoyle 1",
+      "id": 1079,
+      "realm": "Town",
+      "level": "Cemetary",
+      "minPlayers": 1,
+      "type": 9
+    },
+    {
       "name": "Town - Mausoleum - Chest 1",
       "id": 1501,
       "realm": "Town",
@@ -2467,6 +2483,14 @@
       "type": 5
     },
     {
+      "name": "Town - Mausoleum - Gargoyle 1",
+      "id": 1567,
+      "realm": "Town",
+      "level": "Mausoleum",
+      "minPlayers": 1,
+      "type": 9
+    },
+    {
       "name": "Town - Lich - Beat Level",
       "id": 2001,
       "realm": "Town",
@@ -2641,6 +2665,14 @@
       "level": "Valley",
       "minPlayers": 0,
       "type": 5
+    },
+    {
+      "name": "Mountain - Valley - Gargoyle 1",
+      "id": 2522,
+      "realm": "Mountain",
+      "level": "Valley",
+      "minPlayers": 1,
+      "type": 9
     },
     {
       "name": "Mountain - Peak - Chest 1",
@@ -2865,6 +2897,14 @@
       "level": "Peak",
       "minPlayers": 0,
       "type": 5
+    },
+    {
+      "name": "Mountain - Peak - Gargoyle 1",
+      "id": 3029,
+      "realm": "Mountain",
+      "level": "Peak",
+      "minPlayers": 1,
+      "type": 9
     },
     {
       "name": "Mountain - Cliff - Chest 1",
@@ -3297,6 +3337,14 @@
       "level": "Cliff",
       "minPlayers": 1,
       "type": 7
+    },
+    {
+      "name": "Mountain - Cliff - Gargoyle 1",
+      "id": 3555,
+      "realm": "Mountain",
+      "level": "Cliff",
+      "minPlayers": 1,
+      "type": 9
     },
     {
       "name": "Mountain - Cave - Chest 1",
@@ -4539,6 +4587,14 @@
       "type": 7
     },
     {
+      "name": "Mountain - Cavern - Gargoyle 1",
+      "id": 4574,
+      "realm": "Mountain",
+      "level": "Cavern",
+      "minPlayers": 1,
+      "type": 9
+    },
+    {
       "name": "Mountain - Dragon - Beat Level",
       "id": 5001,
       "realm": "Mountain",
@@ -5139,6 +5195,14 @@
       "type": 7
     },
     {
+      "name": "Castle - Courtyard - Gargoyle 1",
+      "id": 5575,
+      "realm": "Castle",
+      "level": "Courtyard",
+      "minPlayers": 1,
+      "type": 9
+    },
+    {
       "name": "Castle - Dungeon - Chest 1",
       "id": 6001,
       "realm": "Castle",
@@ -5513,6 +5577,14 @@
       "level": "Dungeon",
       "minPlayers": 0,
       "type": 5
+    },
+    {
+      "name": "Castle - Dungeon - Gargoyle 1",
+      "id": 6048,
+      "realm": "Castle",
+      "level": "Dungeon",
+      "minPlayers": 1,
+      "type": 9
     },
     {
       "name": "Castle - Barracks - Chest 1",
@@ -6331,6 +6403,14 @@
       "type": 7
     },
     {
+      "name": "Castle - Barracks - Gargoyle 1",
+      "id": 6603,
+      "realm": "Castle",
+      "level": "Barracks",
+      "minPlayers": 1,
+      "type": 9
+    },
+    {
       "name": "Castle - Armory - Chest 1",
       "id": 7001,
       "realm": "Castle",
@@ -7009,6 +7089,14 @@
       "level": "Treasury",
       "minPlayers": 1,
       "type": 7
+    },
+    {
+      "name": "Castle - Treasury - Gargoyle 1",
+      "id": 7534,
+      "realm": "Castle",
+      "level": "Treasury",
+      "minPlayers": 1,
+      "type": 9
     },
     {
       "name": "Castle - Chimera - Beat Level",
@@ -7891,6 +7979,14 @@
       "type": 5
     },
     {
+      "name": "Sky - Spire - Gargoyle 1",
+      "id": 8610,
+      "realm": "Sky",
+      "level": "Spire",
+      "minPlayers": 1,
+      "type": 9
+    },
+    {
       "name": "Sky - Docks - Chest 1",
       "id": 9001,
       "realm": "Sky",
@@ -8619,6 +8715,22 @@
       "type": 5
     },
     {
+      "name": "Sky - Docks - Gargoyle 1",
+      "id": 9092,
+      "realm": "Sky",
+      "level": "Docks",
+      "minPlayers": 1,
+      "type": 9
+    },
+    {
+      "name": "Sky - Docks - Gargoyle 2",
+      "id": 9093,
+      "realm": "Sky",
+      "level": "Docks",
+      "minPlayers": 1,
+      "type": 9
+    },
+    {
       "name": "Sky - Shipyard - Chest 1",
       "id": 9501,
       "realm": "Sky",
@@ -9289,6 +9401,14 @@
       "level": "Shipyard",
       "minPlayers": 1,
       "type": 7
+    },
+    {
+      "name": "Sky - Shipyard - Gargoyle 1",
+      "id": 9585,
+      "realm": "Sky",
+      "level": "Shipyard",
+      "minPlayers": 1,
+      "type": 9
     },
     {
       "name": "Sky - Mothership - Chest 1",
@@ -10331,6 +10451,22 @@
       "type": 5
     },
     {
+      "name": "Sky - Mothership - Gargoyle 1",
+      "id": 10131,
+      "realm": "Sky",
+      "level": "Mothership",
+      "minPlayers": 1,
+      "type": 9
+    },
+    {
+      "name": "Sky - Mothership - Gargoyle 2",
+      "id": 10132,
+      "realm": "Sky",
+      "level": "Mothership",
+      "minPlayers": 1,
+      "type": 9
+    },
+    {
       "name": "Sky - Fiend - Beat Level",
       "id": 10501,
       "realm": "Sky",
@@ -10987,6 +11123,14 @@
       "type": 7
     },
     {
+      "name": "Forest - Swamp - Gargoyle 1",
+      "id": 11082,
+      "realm": "Forest",
+      "level": "Swamp",
+      "minPlayers": 1,
+      "type": 9
+    },
+    {
       "name": "Forest - Roots - Chest 1",
       "id": 11501,
       "realm": "Forest",
@@ -11563,6 +11707,14 @@
       "type": 5
     },
     {
+      "name": "Forest - Roots - Gargoyle 1",
+      "id": 11573,
+      "realm": "Forest",
+      "level": "Roots",
+      "minPlayers": 1,
+      "type": 9
+    },
+    {
       "name": "Forest - Tree - Chest 1",
       "id": 12001,
       "realm": "Forest",
@@ -12073,6 +12225,14 @@
       "level": "Tree",
       "minPlayers": 0,
       "type": 5
+    },
+    {
+      "name": "Forest - Tree - Gargoyle 1",
+      "id": 12065,
+      "realm": "Forest",
+      "level": "Tree",
+      "minPlayers": 1,
+      "type": 9
     },
     {
       "name": "Forest - Branches - Chest 1",
@@ -12665,6 +12825,14 @@
       "level": "Branches",
       "minPlayers": 0,
       "type": 5
+    },
+    {
+      "name": "Forest - Branches - Gargoyle 1",
+      "id": 12575,
+      "realm": "Forest",
+      "level": "Branches",
+      "minPlayers": 1,
+      "type": 9
     },
     {
       "name": "Forest - Spider - Beat Level",
@@ -13283,6 +13451,14 @@
       "type": 7
     },
     {
+      "name": "Desert - Ruins - Gargoyle 1",
+      "id": 13577,
+      "realm": "Desert",
+      "level": "Ruins",
+      "minPlayers": 1,
+      "type": 9
+    },
+    {
       "name": "Desert - Temple - Chest 1",
       "id": 14001,
       "realm": "Desert",
@@ -13777,6 +13953,14 @@
       "level": "Temple",
       "minPlayers": 1,
       "type": 7
+    },
+    {
+      "name": "Desert - Temple - Gargoyle 1",
+      "id": 14063,
+      "realm": "Desert",
+      "level": "Temple",
+      "minPlayers": 1,
+      "type": 9
     },
     {
       "name": "Desert - Pyramid - Chest 1",
@@ -14337,6 +14521,14 @@
       "level": "Pyramid",
       "minPlayers": 1,
       "type": 7
+    },
+    {
+      "name": "Desert - Pyramid - Gargoyle 1",
+      "id": 14571,
+      "realm": "Desert",
+      "level": "Pyramid",
+      "minPlayers": 1,
+      "type": 9
     },
     {
       "name": "Desert - Tombs - Chest 1",
@@ -14961,6 +15153,22 @@
       "level": "Tombs",
       "minPlayers": 0,
       "type": 5
+    },
+    {
+      "name": "Desert - Tombs - Gargoyle 1",
+      "id": 15079,
+      "realm": "Desert",
+      "level": "Tombs",
+      "minPlayers": 1,
+      "type": 9
+    },
+    {
+      "name": "Desert - Tombs - Gargoyle 2",
+      "id": 15080,
+      "realm": "Desert",
+      "level": "Tombs",
+      "minPlayers": 1,
+      "type": 9
     },
     {
       "name": "Desert - Genie - Beat Level",
@@ -15963,6 +16171,22 @@
       "type": 7
     },
     {
+      "name": "Ice - Docks - Gargoyle 1",
+      "id": 16125,
+      "realm": "Ice",
+      "level": "Docks",
+      "minPlayers": 1,
+      "type": 9
+    },
+    {
+      "name": "Ice - Docks - Gargoyle 2",
+      "id": 16126,
+      "realm": "Ice",
+      "level": "Docks",
+      "minPlayers": 1,
+      "type": 9
+    },
+    {
       "name": "Ice - Camp - Chest 1",
       "id": 16501,
       "realm": "Ice",
@@ -16811,6 +17035,14 @@
       "type": 7
     },
     {
+      "name": "Ice - Camp - Gargoyle 1",
+      "id": 16607,
+      "realm": "Ice",
+      "level": "Camp",
+      "minPlayers": 1,
+      "type": 9
+    },
+    {
       "name": "Ice - Mine - Chest 1",
       "id": 17001,
       "realm": "Ice",
@@ -17585,6 +17817,22 @@
       "level": "Mine",
       "minPlayers": 1,
       "type": 7
+    },
+    {
+      "name": "Ice - Mine - Gargoyle 1",
+      "id": 17098,
+      "realm": "Ice",
+      "level": "Mine",
+      "minPlayers": 1,
+      "type": 9
+    },
+    {
+      "name": "Ice - Mine - Gargoyle 2",
+      "id": 17099,
+      "realm": "Ice",
+      "level": "Mine",
+      "minPlayers": 1,
+      "type": 9
     },
     {
       "name": "Ice - Fissure - Chest 1",
@@ -18435,6 +18683,22 @@
       "type": 7
     },
     {
+      "name": "Ice - Fissure - Gargoyle 1",
+      "id": 17607,
+      "realm": "Ice",
+      "level": "Fissure",
+      "minPlayers": 1,
+      "type": 9
+    },
+    {
+      "name": "Ice - Fissure - Gargoyle 2",
+      "id": 17608,
+      "realm": "Ice",
+      "level": "Fissure",
+      "minPlayers": 1,
+      "type": 9
+    },
+    {
       "name": "Ice - Yeti - Beat Level",
       "id": 18001,
       "realm": "Ice",
@@ -19051,6 +19315,14 @@
       "type": 5
     },
     {
+      "name": "Dream - Carnival - Gargoyle 1",
+      "id": 18577,
+      "realm": "Dream",
+      "level": "Carnival",
+      "minPlayers": 1,
+      "type": 9
+    },
+    {
       "name": "Dream - Grounds - Chest 1",
       "id": 19001,
       "realm": "Dream",
@@ -19633,6 +19905,14 @@
       "level": "Grounds",
       "minPlayers": 1,
       "type": 7
+    },
+    {
+      "name": "Dream - Grounds - Gargoyle 1",
+      "id": 19074,
+      "realm": "Dream",
+      "level": "Grounds",
+      "minPlayers": 1,
+      "type": 9
     },
     {
       "name": "Dream - House - Chest 1",
@@ -21073,6 +21353,22 @@
       "level": "Nightmare",
       "minPlayers": 1,
       "type": 7
+    },
+    {
+      "name": "Dream - Nightmare - Gargoyle 1",
+      "id": 20119,
+      "realm": "Dream",
+      "level": "Nightmare",
+      "minPlayers": 1,
+      "type": 9
+    },
+    {
+      "name": "Dream - Nightmare - Gargoyle 2",
+      "id": 20120,
+      "realm": "Dream",
+      "level": "Nightmare",
+      "minPlayers": 1,
+      "type": 9
     },
     {
       "name": "Dream - Illusion - Chest 1",

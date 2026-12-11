@@ -3,11 +3,13 @@
 #include <cmath>
 #include <string_view>
 
+#include "engine/core/Log.h"
 #include "engine/math/PortableMath.h"
 
 #include "game/characters/Progression.h"
 #include "game/enemies/LevelOpponents.h"
 #include "game/hud/HelpMessages.h"
+#include "game/level/ArchipelagoLocationChecks.h"
 #include "game/players/ItemPickup.h"
 #include "game/players/PickupVoices.h"
 
@@ -29,12 +31,40 @@ bool LevelOpponents::releaseDeath(s32 record, const Vec3& position, s32 count) {
         !m_enemies.loadKind(kDeathKind)) {
         return false;
     }
+    return spawnDeath(position, count != 0 ? 2 : 1);
+}
+bool LevelOpponents::spawnDeath(const Vec3& position, s32 tier) {
     EnemySpawn spawn;
     spawn.kind = kDeathKind;
-    spawn.tier = count != 0 ? 2 : 1;
+    spawn.tier = tier;
     spawn.position = position;
     spawn.placed = true;
     return m_enemies.spawn(spawn, {}).has_value();
+}
+bool LevelOpponents::releaseRandomizedDeath(usize item, const Vec3& position) {
+    if (!m_resources.has_value()) {
+        return false;
+    }
+    const auto& world = m_resources->world;
+    if (item >= world.placedItems().size()) {
+        return false;
+    }
+    const s32 instance = world.placedItems().item(item).instance;
+    if (instance < 0 || !world.gargoyleBossReleasesDeath(instance)) {
+        return false;
+    }
+    // Death is no pickup and not the seed's item: report the location when Death stands (nothing
+    // will be taken later) and leave the server's item to arrive by echo. A refused spawn
+    // reports nothing.
+    if (m_enemies.loadKind(kDeathKind) && spawnDeath(position, 1)) {
+        checkLevelLocation(world.ref().directoryName(), instance, /*obtained=*/false);
+    } else {
+        // Dropping the stand-in instead would hand out a real Gargoyle key, so nothing drops.
+        log::warn("Archipelago: Death would not stand for gargoyle {}; its location is not "
+                  "reported this visit",
+                  instance);
+    }
+    return true;
 }
 
 void LevelOpponents::stopDeathSound() {

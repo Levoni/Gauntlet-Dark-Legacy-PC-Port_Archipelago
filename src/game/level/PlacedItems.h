@@ -288,6 +288,10 @@ public:
      * (a chest's keys) rather than the record's own. */
     bool placeRecord(RenderDevice& device, s32 record, const Vec3& position,
                      const WorldCollision* collision, s32 amount = 0);
+    /** Like `placeRecord`, and tags the new pickup as layout instance `instance`, so taking it
+     * reports the Archipelago location that instance stands for. */
+    bool placeForInstance(RenderDevice& device, s32 record, const Vec3& position,
+                          const WorldCollision* collision, s32 instance);
     /** Throws a pickup of the record named `name` from `position` at `velocity`: it sails
      * out, falls, bounces and rolls to a stop on the floor the collision finds (or is lost,
      * falling where there is none), and cannot be taken for `noGrabSeconds`. It holds

@@ -33,11 +33,12 @@ slots still count so no other id moves.
 
 Row layout (matches ArchipelagoClient.h LocationInfo):
     name            "<realm name> - <level title> - <Chest n|Barrel n|Runestone|Legend|Beat
-                    Level|Gargoyle Key n>" or "<unlocked realm> - Crystal Complete", named after
+                    Level|Gargoyle Key n|Gargoyle n>" or "<unlocked realm> - Crystal Complete", named after
                     the realm the crystal gate opens (its "realm" is where those crystals are found).
     archipelagoId   level k (0-based, in REALM_ORDER) starts at k * 500 + 1. Within a level the ids
                     run in order: chests, barrels, the runestone, the legend, the beat level,
-                    then the gargoyle keys. Gargoyle keys were added after the beat-level ids
+                    then the gargoyle keys, then the gargoyle mini-bosses (a placed gargoyle that carries no
+                    pickup, so it leaves its own key; id = beat level + floor keys + n). Gargoyle keys were added after the beat-level ids
                     were fixed, so they follow the beat level; no earlier id moved.
     instanceId      the location's index in the level's itemInstances; -1 for beat level and
                     crystal type.
@@ -46,7 +47,7 @@ Row layout (matches ArchipelagoClient.h LocationInfo):
     realm           the wdata file the level is listed in, without extension, e.g. "TOWN".
     minPlayers      the instance's minPlayers; 0 for beat level and crystal type.
     type            1 chest, 2 barrel, 3 runestone, 4 legend item, 5 beat level, 6 crystal type,
-                    7 gargoyle key, 8 mirror shard.
+                    7 gargoyle key, 8 mirror shard, 9 gargoyle mini-boss.
 
 The JSON copy of every location carries one uniform shape - name, id, realm, level, minPlayers,
 type - so `type` alone tells chest (1) from barrel (2) and the rest; it never adds per-kind fields
@@ -58,6 +59,7 @@ Usage: python tools/archipelago/gen_archipelago_locations.py
 from __future__ import annotations
 
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -95,6 +97,13 @@ TYPE_BEAT = 5
 TYPE_CRYSTALS = 6
 TYPE_GARGOYLE = 7
 TYPE_SHARD = 8
+TYPE_GARGOYLE_BOSS = 9
+PLACED_ENEMY_TYPE = 4
+GARGOYLE_ENEMY_NAME = "GAR"
+# OpponentPlacements: a great one carries the nearest untaken pickup within two along the ground
+# and under three up or down (kCarryReach, kCarryRise) whose minPlayers is at most one.
+CARRY_REACH = 2.0
+CARRY_RISE = 3.0
 # A gargoyle key record's value -> the statue it counts toward (Relics::gargoylePieces order).
 GARGOYLE_KINDS = ("Serpent", "Eagle", "Lion")
 # Id order within a level, and the wording of each kind.
@@ -179,6 +188,36 @@ def gargoyle_keys(world: dict) -> list[tuple[int, int, str]]:
         if not 0 <= value < len(GARGOYLE_KINDS):
             sys.exit(f"gargoyle key {record['name']} has unknown statue value {value}")
         found.append((index, int(instance.get("minPlayers", 0)), GARGOYLE_KINDS[value]))
+    return found
+
+
+def gargoyle_bosses(world: dict) -> list[tuple[int, int]]:
+    """(instance index, minPlayers) of every placed gargoyle that carries no pickup.
+
+    Such a gargoyle leaves the key of its own form when it dies, so it is a location. A gargoyle
+    standing on a pickup carries that pickup instead (OpponentPlacements::load) and is not one.
+    """
+    infos = world["itemInfos"]
+    instances = world["itemInstances"]
+
+    def record(instance: dict) -> dict | None:
+        info = instance.get("info", -1)
+        return infos[info] if 0 <= info < len(infos) else None
+
+    pickups = [instance for instance in instances
+               if (record(instance) or {}).get("type") == POWERUP_TYPE
+               and int(instance.get("minPlayers", 0)) <= 1]
+    found = []
+    for index, instance in enumerate(instances):
+        info = record(instance)
+        if (info is None or info["type"] != PLACED_ENEMY_TYPE
+                or info["name"].upper() != GARGOYLE_ENEMY_NAME):
+            continue
+        x, y, z = instance["position"]
+        carries = any(math.hypot(p["position"][0] - x, p["position"][2] - z) < CARRY_REACH
+                      and abs(p["position"][1] - y) < CARRY_RISE for p in pickups)
+        if not carries:
+            found.append((index, int(instance.get("minPlayers", 0))))
     return found
 
 
@@ -284,14 +323,15 @@ def main() -> None:
         groups = [(kind, instances_of(world, kind)) for kind in KIND_ORDER]
         total = sum(len(found) for _, found in groups)
         keys = gargoyle_keys(world)
-        used = total + 1 + len(keys)  # + 1: the beat level
+        bosses = gargoyle_bosses(world)
+        used = total + 1 + len(keys) + len(bosses)  # + 1: the beat level
         if used > LEVEL_STRIDE:
             sys.exit(f"{level} has {used} locations; the id stride is {LEVEL_STRIDE}")
         start = slot * LEVEL_STRIDE + 1
         last_start = start
         counts = ", ".join(f"{len(found)} {KIND_PLURALS[kind]}" for kind, found in groups)
         rows.append(f"    // {level} {title}: {counts}, beat level {start + total}, "
-                    f"{len(keys)} gargoyle key(s), ids from {start}")
+                    f"{len(keys)} gargoyle key(s), {len(bosses)} gargoyle boss(es), ids from {start}")
         offset = 0  # each group continues right after the previous one
         for kind, found in groups:
             word = KIND_WORDS[kind]
@@ -316,6 +356,12 @@ def main() -> None:
                          location_id=beat_id + number, instance=instance,
                          level_code=f"LEVEL{level}", min_players=min_players, realm=realm,
                          title=title, kind=TYPE_GARGOYLE)
+        for number, (instance, min_players) in enumerate(bosses, start=1):
+            add_location(rows, entries, names,
+                         name=f"{REALM_NAMES[realm]} - {title} - Gargoyle {number}",
+                         location_id=beat_id + len(keys) + number, instance=instance,
+                         level_code=f"LEVEL{level}", min_players=min_players, realm=realm,
+                         title=title, kind=TYPE_GARGOYLE_BOSS)
         level_rows.append({"realmId": realm_id, "index": index, "level": f"LEVEL{level}",
                            "unlockName": f"{REALM_NAMES[realm]} - {title} Unlock",
                            "beatId": beat_id,
@@ -338,7 +384,7 @@ def main() -> None:
         "// Generated by tools/archipelago/gen_archipelago_locations.py from assets/unpacked - do not edit "
         "by hand.\n// Row: {name, {name, archipelagoId, localGameInstanceId, level, minPlayers, "
         "realm, type}}; type 1 = chest, 2 = barrel, 3 = runestone, 4 = legend, 5 = beat level, "
-        "6 = crystal type, 7 = gargoyle key, 8 = mirror shard.\n"
+        "6 = crystal type, 7 = gargoyle key, 8 = mirror shard, 9 = gargoyle mini-boss.\n"
         "// clang-format off\n" + "\n".join(rows) + "\n// clang-format on\n",
         encoding="utf-8", newline="\n")
     level_lines = [f'    {{{r["realmId"]}, {r["index"]}, "{r["level"]}", "{r["unlockName"]}", '

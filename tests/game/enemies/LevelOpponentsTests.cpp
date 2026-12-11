@@ -13,6 +13,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
 
+#include "engine/archipelago/ArchipelagoClient.h"
 #include "engine/audio/AudioMixer.h"
 #include "engine/core/Strings.h"
 #include "engine/core/Types.h"
@@ -33,6 +34,9 @@
 #include "game/enemies/LevelOpponents.h"
 #include "game/enemies/SwarmAggression.h"
 #include "game/hud/HelpMessages.h"
+#include "game/level/ArchipelagoLocationChecks.h"
+#include "game/level/Breakables.h"
+#include "game/level/Chests.h"
 #include "game/level/LevelCatalog.h"
 #include "game/level/LevelFixtures.h"
 #include "game/level/LevelWorld.h"
@@ -3987,3 +3991,254 @@ TEST_CASE("the level shows each elemental one its aura while it lives",
 }
 
 } // namespace
+
+namespace {
+using gdl::archipelago::ArchipelagoClient;
+
+/** A1 with one assignment for its gargoyle mini-boss (location 5575, layout instance 134), the
+ * party standing far off, and a client that records the checks it sends. */
+struct BossKill {
+    static constexpr int64_t kLocation = 5575;
+    static constexpr s32 kInstance = 134;
+    std::filesystem::path root;
+    ArchipelagoClient client;
+    std::vector<int64_t> sent;
+    test::FakeRenderDevice device;
+    LevelCatalog catalog;
+    LevelWorld world;
+    ItemArchive weapons;
+    EffectTrees effects;
+    LevelSoundscape audio;
+    LevelOpponents opponents;
+    std::array<PlayerRuntime, 1> players;
+    LevelOpponents::Events events;
+
+    explicit BossKill(std::string_view item, bool toggle = true) {
+        root = test::assetOrSkip("LEVELS/LEVELA1/WORLDS.PS2")
+                   .parent_path()
+                   .parent_path()
+                   .parent_path();
+        test::assetOrSkip("MONSTERS/GAR_EAGL/ANIM.PS2");
+        ArchipelagoClient::resetSessionForTest();
+        client.markActive();
+        client.setArchipelagoModeSelected(true);
+        client.setConnectStateForTest(ArchipelagoClient::ConnectState::Ready);
+        client.setOwnSlotForTest(ArchipelagoClient::kTestOwnSlot);
+        ArchipelagoClient::ingestItemClearForTest();
+        client.bindCheckedSession("seed", 1);
+        client.loadReceivedLedger("");
+        if (toggle) {
+            ArchipelagoClient::ingestSlotOptionForTest(
+                ArchipelagoClient::kGargoyleKeyRandomizationKey, "true");
+        }
+        ArchipelagoClient::ingestValidLocationsForTest("[5575]");
+        client.cacheAssignmentForTest(kLocation, std::string(item));
+        client.setSendObserverForTest([this](int64_t id) { sent.push_back(id); });
+        REQUIRE(catalog.load(root));
+        REQUIRE(world.load(device, root, *catalog.byName("A1")));
+        world.setPlayerCount(1);
+        REQUIRE(weapons.load(root / "WEAPONS"));
+        players[0].actor.spawn(0, {}, nullptr, Vec3{-34.0f, 0.1f, 32.7f}, 0);
+        opponents.open({device, world, weapons, effects, audio, root, 1}, players);
+        events.settleBlasts = [] {};
+        events.advanceLegend = [](f32) {};
+        events.advanceVictory = [](s32, f32) {};
+        events.levels = [] {};
+        events.award = [](s32, s32, bool) {};
+        events.hurt = [](usize, f32, HurtKind, bool, const PlayerImpact&) {};
+    }
+    ~BossKill() {
+        opponents.close();
+        ArchipelagoClient::resetSessionForTest();
+    }
+    BossKill(const BossKill&) = delete;
+    BossKill& operator=(const BossKill&) = delete;
+
+    std::optional<usize> gargoyleStatue() const {
+        for (usize i = 0; i < opponents.statues().count(); ++i) {
+            if (opponents.statues().placement(i).kind == CombatantKind::Gargoyle) {
+                return i;
+            }
+        }
+        return std::nullopt;
+    }
+    void step() {
+        world.update(1.0f / 30);
+        effects.update(1.0f / 30);
+        opponents.update(2, 1.0f / 30, players, {}, events);
+        opponents.settleRewards(players, events);
+    }
+    /** Wakes the gargoyle, lets it rise, slays it, and runs until its drop has landed. */
+    void slay() {
+        const auto statue = gargoyleStatue();
+        REQUIRE(statue.has_value());
+        opponents.wakeStatue(*statue);
+        for (s32 frame = 0; frame < 200 && gargoyleStatue().has_value(); ++frame) {
+            step();
+        }
+        REQUIRE_FALSE(gargoyleStatue().has_value());
+        std::optional<s32> id;
+        for (s32 slot = 0; slot < Critters::kMost; ++slot) {
+            if (opponents.critters().alive(slot) &&
+                opponents.critters().kindOf(slot) == CombatantKind::Gargoyle) {
+                id = slot;
+            }
+        }
+        REQUIRE(id.has_value());
+        EnemyHit hit;
+        hit.player = 0;
+        hit.damage = 1000000;
+        opponents.critters().hurt(*id, hit);
+        for (s32 frame = 0; frame < 180; ++frame) {
+            step();
+        }
+    }
+    /** The pickup the mini-boss's location stands for, or null. */
+    const PlacedItems::Item* drop(usize* index = nullptr) const {
+        const PlacedItems& placed = world.placedItems();
+        for (usize i = 0; i < placed.size(); ++i) {
+            if (placed.item(i).instance == kInstance) {
+                if (index != nullptr) {
+                    *index = i;
+                }
+                return &placed.item(i);
+            }
+        }
+        return nullptr;
+    }
+    bool deathStands() const {
+        for (s32 id = 0; id < opponents.enemies().most(); ++id) {
+            if (opponents.enemies().alive(id) && opponents.enemies().kindOf(id) == kDeathKind) {
+                return true;
+            }
+        }
+        return false;
+    }
+};
+} // namespace
+
+TEST_CASE("a randomized gargoyle mini-boss carries its assigned pickup unseen",
+          "[level-opponents][carried][gargoyle-boss][assets]") {
+    BossKill kill("Apple");
+    const auto statue = kill.gargoyleStatue();
+    REQUIRE(statue.has_value());
+    const auto carried = kill.opponents.statues().placement(*statue).carried;
+    REQUIRE(carried.has_value());
+    const auto& held = kill.world.placedItems().item(*carried);
+    CHECK(held.instance == BossKill::kInstance);
+    CHECK(held.carried);
+    CHECK_FALSE(held.visible);
+}
+
+TEST_CASE("a slain gargoyle mini-boss drops its item and the pickup sends the check",
+          "[level-opponents][carried][gargoyle-boss][assets]") {
+    BossKill kill("Apple");
+    kill.slay();
+    usize index = 0;
+    const auto* drop = kill.drop(&index);
+    REQUIRE(drop != nullptr);
+    CHECK(drop->name == "APPLE");
+    CHECK_FALSE(drop->carried);
+    CHECK(drop->takeable());
+    CHECK(kill.sent.empty()); // killing it sends nothing; taking the drop does
+    const Chests chests;
+    const Breakables barrels;
+    checkTakenPickupLocation("LEVELA1", chests, barrels, index, drop->instance);
+    CHECK(kill.sent == std::vector<int64_t>{BossKill::kLocation});
+}
+
+TEST_CASE("a slain gargoyle mini-boss holding a Time Bomb drops a rotten apple",
+          "[level-opponents][carried][gargoyle-boss][assets]") {
+    BossKill kill("Time Bomb");
+    kill.slay();
+    const auto* drop = kill.drop();
+    REQUIRE(drop != nullptr);
+    CHECK(drop->name == "GAPPLE");
+    CHECK(drop->takeable());
+}
+
+TEST_CASE("a slain gargoyle mini-boss holding Death lets Death out and sends the check once",
+          "[level-opponents][carried][gargoyle-boss][assets]") {
+    BossKill kill("Death");
+    kill.slay();
+    CHECK(kill.deathStands());
+    CHECK(kill.sent == std::vector<int64_t>{BossKill::kLocation});
+    const auto* held = kill.drop();
+    REQUIRE(held != nullptr);
+    CHECK_FALSE(held->takeable()); // the stand-in never appears
+}
+
+TEST_CASE("a slain gargoyle mini-boss is vanilla when the toggle is off",
+          "[level-opponents][carried][gargoyle-boss][assets]") {
+    BossKill kill("Apple", /*toggle=*/false);
+    const auto statue = kill.gargoyleStatue();
+    REQUIRE(statue.has_value());
+    CHECK_FALSE(kill.opponents.statues().placement(*statue).carried.has_value());
+    kill.slay();
+    CHECK(kill.drop() == nullptr);
+    CHECK_FALSE(kill.deathStands());
+    CHECK(kill.sent.empty());
+}
+
+TEST_CASE("every randomized gargoyle mini-boss in the game claims its own hidden pickup",
+          "[level-opponents][carried][gargoyle-boss][assets][sweep]") {
+    // The generator's carry rule must match the game's: a mini-boss the game would not let carry
+    // its pickup would leave the item lying in the level for anyone to take.
+    const auto root =
+        test::assetOrSkip("LEVELS/LEVELA1/WORLDS.PS2").parent_path().parent_path().parent_path();
+    ArchipelagoClient::resetSessionForTest();
+    ArchipelagoClient client;
+    client.markActive();
+    client.setArchipelagoModeSelected(true);
+    client.setOwnSlotForTest(ArchipelagoClient::kTestOwnSlot);
+    ArchipelagoClient::ingestSlotOptionForTest(ArchipelagoClient::kGargoyleKeyRandomizationKey,
+                                               "true");
+    std::string valid = "[0";
+    for (int id = 1; id <= 26000; ++id) {
+        valid += "," + std::to_string(id);
+    }
+    ArchipelagoClient::ingestValidLocationsForTest(valid + "]");
+    std::map<std::string, std::vector<const gdl::archipelago::LocationInfo*>> byLevel;
+    usize total = 0;
+    for (const int64_t id : client.scoutableLocationIds()) {
+        const auto* location = ArchipelagoClient::findLocationById(id);
+        if (location != nullptr && location->type == gdl::archipelago::kLocationTypeGargoyleBoss) {
+            byLevel[location->level].push_back(location);
+            client.cacheAssignmentForTest(id, "Apple");
+            ++total;
+        }
+    }
+    REQUIRE(total == 37);
+    LevelCatalog catalog;
+    REQUIRE(catalog.load(root));
+    ItemArchive weapons;
+    REQUIRE(weapons.load(root / "WEAPONS"));
+    for (const auto& [levelCode, locations] : byLevel) {
+        INFO("level " << levelCode);
+        test::FakeRenderDevice device;
+        LevelWorld world;
+        REQUIRE(world.load(device, root, *catalog.byName(levelCode.substr(5))));
+        world.setPlayerCount(1);
+        EffectTrees effects;
+        LevelSoundscape audio;
+        LevelOpponents opponents;
+        std::array<PlayerRuntime, 1> players;
+        players[0].actor.spawn(0, {}, nullptr, Vec3{0.0f, 0.0f, 0.0f}, 0);
+        opponents.open({device, world, weapons, effects, audio, root, 1}, players);
+        for (const auto* location : locations) {
+            INFO("location " << location->name);
+            const PlacedItems& placed = world.placedItems();
+            usize found = 0;
+            for (usize i = 0; i < placed.size(); ++i) {
+                if (placed.item(i).instance == location->localGameInstanceId) {
+                    ++found;
+                    CHECK(placed.item(i).carried);
+                    CHECK_FALSE(placed.item(i).visible);
+                }
+            }
+            CHECK(found == 1);
+        }
+        opponents.close();
+    }
+    ArchipelagoClient::resetSessionForTest();
+}

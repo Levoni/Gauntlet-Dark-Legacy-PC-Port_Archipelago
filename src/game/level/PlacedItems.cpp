@@ -708,6 +708,15 @@ bool PlacedItems::placeRecord(RenderDevice& device, s32 record, const Vec3& posi
     return true;
 }
 
+bool PlacedItems::placeForInstance(RenderDevice& device, s32 record, const Vec3& position,
+                                   const WorldCollision* collision, s32 instance) {
+    if (!placeRecord(device, record, position, collision)) {
+        return false;
+    }
+    m_sim.items.back().instance = instance;
+    return true;
+}
+
 /** Placed where it starts (not on the floor) and set flying; with no floor to land on it
  * stays where it is thrown. */
 bool PlacedItems::throwItem(RenderDevice& device, std::string_view name, const Vec3& position,

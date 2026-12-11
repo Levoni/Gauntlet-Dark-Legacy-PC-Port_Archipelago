@@ -20,6 +20,7 @@
 
 #include "game/bosses/BossDefinition.h"
 #include "game/effects/DynamicLights.h"
+#include "game/enemies/EnemyKinds.h"
 #include "game/level/ArchipelagoGenericItem.h"
 #include "game/level/ArchipelagoItemArt.h"
 #include "game/level/ArchipelagoItemTable.h"
@@ -31,6 +32,9 @@ namespace {
 
 constexpr Vec3 kCameraBoundsMinInset{8, 0, 8};
 constexpr Vec3 kCameraBoundsMaxInset{-8, 4, -8};
+/** The pickup a gargoyle carries unseen to mark a location that releases Death. Any record whose
+ * art is always loaded works; the gargoyle keys live in the POWERUPS archive. */
+constexpr std::string_view kBossDeathStandIn = "GARGEAGL";
 
 void makeMoltenBallsContactOnly(const WorldLayout& layout, WorldCollision& collision) {
     const auto& objects = layout.objects();
@@ -365,6 +369,7 @@ bool LevelWorld::load(RenderDevice& device, const std::filesystem::path& unpacke
                             archives)) {
         log::warn("Level: none of the level's pickups could be placed");
     }
+    applyArchipelagoGargoyleBosses(device);
     // Initial pickup placement probes world floors, not breakable-item roofs. Append
     // those solid walls afterward so enclosed food stays inside its box, while live
     // collision still blocks actors and attacks. Existing moving-floor bindings survive.
@@ -766,6 +771,74 @@ bool LevelWorld::replaceLegend(int64_t instance, std::string_view itemName,
     return true;
 }
 
+void LevelWorld::applyArchipelagoGargoyleBosses(RenderDevice& device) {
+    m_deathBosses.clear();
+    auto* const client = archipelago::ArchipelagoClient::current();
+    if (m_archipelagoBase < 0 || client == nullptr) {
+        return;
+    }
+    const auto level = m_ref.directoryName();
+    client->applyGargoyleBossOverrides(
+        level, [&](int64_t instance, const archipelago::ItemMapping& item) {
+            // Shard, realm and level unlock items have no pickup of their own: the generic pass
+            // below shows them as the Archipelago model.
+            if (archipelago::isFlagItem(item.archipelagoId)) {
+                return false;
+            }
+            // Death has no pickup: a stand-in the gargoyle carries unseen marks the location.
+            if (item.recordName == "DEATH") {
+                return placeGargoyleBossItem(device, instance, item.name, kBossDeathStandIn, true);
+            }
+            // A Time Bomb cannot lie on the floor: a Rotten Apple stands in for it.
+            const std::string_view recordName =
+                item.recordName == "TIMEBOMB" ? "GAPPLE" : std::string_view{item.recordName};
+            return placeGargoyleBossItem(device, instance, item.name, recordName, false);
+        });
+    if (m_genericBase >= 0) {
+        client->applyGenericOverrides(level, archipelago::kLocationTypeGargoyleBoss,
+                                      [&](int64_t instance, const archipelago::ItemMapping& item) {
+                                          return placeGargoyleBossItem(device, instance, item.name,
+                                                                       item.recordName, false);
+                                      });
+    }
+}
+bool LevelWorld::placeGargoyleBossItem(RenderDevice& device, int64_t instance,
+                                       std::string_view itemName, std::string_view recordName,
+                                       bool death) {
+    const auto& instances = m_layout.itemInstances();
+    const auto& infos = m_layout.itemInfos();
+    if (instance < 0 || static_cast<usize>(instance) >= instances.size()) {
+        return false;
+    }
+    const auto& post = instances[static_cast<usize>(instance)];
+    if (post.info < 0 || static_cast<usize>(post.info) >= infos.size() ||
+        infos[static_cast<usize>(post.info)].type != ItemInfo::kPlacedEnemy ||
+        enemyKindOf(infos[static_cast<usize>(post.info)].name) != kGargoyleEnemyKind) {
+        log::warn("Level: instance {} is not a gargoyle; it stays vanilla", instance);
+        return false;
+    }
+    const s32 record = archipelagoRecord(recordName);
+    if (record < 0 || (!death && !archipelagoArtReachable(recordName))) {
+        log::warn("Level: gargoyle {} stays vanilla; {} is unavailable", instance, recordName);
+        return false;
+    }
+    if (!m_placedItems.placeForInstance(device, record, post.position,
+                                        m_collision.loaded() ? &m_collision : nullptr,
+                                        static_cast<s32>(instance))) {
+        log::warn("Level: gargoyle {} stays vanilla; {} could not be placed", instance, recordName);
+        return false;
+    }
+    if (death) {
+        m_deathBosses.insert(instance);
+    }
+    const auto* const location =
+        archipelago::ArchipelagoClient::findLocation(m_ref.directoryName(), instance);
+    log::info("Archipelago: {} will drop {} [{}]",
+              location != nullptr ? location->name
+                                  : std::format("{} gargoyle {}", m_ref.directoryName(), instance),
+              itemName, recordName);
+    return true;
+}
 void LevelWorld::applyArchipelagoGeneric() {
     auto* const client = archipelago::ArchipelagoClient::current();
     if (m_genericBase < 0 || client == nullptr) {
