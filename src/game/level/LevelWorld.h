@@ -119,6 +119,11 @@ public:
     bool built() const { return m_imported != nullptr || m_scene.built(); }
     /** True iff the Archipelago item table was appended for the current load. */
     bool archipelagoLoaded() const { return m_archipelagoBase >= 0; }
+    /** Whether mini-boss layout instance @p instance holds Death: it spawns Death when slain
+     * instead of dropping a pickup. */
+    bool gargoyleBossReleasesDeath(int64_t instance) const {
+        return m_deathBosses.contains(instance);
+    }
     /** Whether a request for @p level must load afresh: nothing built, another level, or
      * Archipelago involved (active now, or baked into this build, which a mode change or a
      * stale assignment snapshot would leave wrong). */
@@ -436,6 +441,18 @@ private:
     /** Points legend item instance @p instance at the record @p recordName (item @p itemName,
      * for the log); false, leaving it vanilla, when that cannot be done. */
     bool replaceLegend(int64_t instance, std::string_view itemName, std::string_view recordName);
+    /** Gives each listed, assigned gargoyle mini-boss a hidden pickup of the item the seed placed
+     * there, standing at its post tagged with its layout instance: the gargoyle then carries it
+     * (OpponentPlacements claims the pickup it stands on) and lets it go when slain. Death has no
+     * pickup, so a carried stand-in marks it (see gargoyleBossReleasesDeath). Runs after the
+     * pickups bind. */
+    void applyArchipelagoGargoyleBosses(RenderDevice& device);
+    /** Places the pickup for mini-boss @p instance: record @p recordName (item @p itemName, for
+     * the log); @p death marks the location as one that releases Death. False, leaving the
+     * gargoyle vanilla, when that cannot be done. */
+    bool placeGargoyleBossItem(RenderDevice& device, int64_t instance, std::string_view itemName,
+                               std::string_view recordName, bool death);
+    std::set<int64_t> m_deathBosses; ///< the mini-bosses whose location holds Death
     void loadArchipelagoArt(const std::filesystem::path& unpackedRoot,
                             std::vector<ItemArchive*>& archives);
     void addArchipelagoArchive(const std::filesystem::path& unpackedRoot, std::string_view archive,
