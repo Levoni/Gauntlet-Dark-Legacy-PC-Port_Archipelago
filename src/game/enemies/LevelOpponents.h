@@ -135,6 +135,9 @@ public:
     void settleRewards(std::span<const PlayerRuntime> players, const Events& events);
     /** Releases a chest's Death record; count distinguishes red from black. */
     bool releaseDeath(s32 record, const Vec3& position, s32 count);
+    /** Spawns Death at @p position at @p tier (one red, two black); false when it will not
+     * stand. The caller has loaded the kind. */
+    bool spawnDeath(const Vec3& position, s32 tier);
     /** Stops the contact-drain loop while simulation is paused. */
     void stopDeathSound();
     /** Complete desired combat audio, once after the entire native tick. */
@@ -307,6 +310,11 @@ private:
      * carried nothing (CritterDropItem), with the lesson its kind teaches. */
     void dropCarried(const CombatLoss& loss, std::span<const PlayerRuntime> players,
                      const Events& events);
+    /** Lets Death out, in place of a drop, when the pickup @p item a great one carried marks a
+     * randomized gargoyle mini-boss whose location holds Death: Death spawns at @p position and
+     * the location is reported, since nothing will be taken later. False when @p item marks no
+     * such location. Game thread only. */
+    bool releaseRandomizedDeath(usize item, const Vec3& position);
     std::optional<Resources> m_resources;
     void refreshBorrowedRoster();
     void bindImportedSounds();
