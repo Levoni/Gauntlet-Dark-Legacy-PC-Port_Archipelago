@@ -5,17 +5,20 @@
 #include <atomic>
 #include <bit>
 #include <cctype>
+#include <filesystem>
 #include <functional>
 #include <map>
+#include <memory>
 #include <optional>
 #include <set>
 #include <string_view>
+#include <system_error>
 #include <unordered_set>
 #include <utility>
 
-#include <Archipelago.h>
 #include <nlohmann/json.hpp>
 
+#include "engine/archipelago/ApIxTransport.h"
 #include "engine/archipelago/ProgressionItems.h"
 #include "engine/assets/WorldLayout.h"
 #include "engine/core/Log.h"
@@ -54,6 +57,26 @@ constexpr ItemPriority kTrap = ItemPriority::Trap;
 
 // Static instance for callback access
 std::atomic<ArchipelagoClient*> g_instance{nullptr};
+
+std::function<std::unique_ptr<ap::Transport>()> g_transportFactory; // TEST ONLY, game thread
+std::filesystem::path g_dataPackageDirOverride;                     // TEST ONLY, game thread
+
+std::unique_ptr<ap::Transport> makeTransport() {
+    if (g_transportFactory) {
+        return g_transportFactory();
+    }
+    return std::make_unique<ap::IxTransport>();
+}
+
+// Where data packages are cached: the same folder the previous library used, so existing files stay
+// valid.
+std::filesystem::path dataPackageDir() {
+    if (!g_dataPackageDirOverride.empty()) {
+        return g_dataPackageDirOverride;
+    }
+    std::error_code ec;
+    return std::filesystem::current_path(ec) / ".datapkg-cache";
+}
 
 // The leaked session client once session() has run (game thread only).
 ArchipelagoClient* g_session = nullptr;
@@ -291,33 +314,35 @@ bool ArchipelagoClient::init(const std::string& gameName, const std::string& ser
     g_instance.store(this);
 
     try {
-        // Initialize APCpp with server connection details
-        // Parameter order: server URL, game name, player name, password
-        AP_Init(serverUrl.c_str(), gameName.c_str(), playerName.c_str(), password.c_str());
+        // Connection details are recorded now; no socket opens until start().
+        m_session = std::make_unique<ap::Session>(makeTransport(), dataPackageDir());
 
-        // Note: AP_IsInit() only returns true after AP_Start() is called,
-        // so we can't use it to check if AP_Init() succeeded. If we got here
-        // without an exception, initialization succeeded.
+        ap::Callbacks callbacks;
+        callbacks.onItemsCleared = [] { ArchipelagoClient::onItemClear(); };
+        callbacks.onItemReceived = [](const ap::ItemTransfer& transfer, bool notify) {
+            ArchipelagoClient::onItemReceived(transfer.itemId, notify);
+        };
+        callbacks.onLocationChecked = [](int64_t locationId) {
+            ArchipelagoClient::onLocationChecked(locationId);
+        };
+        callbacks.onLocationInfo = [](const std::vector<ap::ScoutedLocation>& locations) {
+            ArchipelagoClient::onLocationInfo(locations);
+        };
+        callbacks.onLog = [](const std::string& message) {
+            log::trace("Archipelago: {}", message);
+        };
+        m_session->configure({serverUrl, gameName, playerName, password}, std::move(callbacks));
 
-        // Register required callbacks
-        AP_SetItemClearCallback(ArchipelagoClient::onItemClear);
-        AP_SetItemRecvCallback(ArchipelagoClient::onItemReceived);
-        AP_SetLocationCheckedCallback(ArchipelagoClient::onLocationChecked);
-        // The seed's valid locations; APCpp applies slot data before reaching Authenticated.
-        // Registered here because AP_Shutdown clears slot data callbacks.
-        AP_RegisterSlotDataRawCallback(std::string(kValidLocationsKey),
-                                       ArchipelagoClient::onValidLocations);
+        // The seed's valid locations; the library applies slot data before reaching
+        // Authenticated. Handlers are registered here because shutdown() clears them.
+        m_session->registerSlotData(std::string(kValidLocationsKey),
+                                    ArchipelagoClient::onValidLocations);
         for (const std::string_view key :
              {kLevelUnlockItemsKey, kRealmUnlockItemsKey, kShardRandomizationKey,
               kGargoyleKeyRandomizationKey, kLegendRandomizationKey, kBarrelRandomizationKey,
               kChestRandomizationKey}) {
-            AP_RegisterSlotDataRawCallback(std::string(key), optionHandler(key));
+            m_session->registerSlotData(std::string(key), optionHandler(key));
         }
-
-        // Optional: Set up logging callback to route to engine logging
-        AP_SetLoggingCallback([](std::string message) {
-            log::trace("Archipelago: {}", message);
-        });
 
         m_initialized = true;
         log::info("Archipelago: Client initialized for game '{}' on server '{}'", gameName,
@@ -325,6 +350,7 @@ bool ArchipelagoClient::init(const std::string& gameName, const std::string& ser
         return true;
     } catch (const std::exception& e) {
         log::error("Archipelago: Initialization failed with exception: {}", e.what());
+        m_session.reset();
         clearIfActive(this);
         return false;
     }
@@ -342,10 +368,7 @@ bool ArchipelagoClient::start() {
     }
 
     try {
-        // Register location info callback for debug printing
-        AP_SetLocationInfoCallback(ArchipelagoClient::onLocationInfo);
-
-        AP_Start();
+        m_session->start();
         m_connected = true;
         m_debugMode = true;
         m_debugInfoPrinted = false;
@@ -360,7 +383,8 @@ bool ArchipelagoClient::start() {
 void ArchipelagoClient::shutdown() {
     if (m_initialized) {
         try {
-            AP_Shutdown();
+            m_session->shutdown(); // joins the network thread: no callback runs after this
+            m_session.reset();
             log::info("Archipelago: Client shutdown");
         } catch (const std::exception& e) {
             log::warn("Archipelago: Exception during shutdown: {}", e.what());
@@ -370,8 +394,8 @@ void ArchipelagoClient::shutdown() {
         m_scoutsRequested.store(false);
         clearIfActive(this);
     }
-    // After AP_Shutdown() the network thread is stopped, so nothing can refill the cache.
-    // Runs even when never initialized (no APCpp calls) so a reused client has no stale data.
+    // After the session shut down the network thread is stopped, so nothing can refill the cache.
+    // Runs even when never initialized (no library calls) so a reused client has no stale data.
     clearAssignments();
     m_progression.reset();
     m_deferredShards.store(0, std::memory_order_relaxed);
@@ -454,8 +478,9 @@ bool ArchipelagoClient::isConnected() const {
     if (!m_initialized) {
         return false;
     }
-    AP_ConnectionStatus status = AP_GetConnectionStatus();
-    return status == AP_ConnectionStatus::Connected || status == AP_ConnectionStatus::Authenticated;
+    const ap::ConnectionStatus status = m_session->status();
+    return status == ap::ConnectionStatus::Connected ||
+           status == ap::ConnectionStatus::Authenticated;
 }
 
 ArchipelagoClient::ConnectState ArchipelagoClient::connectState() const {
@@ -465,9 +490,9 @@ ArchipelagoClient::ConnectState ArchipelagoClient::connectState() const {
     if (!m_initialized) {
         return ConnectState::Idle;
     }
-    switch (AP_GetConnectionStatus()) {
-    case AP_ConnectionStatus::Authenticated: return ConnectState::Ready;
-    case AP_ConnectionStatus::ConnectionRefused: return ConnectState::Refused;
+    switch (m_session->status()) {
+    case ap::ConnectionStatus::Authenticated: return ConnectState::Ready;
+    case ap::ConnectionStatus::ConnectionRefused: return ConnectState::Refused;
     default: return ConnectState::Connecting;
     }
 }
@@ -476,7 +501,26 @@ int ArchipelagoClient::getPlayerId() const {
     if (!isConnected()) {
         return -1;
     }
-    return AP_GetPlayerID();
+    return m_session->slot();
+}
+
+std::optional<ap::SessionSnapshot> ArchipelagoClient::serverData() const {
+    if (!m_session) {
+        return std::nullopt;
+    }
+    return m_session->snapshot();
+}
+
+std::vector<ap::ItemTransfer> ArchipelagoClient::itemTransfers() const {
+    return m_session ? m_session->transfers() : std::vector<ap::ItemTransfer>{};
+}
+
+std::string ArchipelagoClient::itemName(const std::string& game, int64_t itemId) const {
+    return m_session ? m_session->itemName(game, itemId) : std::string{};
+}
+
+std::string ArchipelagoClient::locationName(const std::string& game, int64_t locationId) const {
+    return m_session ? m_session->locationName(game, locationId) : std::string{};
 }
 
 void ArchipelagoClient::sendLocationCheck(int64_t locationId) {
@@ -486,7 +530,7 @@ void ArchipelagoClient::sendLocationCheck(int64_t locationId) {
     }
 
     try {
-        AP_SendItem(locationId);
+        m_session->sendLocationChecks({locationId});
         log::trace("Archipelago: Sent location check for location {}", locationId);
     } catch (const std::exception& e) {
         log::error("Archipelago: Failed to send location check: {}", e.what());
@@ -602,8 +646,13 @@ void ArchipelagoClient::completeStory() {
         return;
     }
 
+    if (!m_session) {
+        // Ready through the test override only: there is no session to send through.
+        log::warn("Archipelago: Cannot complete story - no server session");
+        return;
+    }
     try {
-        AP_StoryComplete();
+        m_session->sendStoryComplete();
         log::info("Archipelago: Story marked as complete");
     } catch (const std::exception& e) {
         log::error("Archipelago: Failed to mark story as complete: {}", e.what());
@@ -629,8 +678,8 @@ int ArchipelagoClient::ownSlot() const {
     int slot = -1;
     if (m_ownSlotOverride) {
         slot = *m_ownSlotOverride;
-    } else if (m_initialized && AP_GetConnectionStatus() == AP_ConnectionStatus::Authenticated) {
-        slot = AP_GetPlayerID();
+    } else if (m_initialized && m_session->status() == ap::ConnectionStatus::Authenticated) {
+        slot = m_session->slot();
     }
     return slot > 0 ? slot : -1; // slot 0 is not a real player slot
 }
@@ -849,10 +898,11 @@ bool ArchipelagoClient::hasGenericItems(std::string_view levelName) const {
     return found;
 }
 
-void ArchipelagoClient::storeAssignments(const std::vector<AP_NetworkItem>& items) {
+void ArchipelagoClient::storeAssignments(const std::vector<ap::ScoutedLocation>& items) {
     const std::lock_guard<std::mutex> lock(m_assignmentsMutex);
     for (const auto& item : items) {
-        m_locationAssignments[item.location] = LocationAssignment{item.itemName, item.player};
+        m_locationAssignments[item.locationId] =
+            LocationAssignment{item.itemName, item.receiver.slot};
     }
 }
 
@@ -862,7 +912,7 @@ void ArchipelagoClient::cacheAssignmentForTest(int64_t locationId, const std::st
     m_locationAssignments[locationId] = LocationAssignment{itemName, player};
 }
 
-void ArchipelagoClient::ingestLocationInfoForTest(const std::vector<AP_NetworkItem>& items) {
+void ArchipelagoClient::ingestLocationInfoForTest(const std::vector<ap::ScoutedLocation>& items) {
     onLocationInfo(items);
 }
 
@@ -880,7 +930,7 @@ bool ArchipelagoClient::requestChestLocationScouts() {
     }
 
     try {
-        AP_SendLocationScouts(locationIds, 0); // 0 = scout only, do not create hints
+        m_session->sendLocationScouts(locationIds, false); // scout only, do not create hints
         log::info("Archipelago: Requested scouts for {} chest, runestone, gargoyle key and legend "
                   "locations",
                   locationIds.size());
@@ -896,15 +946,14 @@ void ArchipelagoClient::pollScouts() {
         return;
     }
     // Authenticated is only reached once the data package is loaded, so item names resolve.
-    if (AP_GetConnectionStatus() != AP_ConnectionStatus::Authenticated) {
+    if (m_session->status() != ap::ConnectionStatus::Authenticated) {
         return;
     }
     // Bind the dedupe set to this connection's session identity once, now that the seed and slot
     // are known. Reset per (re)connection in onItemClear(), mirroring m_scoutsRequested.
     if (!m_sessionBound.exchange(true)) {
-        AP_RoomInfo info;
-        AP_GetRoomInfo(&info); // return ignored: guaranteed authenticated here, so seed_name is set
-        bindCheckedSession(info.seed_name, AP_GetPlayerID());
+        const std::optional<ap::RoomInfo> room = m_session->roomInfo();
+        bindCheckedSession(room ? room->seedName : std::string{}, m_session->slot());
     }
     if (m_scoutsRequested.exchange(true)) {
         return;
@@ -929,7 +978,7 @@ void ArchipelagoClient::onItemClear() {
     }
 
     log::info("Archipelago: Item list cleared");
-    // APCpp calls this first on every Connected packet, before slot data: forget the previous
+    // The library calls this first on every Connected packet, before slot data: forget the previous
     // connection's valid locations and let pollScouts() scout again once this one authenticates.
     // Cached assignments are kept; a reconnect stays on the same seed and slot.
     self->storeValidLocations({}, false);
@@ -1135,7 +1184,7 @@ void ArchipelagoClient::ingestItemReceivedForTest(int64_t itemId) {
     onItemReceived(itemId, false);
 }
 
-void ArchipelagoClient::onLocationInfo(const std::vector<AP_NetworkItem>& items) {
+void ArchipelagoClient::onLocationInfo(const std::vector<ap::ScoutedLocation>& items) {
     ArchipelagoClient* const self = g_instance.load();
     if (self == nullptr) {
         return;
@@ -1154,8 +1203,8 @@ void ArchipelagoClient::onLocationInfo(const std::vector<AP_NetworkItem>& items)
     for (const auto& item : items) {
         log::trace("Archipelago: Location {} (ID: {}) -> Item {} (ID: {}), Player {} (Slot: {}), "
                    "Flags: {}",
-                   item.locationName, item.location, item.itemName, item.item, item.playerName,
-                   item.player, item.flags);
+                   item.locationName, item.locationId, item.itemName, item.itemId,
+                   item.receiver.alias, item.receiver.slot, item.flags);
     }
 }
 
@@ -1351,7 +1400,7 @@ void ArchipelagoClient::updateDebugInfo() {
     pollScouts();
     pumpReceipts();
     reportDeferredShards();
-    if (m_debugInfoPrinted || AP_GetConnectionStatus() != AP_ConnectionStatus::Authenticated) {
+    if (m_debugInfoPrinted || m_session->status() != ap::ConnectionStatus::Authenticated) {
         return;
     }
     {
@@ -1373,7 +1422,7 @@ void ArchipelagoClient::markActive() {
 }
 
 ArchipelagoClient& ArchipelagoClient::session() {
-    // Deliberately leaked (see the header): APCpp worker threads and callbacks may touch the
+    // Deliberately leaked (see the header): the network thread's callbacks may touch the
     // client until the process exits, so it is never destroyed; shutdownSession() stops it.
     // NOLINTNEXTLINE(cppcoreguidelines-owning-memory)
     static ArchipelagoClient* const instance = new ArchipelagoClient();
@@ -1386,6 +1435,15 @@ void ArchipelagoClient::shutdownSession() {
     if (g_session != nullptr) {
         g_session->shutdown();
     }
+}
+
+void ArchipelagoClient::setTransportFactoryForTest(
+    std::function<std::unique_ptr<ap::Transport>()> factory) {
+    g_transportFactory = std::move(factory);
+}
+
+void ArchipelagoClient::setDataPackageDirForTest(std::filesystem::path dir) {
+    g_dataPackageDirOverride = std::move(dir);
 }
 
 void ArchipelagoClient::resetSessionForTest() {
@@ -1402,7 +1460,7 @@ ArchipelagoClient* ArchipelagoClient::current() {
 }
 
 ArchipelagoClient::~ArchipelagoClient() {
-    // Stop the APCpp thread first so no callback can reach this object while it is destroyed.
+    // Stop the network thread first so no callback can reach this object while it is destroyed.
     shutdown();
     clearIfActive(this);
 }

@@ -142,7 +142,8 @@ Last verified: 2026-11-02, Windows 11, Visual Studio 18 Community, preset `windo
 - Python checks: `python -m unittest discover -s tests/scripts -p "test_package.py"` and `-p "test_gen_archipelago_items.py"`. PowerShell reports `Exit Code: 1` for these even on `OK` because unittest writes to stderr; trust the `OK` line.
 - `tools/archipelago/gen_archipelago_items.py` writes `src/game/level/ArchipelagoItemTable.cpp`; regenerating must leave `git status` clean for that file.
 
-### 17. Editing any CMakeLists.txt makes the next build fail once at regeneration
+### 17. Editing any CMakeLists.txt makes the next build fail once at regeneration (resolved 2026-12-15)
+- Resolved: the failure came from the APCpp submodule's bundled IXWebSocket. APCpp was replaced by the in-house library in `src/engine/archipelago/Ap*` (IXWebSocket now comes from vcpkg), so this should no longer occur. The history below is kept for reference.
 - Symptom: the first build after a `CMakeLists.txt` edit prints `CMake Error at external/APCpp/IXWebSocket/CMakeLists.txt:240 (target_link_libraries)`, `CMake Generate step failed`, `ninja: error: rebuilding 'build.ninja': subcommand failed`, `exit=1`.
 - Fix: run the same build command again; occasionally it takes two retries. The retry regenerates cleanly and builds (`exit=0`). Seen on every `CMakeLists.txt` edit (and after a `git stash`/`stash pop` that touches one) on 2026-11-10. Always check `tests.exe`'s `LastWriteTime` moved before trusting a run. In scripts: `if (($o | Select-String 'CMake Error').Count) { <rebuild> }`.
 - Do not issue file edits and a build in the same parallel batch: the build can run before the edit lands. Edit first, then build.

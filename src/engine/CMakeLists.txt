@@ -8,6 +8,7 @@ find_package(Threads REQUIRED)
 find_path(MINIAUDIO_INCLUDE_DIR miniaudio.h REQUIRED)
 find_package(Stb REQUIRED)
 find_package(nlohmann_json CONFIG REQUIRED)
+find_package(ixwebsocket CONFIG REQUIRED)
 
 # Shared value types, byte I/O and codecs sit below both the native readers and runtime.
 # Paths sits here with File: every reader names its files in UTF-8 through it.
@@ -33,6 +34,19 @@ add_library(engine STATIC
     archipelago/ProgressionState.cpp
     archipelago/ReceivedLedger.h
     archipelago/ReceivedLedger.cpp
+    archipelago/ApEndpoint.h
+    archipelago/ApEndpoint.cpp
+    archipelago/ApTypes.h
+    archipelago/ApPackets.h
+    archipelago/ApPackets.cpp
+    archipelago/ApDataPackage.h
+    archipelago/ApDataPackage.cpp
+    archipelago/ApTransport.h
+    archipelago/ApSessionData.h
+    archipelago/ApSession.h
+    archipelago/ApSession.cpp
+    archipelago/ApIxTransport.h
+    archipelago/ApIxTransport.cpp
     world/SceneGeometry.cpp
     assets/ShopCatalog.h
     assets/ShopCatalog.cpp
@@ -225,11 +239,15 @@ target_link_libraries(engine
         volk::volk
         GPUOpen::VulkanMemoryAllocator
         Threads::Threads
-        APCpp
+        ixwebsocket::ixwebsocket
         ${CMAKE_DL_LIBS})
 
 if(UNIX AND NOT APPLE)
     target_link_libraries(engine PRIVATE m)
+endif()
+# IXWebSocket's TLS backend (mbedTLS) draws its entropy from BCryptGenRandom on Windows.
+if(WIN32)
+    target_link_libraries(engine PRIVATE bcrypt)
 endif()
 
 target_compile_definitions(engine
