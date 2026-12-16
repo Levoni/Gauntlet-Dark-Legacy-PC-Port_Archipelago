@@ -2,8 +2,10 @@
 
 #include <atomic>
 #include <cstdint>
+#include <filesystem>
 #include <functional>
 #include <map>
+#include <memory>
 #include <mutex>
 #include <optional>
 #include <set>
@@ -13,13 +15,13 @@
 #include <unordered_set>
 #include <vector>
 
+#include "engine/archipelago/ApSession.h"
 #include "engine/archipelago/CheckedLocations.h"
 #include "engine/archipelago/ProgressionItems.h"
 #include "engine/archipelago/ProgressionState.h"
 #include "engine/archipelago/ReceivedLedger.h"
 
 // Forward declaration
-struct AP_NetworkItem;
 
 namespace gdl::archipelago {
 
@@ -82,7 +84,7 @@ struct LocationAssignment {
 };
 
 /**
- * Wrapper for the APCpp Archipelago client library.
+ * Game-side Archipelago client: owns the game logic and drives an ap::Session.
  * Provides a simplified interface with logging and callback management.
  */
 class ArchipelagoClient {
@@ -113,7 +115,7 @@ public:
 
     /**
      * Shuts down the Archipelago client, resets its state and clears the cached location
-     * assignments. Safe to call repeatedly and on a never-initialized client (APCpp is only
+     * assignments. Safe to call repeatedly and on a never-initialized client (the library is only
      * touched when initialized). Also invoked by the destructor.
      */
     void shutdown();
@@ -137,7 +139,7 @@ public:
      * The connection progress, for holding the title screen until slot data has arrived.
      * Idle: the client is not initialized (no connection was started). Connecting: initialized
      * and the status is Disconnected or Connected (slot data may not have arrived yet). Ready:
-     * the status is Authenticated (APCpp applies slot data before that). Refused: the server
+     * the status is Authenticated (the library applies slot data before that). Refused: the server
      * refused the connection. Game thread only.
      */
     ConnectState connectState() const;
@@ -147,6 +149,21 @@ public:
      * @return Player ID, or -1 if not connected
      */
     int getPlayerId() const;
+
+    /**
+     * Everything the server has sent on this connection: room info, players, slot data, checked
+     * and missing locations, received items, scouted locations and item transfers. Empty when
+     * the client is not initialized. Returns a copy; thread-safe.
+     */
+    std::optional<ap::SessionSnapshot> serverData() const;
+
+    /** Every item transfer of this connection with its sender and receiver, in arrival order.
+     * Empty when the client is not initialized. Thread-safe. */
+    std::vector<ap::ItemTransfer> itemTransfers() const;
+
+    /** Item and location names from the data package; empty when unknown or not initialized. */
+    std::string itemName(const std::string& game, int64_t itemId) const;
+    std::string locationName(const std::string& game, int64_t locationId) const;
 
     /**
      * Sends a location check to the server.
@@ -322,7 +339,7 @@ public:
      * A boss was just defeated (its WorldLayout bossType). When Archipelago mode is selected,
      * the client is connected, the boss is a goal boss (currently only the Lich, bossType 41),
      * and the goal has not already been reported this session, reports goal completion via
-     * completeStory() (AP_StoryComplete / CLIENT_GOAL), sets the once-per-session guard, and
+     * completeStory() (the CLIENT_GOAL status update), sets the once-per-session guard, and
      * returns the bossType. Returns nullopt in every other case; a defeat while not connected does
      * not use up the guard. The guard is reset on each (re)connection, so a reconnect can report
      * again. Game thread only.
@@ -341,13 +358,13 @@ public:
     /**
      * The process-wide client that outlives the title scene. Created on first use, marked as the
      * active client on every call, and intentionally never destroyed: a function-local static
-     * would run ~ArchipelagoClient (-> AP_Shutdown) during static destruction, possibly after
-     * APCpp's own globals are gone. Call shutdownSession() from the application teardown instead.
-     * Game thread only.
+     * would run ~ArchipelagoClient (-> the session shutdown) during static destruction, possibly
+     * after the library's own state is gone. Call shutdownSession() from the application teardown
+     * instead. Game thread only.
      */
     static ArchipelagoClient& session();
 
-    /** Shuts down the session client if one was created (stops the APCpp thread). Idempotent. */
+    /** Shuts down the session client if one was created (stops the network thread). Idempotent. */
     static void shutdownSession();
 
     /**
@@ -355,6 +372,14 @@ public:
      * not the active client) so tests can assume no active client.
      */
     static void resetSessionForTest();
+    /**
+     * TEST ONLY: the transport init() hands to the library. An empty function restores the
+     * default (a real WebSocket). Game thread only.
+     */
+    static void setTransportFactoryForTest(std::function<std::unique_ptr<ap::Transport>()> factory);
+    /** TEST ONLY: the folder init() gives the library for its data package cache. An empty path
+     * restores the default (.datapkg-cache in the working directory). Game thread only. */
+    static void setDataPackageDirForTest(std::filesystem::path dir);
 
     /**
      * Whether Archipelago was chosen as the game mode at the start menu.
@@ -367,7 +392,7 @@ public:
 
     /**
      * Gets the name of the item Archipelago assigned to a location, as cached from scouting.
-     * Thread-safe (the cache is filled from the APCpp network thread).
+     * Thread-safe (the cache is filled from the network thread).
      * @param locationId Archipelago location id (LocationInfo::archipelagoId)
      * @return The assigned item name, or an empty string if nothing has been cached yet
      */
@@ -381,19 +406,19 @@ public:
      * (scoutableLocationIds()) so
      * the server reports the item placed at each one; replies arrive asynchronously via
      * onLocationInfo and fill the cache read by assignedItemName(). Sends a single
-     * AP_SendLocationScouts with create_as_hint = 0. Never scouts an id the seed did not report
+     * a location scout with create_as_hint off. Never scouts an id the seed did not report
      * as valid: the server raises on unknown locations and drops the whole request.
      *
      * Prefer pollScouts(): calling this before the connection is Authenticated yields item names
      * the data package cannot resolve yet.
-     * @return true only if AP_SendLocationScouts was called and did not throw; false when not
+     * @return true only if the scout was sent without throwing; false when not
      *         connected, when there is nothing valid to scout, or when the send failed
      */
     bool requestChestLocationScouts();
 
     /**
      * Sends the chest scouts once per connection. Checks, in order, that the client is
-     * initialized and that AP_GetConnectionStatus() == Authenticated (APCpp only reaches that
+     * initialized and that the connection status is Authenticated (the library only reaches that
      * state after the data package is loaded and after slot data has been applied, so item
      * names resolve and the valid locations are known); otherwise does nothing. When the seed
      * reported no valid locations, logs one warning and sends nothing, so chests stay vanilla.
@@ -546,13 +571,13 @@ public:
         m_connectStateOverride = state;
     }
 
-    /** TEST ONLY: feeds items through the same handler as the APCpp location-info callback. */
-    static void ingestLocationInfoForTest(const std::vector<AP_NetworkItem>& items);
+    /** TEST ONLY: feeds items through the same handler as the library's location-info callback. */
+    static void ingestLocationInfoForTest(const std::vector<ap::ScoutedLocation>& items);
 
     /** TEST ONLY: feeds raw slot data JSON through the valid-locations slot data handler. */
     static void ingestValidLocationsForTest(const std::string& json);
 
-    /** TEST ONLY: runs the handler APCpp calls at the start of every (re)connection. */
+    /** TEST ONLY: runs the handler the library calls at the start of every (re)connection. */
     static void ingestItemClearForTest();
 
     // TEST ONLY: runs the deferred mirror shard pass a game frame would run. Tests use it instead
@@ -562,7 +587,7 @@ public:
     /** TEST ONLY: feeds one progression toggle (raw JSON text) through its slot data handler. */
     static bool ingestSlotOptionForTest(std::string_view key, const std::string& json);
 
-    /** TEST ONLY: runs the handler APCpp calls for every item the player owns. */
+    /** TEST ONLY: runs the handler the library calls for every item the player owns. */
     static void ingestItemReceivedForTest(int64_t itemId);
 
     /** TEST ONLY: calls observer with the id of each location a notify... call detects; an
@@ -575,11 +600,12 @@ public:
     /** TEST ONLY: marks this connection's scouts as handled, as a completed poll would. */
     void markScoutsRequestedForTest() { m_scoutsRequested.store(true); }
 
-    /** TEST ONLY: observes every id checkLocation would send (instead of hitting APCpp). */
+    /** TEST ONLY: observes every id checkLocation would send (instead of sending it to the server).
+     */
     void setSendObserverForTest(std::function<void(int64_t)> observer);
 
-    /** TEST ONLY: observes every goal report completeStory() would make (instead of hitting
-     * APCpp). An empty function removes it. */
+    /** TEST ONLY: observes every goal report completeStory() would make (instead of sending
+     * it to the server). An empty function removes it. */
     void setGoalObserverForTest(std::function<void()> observer);
 
 private:
@@ -587,6 +613,7 @@ private:
     void reportDeferredShards();
 
     bool m_initialized = false;
+    std::unique_ptr<ap::Session> m_session; // set while initialized; game thread only
     bool m_connected = false;
     bool m_debugMode = false;  // Track if we're in debug print mode
     bool m_debugInfoPrinted = false;  // Track if we've already printed info
@@ -638,7 +665,7 @@ private:
     bool m_loggedUnknownSlot = false;                   // game thread only
 
     // Own slot for chest matching: -1 (unknown) unless Authenticated and the id is > 0.
-    // getPlayerId() itself is unchanged (APCpp reads 0 before the Connected packet).
+    // getPlayerId() itself is unchanged (the library reads -1 before the Connected packet).
     int ownSlot() const;
     // Resolves one location to the item to place, or nullptr. When logSkips is set the reason is
     // logged at trace level (only the apply pass sets it, so a level start logs once).
@@ -665,13 +692,13 @@ private:
         const std::function<void(const std::string&, const LocationInfo&)>& visit) const;
 
     // Stores a batch under a single lock acquisition.
-    void storeAssignments(const std::vector<AP_NetworkItem>& items);
+    void storeAssignments(const std::vector<ap::ScoutedLocation>& items);
     void clearAssignments();
 
     // Replaces the valid-location set (received = true) or clears it (received = false).
     void storeValidLocations(std::unordered_set<int64_t> ids, bool received);
 
-    // APCpp callback handlers
+    // Library callback handlers
     // Records the expected echo of the item this location holds, when it is one of ours.
     void noteLocalObtain(int64_t locationId);
     static void onItemClear();
@@ -692,7 +719,7 @@ private:
     std::optional<int64_t> detectLocation(int64_t locationId) const;
     static void onItemReceived(int64_t itemId, bool notifyPlayer);
     static void onLocationChecked(int64_t locationId);
-    static void onLocationInfo(const std::vector<AP_NetworkItem>& items);
+    static void onLocationInfo(const std::vector<ap::ScoutedLocation>& items);
 };
 
 } // namespace gdl::archipelago

@@ -1,6 +1,5 @@
 #include <catch2/catch_test_macros.hpp>
 
-#include <Archipelago.h>
 #include <algorithm>
 #include <array>
 #include <cstdint>
@@ -12,6 +11,8 @@
 
 #include "engine/archipelago/ArchipelagoClient.h"
 #include "engine/assets/WorldLayout.h"
+
+namespace ap = gdl::archipelago::ap;
 
 using gdl::ItemInfo;
 using gdl::archipelago::ArchipelagoClient;
@@ -74,7 +75,7 @@ TEST_CASE("the session mode flag can be set and cleared through current()", "[ar
 TEST_CASE("updateDebugInfo is a no-op on a never-initialized client", "[archipelago]") {
     ArchipelagoClient client;
     client.cacheAssignmentForTest(1, "Apple");
-    client.updateDebugInfo(); // must not touch APCpp or crash
+    client.updateDebugInfo(); // must not touch the library or crash
     client.updateDebugInfo();
     CHECK_FALSE(client.isInitialized());
     CHECK(client.assignedItemName(1) == "Apple");
@@ -317,13 +318,13 @@ TEST_CASE("location info callback path caches item names by location", "[archipe
     ArchipelagoClient client;
     client.markActive();
 
-    AP_NetworkItem first{};
-    first.item = 1010;
-    first.location = 3;
+    ap::ScoutedLocation first{};
+    first.itemId = 1010;
+    first.locationId = 3;
     first.itemName = "Apple";
-    AP_NetworkItem second{};
-    second.item = 1008;
-    second.location = 4;
+    ap::ScoutedLocation second{};
+    second.itemId = 1008;
+    second.locationId = 4;
     second.itemName = "Key";
     ArchipelagoClient::ingestLocationInfoForTest({first, second});
 
@@ -333,8 +334,8 @@ TEST_CASE("location info callback path caches item names by location", "[archipe
 }
 
 TEST_CASE("location info with no active client is ignored", "[archipelago]") {
-    AP_NetworkItem item{};
-    item.location = 3;
+    ap::ScoutedLocation item{};
+    item.locationId = 3;
     item.itemName = "Apple";
     ArchipelagoClient::ingestLocationInfoForTest({item}); // must not crash
     ArchipelagoClient client;
@@ -365,7 +366,7 @@ TEST_CASE("requestChestLocationScouts returns false when not connected", "[archi
 TEST_CASE("shutdown clears cached assignments and is safe to repeat", "[archipelago]") {
     ArchipelagoClient client;
     client.cacheAssignmentForTest(1, "Apple");
-    client.shutdown(); // never initialized: must not call into APCpp
+    client.shutdown(); // never initialized: must not call into the library
     CHECK(client.assignedItemName(1).empty());
     client.shutdown();
     CHECK_FALSE(client.isInitialized());
@@ -385,10 +386,10 @@ TEST_CASE("batch ingest stores every item", "[archipelago]") {
     constexpr int kCount = 10;
     ArchipelagoClient client;
     client.markActive();
-    std::vector<AP_NetworkItem> items;
+    std::vector<ap::ScoutedLocation> items;
     for (int i = 0; i < kCount; ++i) {
-        AP_NetworkItem item{};
-        item.location = i + 1;
+        ap::ScoutedLocation item{};
+        item.locationId = i + 1;
         item.itemName = "Item" + std::to_string(i + 1);
         items.push_back(item);
     }
@@ -555,10 +556,10 @@ TEST_CASE("location info caches the owning player", "[archipelago]") {
     client.markActive();
 
     constexpr int kPlayer = 7;
-    AP_NetworkItem item{};
-    item.location = 5;
+    ap::ScoutedLocation item{};
+    item.locationId = 5;
     item.itemName = "Key";
-    item.player = kPlayer;
+    item.receiver.slot = kPlayer;
     ArchipelagoClient::ingestLocationInfoForTest({item});
 
     const auto stored = client.assignment(5);
@@ -811,7 +812,7 @@ TEST_CASE("shutdown clears the valid locations", "[archipelago]") {
     ArchipelagoClient client;
     client.markActive();
     ArchipelagoClient::ingestValidLocationsForTest("[2]");
-    client.shutdown(); // never initialized: must not call into APCpp
+    client.shutdown(); // never initialized: must not call into the library
     CHECK_FALSE(client.validLocationsReceived());
     CHECK(client.scoutableLocationIds().empty());
 }

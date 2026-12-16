@@ -361,7 +361,7 @@ constexpr int64_t kAppleItem = 1010;
 constexpr int64_t kBananaItem = 1012;
 constexpr int64_t kDeathItem = 1071;
 
-/** A client one connection in, as APCpp leaves it: item-clear seen, session bound, ledger
+/** A client one connection in, as the library leaves it: item-clear seen, session bound, ledger
  * loaded. connect() repeats the start of a (re)connection. */
 struct ReceiptClient {
     ArchipelagoClient client;
@@ -566,7 +566,7 @@ TEST_CASE("a new seed clears deferred shard checks", "[archipelago][check][shard
 TEST_CASE("updateDebugInfo drains the deferred shard checks", "[archipelago][check][shard]") {
     ArchipelagoClient::resetSessionForTest();
     ArchipelagoClient client;
-    // AP_Init only records the connection details and registers the callbacks; no socket is
+    // init() only records the connection details and registers the callbacks; no socket is
     // opened because start() is never called, so the client stays offline and deterministic.
     REQUIRE(client.init("Gauntlet", "127.0.0.1:38281", "tester", ""));
     client.markActive();

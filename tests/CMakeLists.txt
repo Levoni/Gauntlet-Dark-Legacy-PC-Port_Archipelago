@@ -294,6 +294,11 @@ add_executable(tests
     engine/archipelago/ArchipelagoLocationCheckTests.cpp
     engine/archipelago/ArchipelagoGenericOverrideTests.cpp
     engine/archipelago/ReceivedLedgerTests.cpp
+    engine/archipelago/ApEndpointTests.cpp
+    engine/archipelago/ApPacketsTests.cpp
+    engine/archipelago/ApDataPackageTests.cpp
+    engine/archipelago/ApSessionTests.cpp
+    engine/archipelago/ArchipelagoClientSessionTests.cpp
     engine/assets/ObjectMaterialTests.cpp
     engine/world/AssetAuditTests.cpp
     engine/assets/NativeDataAuditTests.cpp

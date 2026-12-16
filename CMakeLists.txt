@@ -58,9 +58,6 @@ if(GDL_LEGENDS_AUDIO)
     gdl_add_legends_audio()
 endif()
 
-# Archipelago client library (Git submodule).
-# Must be added before src/game so TitleScene can find Archipelago.h
-add_subdirectory(external/APCpp)
 
 add_subdirectory(src/engine)
 add_subdirectory(src/formats)
@@ -74,8 +71,6 @@ endif()
 
 set_property(DIRECTORY PROPERTY VS_STARTUP_PROJECT gauntlet)
 
-# Link the Archipelago client into the game executable.
-target_link_libraries(gauntlet PRIVATE APCpp)
 
 # Keep a copy of the compilation database at the repository root for clangd and clang-tidy.
 if(CMAKE_GENERATOR MATCHES "Ninja|Makefiles")
