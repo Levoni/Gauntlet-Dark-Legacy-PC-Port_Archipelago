@@ -89,7 +89,7 @@ TEST_CASE("another player's item at a runestone spot shows the generic model",
           "[archipelago][generic-item][levelworld][assets]") {
     const auto root = realRoot();
     const ScopedGenericItemArtRootForTest art(GDL_TEST_ARCHIPELAGO_ART_DIR);
-    GenericLevel g1(root, "G1", 62, "Key", kOther);
+    const GenericLevel g1(root, "G1", 62, "Key", kOther);
     CHECK(g1.record(kRunestone) == "ARCHIPELAGO");
     CHECK(g1.world.archipelagoArtReachable("ARCHIPELAGO"));
     CHECK(g1.loadedGenericArt());
@@ -106,7 +106,7 @@ TEST_CASE("an own shard, realm unlock or level unlock shows the generic model, n
     const std::string category = GENERATE("Mirror Shard", "Realm Unlock", "Level Unlock");
     const std::string item = firstOf(category);
     CAPTURE(category, item);
-    GenericLevel g1(root, "G1", 62, item, ArchipelagoClient::kTestOwnSlot);
+    const GenericLevel g1(root, "G1", 62, item, ArchipelagoClient::kTestOwnSlot);
     CHECK(g1.record(kRunestone) == "ARCHIPELAGO");
     CHECK(g1.pickup(kRunestone) != nullptr);
 }
@@ -115,7 +115,7 @@ TEST_CASE("an own item with an in-game equivalent is unchanged and loads no gene
           "[archipelago][generic-item][levelworld][assets]") {
     const auto root = realRoot();
     const ScopedGenericItemArtRootForTest art(GDL_TEST_ARCHIPELAGO_ART_DIR);
-    GenericLevel g1(root, "G1", 62, "Apple", ArchipelagoClient::kTestOwnSlot);
+    const GenericLevel g1(root, "G1", 62, "Apple", ArchipelagoClient::kTestOwnSlot);
     CHECK(g1.record(kRunestone) == "APPLE");
     CHECK_FALSE(g1.loadedGenericArt());
 }
@@ -124,7 +124,7 @@ TEST_CASE("an own item the game does not know keeps the vanilla runestone",
           "[archipelago][generic-item][levelworld][assets]") {
     const auto root = realRoot();
     const ScopedGenericItemArtRootForTest art(GDL_TEST_ARCHIPELAGO_ART_DIR);
-    GenericLevel g1(root, "G1", 62, "Not An Item", ArchipelagoClient::kTestOwnSlot);
+    const GenericLevel g1(root, "G1", 62, "Not An Item", ArchipelagoClient::kTestOwnSlot);
     CHECK(g1.record(kRunestone) == "RUNEC2");
 }
 
@@ -132,7 +132,7 @@ TEST_CASE("missing generic art leaves the location vanilla",
           "[archipelago][generic-item][levelworld][assets]") {
     const auto root = realRoot();
     const ScopedGenericItemArtRootForTest art(test::scratchDirectory("generic-art-missing"));
-    GenericLevel g1(root, "G1", 62, "Key", kOther);
+    const GenericLevel g1(root, "G1", 62, "Key", kOther);
     CHECK_FALSE(g1.world.archipelagoArtReachable("ARCHIPELAGO"));
     CHECK(g1.record(kRunestone) == "RUNEC2");
     CHECK_FALSE(g1.loadedGenericArt());
@@ -142,7 +142,7 @@ TEST_CASE("an unset art root leaves the location vanilla",
           "[archipelago][generic-item][levelworld][assets]") {
     const auto root = realRoot();
     const ScopedGenericItemArtRootForTest art(std::filesystem::path{});
-    GenericLevel g1(root, "G1", 62, "Key", kOther);
+    const GenericLevel g1(root, "G1", 62, "Key", kOther);
     CHECK(g1.record(kRunestone) == "RUNEC2");
 }
 
@@ -150,7 +150,8 @@ TEST_CASE("another player's item at a gargoyle key spot shows the generic model"
           "[archipelago][generic-item][levelworld][assets]") {
     const auto root = realRoot();
     const ScopedGenericItemArtRootForTest art(GDL_TEST_ARCHIPELAGO_ART_DIR);
-    GenericLevel g1(root, "G1", 64, "Key", kOther, ArchipelagoClient::kGargoyleKeyRandomizationKey);
+    const GenericLevel g1(root, "G1", 64, "Key", kOther,
+                          ArchipelagoClient::kGargoyleKeyRandomizationKey);
     CHECK(g1.record(kGargoyleKey) == "ARCHIPELAGO");
 }
 
@@ -158,7 +159,8 @@ TEST_CASE("another player's item at a legend item spot shows the generic model",
           "[archipelago][generic-item][levelworld][assets]") {
     const auto root = realRoot();
     const ScopedGenericItemArtRootForTest art(GDL_TEST_ARCHIPELAGO_ART_DIR);
-    GenericLevel g3(root, "G3", 1077, "Key", kOther, ArchipelagoClient::kLegendRandomizationKey);
+    const GenericLevel g3(root, "G3", 1077, "Key", kOther,
+                          ArchipelagoClient::kLegendRandomizationKey);
     CHECK(g3.record(kCemetaryLegend) == "ARCHIPELAGO");
 }
 

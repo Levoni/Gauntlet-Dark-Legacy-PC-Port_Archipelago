@@ -123,7 +123,7 @@ TEST_CASE("with realm unlocks off the crystal that completes a gate in a level a
 TEST_CASE("with realm unlocks on the crystal that completes a gate in a level stays quiet",
           "[game][screens][pickups][archipelago][assets]") {
     CrystalPickup::root();
-    Seed seed(true);
+    const Seed seed(true);
     CrystalPickup f;
     f.collect();
     // The crystal is still counted, but no "gate opened" scroll is queued and nothing is

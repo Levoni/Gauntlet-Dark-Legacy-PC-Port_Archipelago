@@ -54,7 +54,7 @@ struct Fixture {
         client.setOwnSlotForTest(1);
         // Chests are now opt-in: enable chest randomization and list chest location 1 as valid.
         // Harmless for the mode-off and other-level cases (they stay vanilla for other reasons).
-        client.ingestSlotOptionForTest("chest_randomization", "1");
+        ArchipelagoClient::ingestSlotOptionForTest("chest_randomization", "1");
         ArchipelagoClient::ingestValidLocationsForTest("[1]");
         if (item != nullptr) {
             client.cacheAssignmentForTest(1, item);
@@ -75,7 +75,7 @@ struct Fixture {
 
 TEST_CASE("binding an Archipelago level turns the assigned chest into the item",
           "[archipelago][fixtures]") {
-    Fixture f("ap-fixtures-apple", "LEVELS/LEVELG1", true, "Apple");
+    const Fixture f("ap-fixtures-apple", "LEVELS/LEVELG1", true, "Apple");
     REQUIRE(f.world.archipelagoRecord("APPLE") >= 0);
     CHECK(f.chest().instance == kChestInstance);
     CHECK(f.chest().contents == f.world.archipelagoRecord("APPLE"));
@@ -84,21 +84,21 @@ TEST_CASE("binding an Archipelago level turns the assigned chest into the item",
 }
 
 TEST_CASE("a Time Bomb is put in the trapped chest", "[archipelago][fixtures]") {
-    Fixture f("ap-fixtures-bomb", "LEVELS/LEVELG1", true, "Time Bomb");
+    const Fixture f("ap-fixtures-bomb", "LEVELS/LEVELG1", true, "Time Bomb");
     CHECK(f.chest().contents == f.world.archipelagoRecord("TIMEBOMB"));
     CHECK(f.chest().subtype == kTrappedSubtype);
     CHECK(f.chest().info == f.world.archipelagoRecord("CHESTEXP"));
 }
 
 TEST_CASE("binding without Archipelago mode leaves the chest alone", "[archipelago][fixtures]") {
-    Fixture f("ap-fixtures-off", "LEVELS/LEVELG1", false, "Apple");
+    const Fixture f("ap-fixtures-off", "LEVELS/LEVELG1", false, "Apple");
     CHECK(f.chest().info == 0);
     CHECK(f.chest().contents == 1);
     CHECK(f.chest().subtype == kChestSubtype);
 }
 
 TEST_CASE("binding another level leaves the chest alone", "[archipelago][fixtures]") {
-    Fixture f("ap-fixtures-other", "LEVELS/LEVELG2", true, "Apple");
+    const Fixture f("ap-fixtures-other", "LEVELS/LEVELG2", true, "Apple");
     CHECK(f.world.archipelagoRecord("APPLE") >= 0);
     CHECK(f.chest().info == 0);
     CHECK(f.chest().contents == 1);
@@ -107,7 +107,7 @@ TEST_CASE("binding another level leaves the chest alone", "[archipelago][fixture
 TEST_CASE("a rune whose art archive is missing leaves the chest vanilla",
           "[archipelago][fixtures]") {
     // The sample root has no ITEMS/LEVELB, so RUNEB1's archive cannot load.
-    Fixture f("ap-fixtures-no-art", "LEVELS/LEVELG1", true, "Rune B1");
+    const Fixture f("ap-fixtures-no-art", "LEVELS/LEVELG1", true, "Rune B1");
     CHECK_FALSE(f.world.archipelagoArtReachable("RUNEB1"));
     CHECK(f.world.archipelagoArt().empty());
     CHECK(f.chest().info == 0);
@@ -117,7 +117,7 @@ TEST_CASE("a rune whose art archive is missing leaves the chest vanilla",
 TEST_CASE("an art table pointed at a nonexistent archive leaves the chest vanilla",
           "[archipelago][fixtures]") {
     const ScopedArchipelagoArtArchiveForTest art("RUNEB1", "ITEMS/NOPE");
-    Fixture f("ap-fixtures-bad-art", "LEVELS/LEVELG1", true, "Rune B1");
+    const Fixture f("ap-fixtures-bad-art", "LEVELS/LEVELG1", true, "Rune B1");
     CHECK_FALSE(f.world.archipelagoArtReachable("RUNEB1"));
     CHECK(f.chest().info == 0);
     CHECK(f.chest().contents == 1);
@@ -125,7 +125,7 @@ TEST_CASE("an art table pointed at a nonexistent archive leaves the chest vanill
 
 TEST_CASE("a rune assigned after the level loaded keeps its chest vanilla",
           "[archipelago][fixtures]") {
-    Fixture f("ap-fixtures-late-rune", "LEVELS/LEVELG1", true, nullptr, "Rune B1");
+    const Fixture f("ap-fixtures-late-rune", "LEVELS/LEVELG1", true, nullptr, "Rune B1");
     CHECK_FALSE(f.world.archipelagoArtReachable("RUNEB1"));
     CHECK(f.chest().info == 0);
     CHECK(f.chest().contents == 1);
@@ -133,7 +133,7 @@ TEST_CASE("a rune assigned after the level loaded keeps its chest vanilla",
 
 TEST_CASE("an item needing no extra art converts even when assigned after the load",
           "[archipelago][fixtures]") {
-    Fixture f("ap-fixtures-late-apple", "LEVELS/LEVELG1", true, nullptr, "Apple");
+    const Fixture f("ap-fixtures-late-apple", "LEVELS/LEVELG1", true, nullptr, "Apple");
     CHECK(f.world.archipelagoArtReachable("APPLE"));
     CHECK(f.chest().contents == f.world.archipelagoRecord("APPLE"));
 }

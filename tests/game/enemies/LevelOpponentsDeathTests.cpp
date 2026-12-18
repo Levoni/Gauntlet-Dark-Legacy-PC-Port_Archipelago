@@ -77,7 +77,7 @@ struct DeathSoundFixture {
         sounds.beginTick(tick);
         {
             // A fallback scope must not become the enemy's identity.
-            auto scope = audio.soundScope({90, 0, 1}, 1);
+            const auto scope = audio.soundScope({90, 0, 1}, 1);
             opponents.update(0, 0, players, {}, callbacks);
             opponents.gatherLoops();
         }
@@ -97,7 +97,7 @@ TEST_CASE("correcting an earlier Death cue never renumbers a different Death's a
                               {}) == slot);
     }
     const u64 secondInstance = enemies.observe(1)->instance;
-    auto saved = std::make_unique<Enemies::LocalSnapshot>();
+    const auto saved = std::make_unique<Enemies::LocalSnapshot>();
     REQUIRE(enemies.saveLocal(*saved));
     usize commands = 0;
     const SoundPlayer::Capture observe(&fixture.output, [&](const auto&) { ++commands; });
@@ -194,7 +194,7 @@ TEST_CASE("native swarm impact and bomber audio use source lifetimes rather than
         REQUIRE(enemies.algorithmOf(slot) == kSuicideWay);
     }
     const u64 second = enemies.observe(1)->instance;
-    auto saved = std::make_unique<Enemies::LocalSnapshot>();
+    const auto saved = std::make_unique<Enemies::LocalSnapshot>();
     REQUIRE(enemies.saveLocal(*saved));
     SceneSoundEvents sounds;
     sounds.open(117, &output);
@@ -523,7 +523,7 @@ TEST_CASE("waking a floor Death by approach reports its Archipelago location onc
     client.markActive();
     client.setArchipelagoModeSelected(true);
     client.setConnectStateForTest(ArchipelagoClient::ConnectState::Ready);
-    client.ingestValidLocationsForTest(R"([20501])");
+    ArchipelagoClient::ingestValidLocationsForTest(R"([20501])");
     ArchipelagoClient::ingestSlotOptionForTest(ArchipelagoClient::kChestRandomizationKey, "true");
     std::vector<int64_t> sent;
     client.setSendObserverForTest([&](int64_t id) { sent.push_back(id); });
@@ -595,7 +595,7 @@ TEST_CASE("waking a floor Death by a blow reports its Archipelago location once"
     client.markActive();
     client.setArchipelagoModeSelected(true);
     client.setConnectStateForTest(ArchipelagoClient::ConnectState::Ready);
-    client.ingestValidLocationsForTest(R"([20501])");
+    ArchipelagoClient::ingestValidLocationsForTest(R"([20501])");
     ArchipelagoClient::ingestSlotOptionForTest(ArchipelagoClient::kChestRandomizationKey, "true");
     std::vector<int64_t> sent;
     client.setSendObserverForTest([&](int64_t id) { sent.push_back(id); });

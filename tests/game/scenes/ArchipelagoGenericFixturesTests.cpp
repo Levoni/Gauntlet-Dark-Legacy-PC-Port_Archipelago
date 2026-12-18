@@ -64,7 +64,7 @@ struct Fixture {
         client.markActive();
         client.setArchipelagoModeSelected(true);
         client.setOwnSlotForTest(1);
-        client.ingestSlotOptionForTest("chest_randomization", "1");
+        ArchipelagoClient::ingestSlotOptionForTest("chest_randomization", "1");
         ArchipelagoClient::ingestValidLocationsForTest("[1]");
         client.cacheAssignmentForTest(1, std::string(item), player);
         const LevelRef ref{"TEST", 0, "G1", "", std::string{levelDirectory}, "", "", 0};
@@ -79,7 +79,7 @@ struct Fixture {
 TEST_CASE("another player's item turns the chest into the generic model",
           "[archipelago][fixtures][generic-item]") {
     const ScopedGenericItemArtRootForTest art(GDL_TEST_ARCHIPELAGO_ART_DIR);
-    Fixture f("ap-generic-foreign", "LEVELS/LEVELG1", "Key", 2);
+    const Fixture f("ap-generic-foreign", "LEVELS/LEVELG1", "Key", 2);
     REQUIRE(f.world.archipelagoRecord("ARCHIPELAGO") >= 0);
     CHECK(f.chest().instance == kChestInstance);
     CHECK(f.chest().contents == f.world.archipelagoRecord("ARCHIPELAGO"));
@@ -92,7 +92,7 @@ TEST_CASE("an own shard, realm unlock or level unlock turns the chest into the g
     const ScopedGenericItemArtRootForTest art(GDL_TEST_ARCHIPELAGO_ART_DIR);
     for (const char* category : {"Mirror Shard", "Realm Unlock", "Level Unlock"}) {
         CAPTURE(category);
-        Fixture f("ap-generic-own", "LEVELS/LEVELG1", firstOf(category), 1);
+        const Fixture f("ap-generic-own", "LEVELS/LEVELG1", firstOf(category), 1);
         CHECK(f.chest().contents == f.world.archipelagoRecord("ARCHIPELAGO"));
         CHECK(f.chest().contents != f.world.archipelagoRecord("APPLE"));
     }
@@ -101,13 +101,13 @@ TEST_CASE("an own shard, realm unlock or level unlock turns the chest into the g
 TEST_CASE("an own item with an in-game equivalent still converts as before",
           "[archipelago][fixtures][generic-item]") {
     const ScopedGenericItemArtRootForTest art(GDL_TEST_ARCHIPELAGO_ART_DIR);
-    Fixture f("ap-generic-apple", "LEVELS/LEVELG1", "Apple", 1);
+    const Fixture f("ap-generic-apple", "LEVELS/LEVELG1", "Apple", 1);
     CHECK(f.chest().contents == f.world.archipelagoRecord("APPLE"));
 }
 
 TEST_CASE("missing generic art leaves the chest vanilla", "[archipelago][fixtures][generic-item]") {
     const ScopedGenericItemArtRootForTest art(test::scratchDirectory("ap-generic-no-art"));
-    Fixture f("ap-generic-missing", "LEVELS/LEVELG1", "Key", 2);
+    const Fixture f("ap-generic-missing", "LEVELS/LEVELG1", "Key", 2);
     CHECK_FALSE(f.world.archipelagoArtReachable("ARCHIPELAGO"));
     CHECK(f.chest().info == 0);
     CHECK(f.chest().contents == 1);
@@ -115,7 +115,7 @@ TEST_CASE("missing generic art leaves the chest vanilla", "[archipelago][fixture
 
 TEST_CASE("another level's chest is left alone", "[archipelago][fixtures][generic-item]") {
     const ScopedGenericItemArtRootForTest art(GDL_TEST_ARCHIPELAGO_ART_DIR);
-    Fixture f("ap-generic-other", "LEVELS/LEVELG2", "Key", 2);
+    const Fixture f("ap-generic-other", "LEVELS/LEVELG2", "Key", 2);
     CHECK(f.chest().info == 0);
     CHECK(f.chest().contents == 1);
 }

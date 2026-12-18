@@ -90,7 +90,7 @@ TEST_CASE("crystal type locations start 500 above the last level's first id",
 }
 
 TEST_CASE("a fresh state is off and empty", "[archipelago][progression]") {
-    ProgressionState state;
+    const ProgressionState state;
     CHECK(state.access() == ProgressionAccess{});
 }
 

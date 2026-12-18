@@ -72,7 +72,7 @@ TEST_CASE("a local or netplay game keeps the character's own shards",
 
 TEST_CASE("with shard randomization the readers see only the owned items",
           "[game][players][progression-view][archipelago]") {
-    Seed seed(true);
+    const Seed seed(true);
     ArchipelagoClient::ingestItemReceivedForTest(kMountainShard); // order 2
     Relics relics;
     relics.shards = kProvinces; // earned by boss kills
@@ -96,7 +96,7 @@ TEST_CASE("shard orders outside the tower's range are never seen",
 
 TEST_CASE("owned shards are added as newly earned, once",
           "[game][players][progression-view][archipelago]") {
-    Seed seed(true);
+    const Seed seed(true);
     ArchipelagoClient::ingestItemReceivedForTest(kTownShard);
     ArchipelagoClient::ingestItemReceivedForTest(kTempleShard);
     ArchipelagoClient::ingestItemReceivedForTest(kUnderworldShard);
@@ -113,7 +113,7 @@ TEST_CASE("owned shards are added as newly earned, once",
 
 TEST_CASE("relicsSeen leaves every other field untouched",
           "[game][players][progression-view][archipelago]") {
-    Seed seed(true);
+    const Seed seed(true);
     ArchipelagoClient::ingestItemReceivedForTest(kMountainShard);
     Relics relics;
     relics.runes = 0x15;
@@ -133,7 +133,7 @@ TEST_CASE("relicsSeen leaves every other field untouched",
 
 TEST_CASE("with the option on and nothing owned no shard is seen",
           "[game][players][progression-view][archipelago]") {
-    Seed seed(true);
+    const Seed seed(true);
     Relics relics;
     relics.shards = 0xFFFF;
     relics.pendingShards = 0;
@@ -144,7 +144,7 @@ TEST_CASE("with the option on and nothing owned no shard is seen",
 
 TEST_CASE("every character in the party gets the same owned shards",
           "[game][players][progression-view][archipelago]") {
-    Seed seed(true);
+    const Seed seed(true);
     ArchipelagoClient::ingestItemReceivedForTest(kTownShard);
     ArchipelagoClient::ingestItemReceivedForTest(kMountainShard);
     Relics first;

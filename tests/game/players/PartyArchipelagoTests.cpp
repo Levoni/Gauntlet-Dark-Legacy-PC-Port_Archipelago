@@ -46,7 +46,7 @@ TEST_CASE("beating a level with someone standing detects its location",
 
 TEST_CASE("a party of the fallen beats nothing and detects nothing",
           "[game][players][archipelago]") {
-    Detections seen;
+    const Detections seen;
     auto party = twoMembers();
     party[0].fallen = true;
     party[1].fallen = true;
@@ -55,7 +55,7 @@ TEST_CASE("a party of the fallen beats nothing and detects nothing",
 }
 
 TEST_CASE("levels outside the seed or the 51 detect nothing", "[game][players][archipelago]") {
-    Detections seen;
+    const Detections seen;
     auto party = twoMembers();
     recordLevelBeaten(party, 7, 2, 0, 0);  // the cemetery: not in this seed
     recordLevelBeaten(party, 12, 0, 0, 0); // a secret level
@@ -65,7 +65,7 @@ TEST_CASE("levels outside the seed or the 51 detect nothing", "[game][players][a
 
 TEST_CASE("without Archipelago mode a beaten level detects nothing",
           "[game][players][archipelago]") {
-    Detections seen(false);
+    const Detections seen(false);
     auto party = twoMembers();
     CHECK(recordLevelBeaten(party, 7, 0, 0, 0) == 2);
     CHECK(seen.ids.empty());

@@ -68,7 +68,7 @@ void earnTownOwnMountain(Relics& relics) {
 
 TEST_CASE("the inventory panel shows the owned shards with the option on",
           "[game][players][progression-view][archipelago][inventory]") {
-    Seed seed(true);
+    const Seed seed(true);
     ClassProgress progress;
     earnTownOwnMountain(progress.relics);
     CHECK(InventoryContents::of(progress).shards == orderBit(kMountainWorld));
@@ -76,7 +76,7 @@ TEST_CASE("the inventory panel shows the owned shards with the option on",
 
 TEST_CASE("the inventory panel shows the session shards with the option off too",
           "[game][players][progression-view][archipelago][inventory]") {
-    Seed seed(false);
+    const Seed seed(false);
     ClassProgress progress;
     earnTownOwnMountain(progress.relics);
     CHECK(InventoryContents::of(progress).shards == orderBit(kMountainWorld));
@@ -84,7 +84,7 @@ TEST_CASE("the inventory panel shows the session shards with the option off too"
 
 TEST_CASE("Sumner counts a guardian beaten by the owned shard with the option on",
           "[game][players][progression-view][archipelago][hints]") {
-    Seed seed(true);
+    const Seed seed(true);
     std::vector<ClassProgress> party(2);
     earnTownOwnMountain(party[0].relics);
     const HintKnowledge knowledge = HintKnowledge::ofParty(party);
@@ -93,7 +93,7 @@ TEST_CASE("Sumner counts a guardian beaten by the owned shard with the option on
 
 TEST_CASE("Sumner counts a guardian beaten by the session shard with the option off too",
           "[game][players][progression-view][archipelago][hints]") {
-    Seed seed(false);
+    const Seed seed(false);
     std::vector<ClassProgress> party(2);
     earnTownOwnMountain(party[0].relics);
     const HintKnowledge knowledge = HintKnowledge::ofParty(party);
@@ -102,7 +102,7 @@ TEST_CASE("Sumner counts a guardian beaten by the session shard with the option 
 
 TEST_CASE("Sumner's open temple follows the owned province shards with the option on",
           "[game][players][progression-view][archipelago][hints]") {
-    Seed seed(true);
+    const Seed seed(true);
     std::vector<ClassProgress> party(1);
     party[0].relics.shards = kProvinces; // earned, none owned
     CHECK((HintKnowledge::ofParty(party).worldsOpen & (1U << kTempleWorld)) == 0);
@@ -116,7 +116,7 @@ TEST_CASE("Sumner's open temple follows the owned province shards with the optio
 
 TEST_CASE("Sumner's open temple follows the session province shards with the option off too",
           "[game][players][progression-view][archipelago][hints]") {
-    Seed seed(false);
+    const Seed seed(false);
     std::vector<ClassProgress> party(1);
     party[0].relics.shards = kProvinces; // earned locally: not the answer in a session
     CHECK((HintKnowledge::ofParty(party).worldsOpen & (1U << kTempleWorld)) == 0);
@@ -130,7 +130,7 @@ TEST_CASE("Sumner's open temple follows the session province shards with the opt
 
 TEST_CASE("the rune meter follows the owned temple shard with the option on",
           "[game][players][progression-view][archipelago][rune-meter]") {
-    Seed seed(true);
+    const Seed seed(true);
     std::array<PartyMember, 1> party{};
     party[0].save.progress().relics.shards = orderBit(kTempleWorld); // earned, not owned
     CHECK_FALSE(RuneMeter::eligible(0, kTownWorld, party));
@@ -142,7 +142,7 @@ TEST_CASE("the rune meter follows the owned temple shard with the option on",
 
 TEST_CASE("the rune meter follows the session temple shard with the option off too",
           "[game][players][progression-view][archipelago][rune-meter]") {
-    Seed seed(false);
+    const Seed seed(false);
     std::array<PartyMember, 1> party{};
     party[0].save.progress().relics.shards = orderBit(kTempleWorld); // earned, not owned
     CHECK_FALSE(RuneMeter::eligible(0, kTownWorld, party));
@@ -154,7 +154,7 @@ TEST_CASE("the rune meter follows the session temple shard with the option off t
 
 TEST_CASE("the party status box shows the owned shard keys with the option on",
           "[game][players][progression-view][archipelago][party-hud]") {
-    Seed seed(true);
+    const Seed seed(true);
     std::array<PlayerRuntime, 1> players;
     CharacterSave save;
     save.name = "ONE";
@@ -165,7 +165,7 @@ TEST_CASE("the party status box shows the owned shard keys with the option on",
 
 TEST_CASE("the party status box shows the session shard keys with the option off too",
           "[game][players][progression-view][archipelago][party-hud]") {
-    Seed seed(false);
+    const Seed seed(false);
     std::array<PlayerRuntime, 1> players;
     CharacterSave save;
     save.name = "ONE";
@@ -227,7 +227,7 @@ struct BossFixture {
 
 TEST_CASE("a boss's fall does not earn a shard for standing players with the option on",
           "[game][players][progression-view][archipelago][boss-sequence]") {
-    Seed seed(true);
+    const Seed seed(true);
     ArchipelagoClient::ingestItemReceivedForTest(kMountainShardItem); // an unrelated owned shard
     BossFixture f;
     f.players[1].life = PlayerLife::InTower;
@@ -240,7 +240,7 @@ TEST_CASE("a boss's fall does not earn a shard for standing players with the opt
 
 TEST_CASE("a boss's fall leaves the local shards alone with the option off too",
           "[game][players][progression-view][archipelago][boss-sequence]") {
-    Seed seed(false);
+    const Seed seed(false);
     BossFixture f;
     f.players[1].life = PlayerLife::InTower;
     f.sequence.fallen(Vec3{0}, f.bosses, f.players);

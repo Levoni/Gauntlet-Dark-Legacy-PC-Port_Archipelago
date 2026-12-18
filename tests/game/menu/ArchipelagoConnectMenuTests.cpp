@@ -134,7 +134,7 @@ TEST_CASE("Connect refuses incomplete details and says why", "[archipelago][menu
 }
 
 TEST_CASE("validation covers the address, port and player name", "[archipelago][menu]") {
-    ArchipelagoConnection ok{"localhost", "38281", "Levon", ""};
+    const ArchipelagoConnection ok{"localhost", "38281", "Levon", ""};
     CHECK_FALSE(ArchipelagoConnectMenu::validate(ok).has_value());
 
     auto bad = ok;
@@ -196,7 +196,7 @@ TEST_CASE("an address that carries its own scheme or port is rejected", "[archip
 TEST_CASE("the loading label names the server and hides the password", "[archipelago][menu]") {
     const auto label = connectingLabel({"localhost", "38281", "Ann", "secret"});
     CHECK(label == "Connecting to localhost, port 38281...");
-    CHECK(label.find("secret") == std::string::npos);
+    CHECK_FALSE(label.contains("secret"));
 }
 
 TEST_CASE("the loading label only uses characters the title font can draw", "[archipelago][menu]") {
