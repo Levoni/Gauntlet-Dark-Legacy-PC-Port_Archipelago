@@ -153,6 +153,7 @@ add_executable(tests
     game/level/BreakablesCheckpointTests.cpp
     game/level/BreakablesArchipelagoTests.cpp
     game/level/ArchipelagoTakenPickupTests.cpp
+    game/level/ArchipelagoPickupMessageTests.cpp
     game/level/SafeRocksCheckpointTests.cpp
     game/level/StaticSceneryCheckpointTests.cpp
     game/level/RubbleCheckpointTests.cpp
@@ -299,6 +300,9 @@ add_executable(tests
     engine/archipelago/ApDataPackageTests.cpp
     engine/archipelago/ApSessionTests.cpp
     engine/archipelago/ArchipelagoClientSessionTests.cpp
+    engine/archipelago/ItemPriorityTests.cpp
+    engine/archipelago/ReceivedLedgerSenderTests.cpp
+    engine/archipelago/ArchipelagoClientSenderTests.cpp
     engine/assets/ObjectMaterialTests.cpp
     engine/world/AssetAuditTests.cpp
     engine/assets/NativeDataAuditTests.cpp
@@ -579,6 +583,9 @@ add_executable(tests
     game/mechanics/MechanicsFacadeTests.cpp
     game/hud/PickupHudTests.cpp
     game/hud/ItemReceiptLogTests.cpp
+    game/hud/ItemMessagePanelTests.cpp
+    game/hud/ReceiptMessagesTests.cpp
+    game/hud/PartyHudMessagesTests.cpp
     game/hud/BossMeterTests.cpp
     game/hud/ChallengeHudTests.cpp
     game/hud/RuneMeterTests.cpp
@@ -617,6 +624,7 @@ add_executable(tests
     game/tower/TowerWelcomeTests.cpp
     game/party/PartyPickupsTests.cpp
     game/party/ReceivedItemApplierTests.cpp
+    game/party/ReceivedItemMessageTests.cpp
     game/level/LevelFixturesTests.cpp
     game/scenes/PartyPickupsArchipelagoTests.cpp
     game/scenes/PartyPickupsGenericItemTests.cpp

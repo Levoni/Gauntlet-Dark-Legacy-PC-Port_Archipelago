@@ -414,6 +414,10 @@ add_library(game STATIC
     hud/PickupHud.cpp
     hud/ItemReceiptLog.h
     hud/ItemReceiptLog.cpp
+    hud/ItemMessagePanel.h
+    hud/ItemMessagePanel.cpp
+    hud/ReceiptMessages.h
+    hud/ReceiptMessages.cpp
     hud/BossMeter.h
     hud/BossMeter.cpp
     bosses/BossVictory.h

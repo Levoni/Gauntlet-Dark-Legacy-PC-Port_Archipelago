@@ -26,6 +26,7 @@ set_target_properties(engine_base PROPERTIES FOLDER "engine")
 add_library(engine STATIC
     archipelago/ArchipelagoClient.h
     archipelago/ArchipelagoClient.cpp
+    archipelago/ItemPriority.h
     archipelago/CheckedLocations.h
     archipelago/CheckedLocations.cpp
     archipelago/ProgressionItems.h

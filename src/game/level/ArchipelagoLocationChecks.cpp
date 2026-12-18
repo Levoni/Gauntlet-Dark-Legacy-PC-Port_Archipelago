@@ -3,6 +3,7 @@
 #include "engine/archipelago/ArchipelagoClient.h"
 
 #include "game/hud/PartyHud.h"
+#include "game/hud/ReceiptMessages.h"
 #include "game/level/Breakables.h"
 #include "game/level/Chests.h"
 
@@ -100,12 +101,13 @@ void logTakenPickupReceipt(PartyHud& hud, s32 player, std::string_view levelName
     if (location == nullptr) {
         return;
     }
-    const std::string name =
-        archipelago::ArchipelagoClient::current()->assignedItemName(location->archipelagoId);
-    if (name.empty()) {
+    const auto* const client = archipelago::ArchipelagoClient::current();
+    const auto assigned = client->assignment(location->archipelagoId);
+    if (!assigned || assigned->itemName.empty()) {
         return; // not scouted yet, so not randomized from this client's knowledge either
     }
-    hud.receipts().record(player, name, 1);
+    hud.receipts().record(player, assigned->itemName, 1);
+    hud.messages().record(pickupMessage(*assigned, client->localSlot(), client->playerList()));
 }
 
 } // namespace gdl::game
