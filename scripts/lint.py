@@ -377,7 +377,7 @@ def main(argv=None) -> int:
           f"{args.profile} profile", flush=True)
     if EXCLUDED_CHECKS:
         print(f"{len(EXCLUDED_CHECKS)} checks this clang-tidy knows beyond CI's are off "
-              f"(see {CHECK_BASELINE.relative_to(ROOT).as_posix()})", flush=True)
+              f"(see scripts/{CHECK_BASELINE.name})", flush=True)
     seen: set[str] = set()
     ordered: list[str] = []
     hits = 0

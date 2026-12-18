@@ -90,6 +90,22 @@ class ExclusionTests(unittest.TestCase):
             self.assertEqual(lint.EXCLUDED_CHECKS, ["z-new"])
         self.assertIn("1 checks this clang-tidy knows beyond CI's are off", out.getvalue())
 
+    def test_the_notice_works_when_the_lint_root_is_elsewhere(self):
+        # Other tests point ROOT at a scratch tree; on a machine with clang-tidy installed the
+        # notice still prints, and must not depend on where the baseline lives.
+        with tempfile.TemporaryDirectory() as directory:
+            units = [pathlib.Path(directory) / "src" / "0.cpp"]
+            with mock.patch.object(lint, "ROOT", pathlib.Path(directory)), \
+                 mock.patch.object(lint, "find_clang_tidy", return_value="clang-tidy"), \
+                 mock.patch.object(lint, "translation_units", return_value=units), \
+                 mock.patch.object(lint, "read_baseline", return_value={"a-one"}), \
+                 mock.patch.object(lint, "known_checks", return_value=["a-one", "z-new"]), \
+                 mock.patch.object(lint, "run_one", return_value=[]), \
+                 mock.patch.object(lint, "EXCLUDED_CHECKS", []), \
+                 contextlib.redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(lint.main([]), 0)
+        self.assertIn("(see scripts/clang-tidy-checks.txt)", out.getvalue())
+
 
 class WriteBaselineTests(unittest.TestCase):
     def test_writes_a_header_and_the_sorted_unique_checks(self):
