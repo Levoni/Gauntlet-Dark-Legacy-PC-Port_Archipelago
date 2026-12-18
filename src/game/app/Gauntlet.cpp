@@ -286,9 +286,11 @@ void Gauntlet::onUpdate(f64 deltaSeconds) {
                 try {
                     ap->loadCheckedLocations(
                         readTextFile(m_config.saveDirectory() / "archipelago-checked.json"));
-                } catch (const std::exception&) {
+                } catch (const std::exception& e) {
                     // No prior file (first run) or unreadable: start fresh. loadCheckedLocations
                     // also self-rejects a payload whose seed/slot does not match the bound session.
+                    log::trace("Archipelago: no checked locations loaded ({}); starting fresh",
+                               e.what());
                 }
                 try {
                     ap->loadReceivedLedger(

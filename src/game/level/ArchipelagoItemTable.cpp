@@ -12,7 +12,7 @@ namespace {
 // activeType, activeOff, activeOn, choices.
 // clang-format off
 const std::vector<ItemInfo>& table() {
-    static const std::vector<ItemInfo> items = {
+    static const std::vector<ItemInfo> kItems = {
         {1, 5, "ACIDICON", 0.5f, 2.0f, 0.0f, 0.0f, 1, 0U, {0.0f, 0.0f, 0.0f}, 0U, 4U, 0, -1, 0, 16, 0, 90, {}},
         {1, 3, "APPLE", 0.5f, 2.0f, 0.0f, 0.0f, 1, 0U, {0.0f, 0.0f, 0.0f}, 0U, 0U, 25, -2, 1, 16, 0, 0, {}},
         {1, 3, "BADMEAT", 0.5f, 2.0f, 0.0f, 0.0f, 1, 0U, {0.0f, 0.0f, 0.0f}, 0U, 0U, -100, -2, 2, 16, 0, 0, {}},
@@ -100,7 +100,7 @@ const std::vector<ItemInfo>& table() {
         {1, 5, "XBOWICON", 0.5f, 2.0f, 0.0f, 0.0f, 1, 0U, {0.0f, 0.0f, 0.0f}, 0U, 1048576U, 5, -1, 0, 16, 0, -1, {}},
         {1, 9, "XRAYICON", 0.5f, 2.0f, 0.0f, 0.0f, 1, 0U, {0.0f, 0.0f, 0.0f}, 0U, 2U, 0, -1, 0, 16, 0, 120, {}},
     };
-    return items;
+    return kItems;
 }
 // clang-format on
 

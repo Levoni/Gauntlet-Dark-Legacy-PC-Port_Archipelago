@@ -102,7 +102,7 @@ void applyPendingReceipts(std::span<PlayerRuntime> players, PartyHud& hud,
     std::vector<ReceivedRecipient> recipients;
     for (PlayerRuntime& runtime : players) {
         if (!runtime.departed) {
-            recipients.push_back({&runtime.actor.save(), static_cast<s32>(runtime.actor.player()),
+            recipients.push_back({&runtime.actor.save(), runtime.actor.player(),
                                   runtime.life == PlayerLife::Standing, &runtime.entrySave});
         }
     }

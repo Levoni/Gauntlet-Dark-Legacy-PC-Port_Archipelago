@@ -75,6 +75,11 @@ class CleanCache:
         self.identity.update(f"profile={profile}\0".encode())
         self.directory.mkdir(parents=True, exist_ok=True)
 
+    def add_identity(self, text: str) -> None:
+        """Folds another setting that changes the diagnostics into every key; call before
+        the first key()."""
+        self.identity.update(f"{text}\0".encode())
+
     def file_hash(self, path: pathlib.Path) -> bytes:
         stat = path.stat()
         stamp = stat.st_mtime_ns, stat.st_size

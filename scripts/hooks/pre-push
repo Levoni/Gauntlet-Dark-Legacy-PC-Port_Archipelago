@@ -17,7 +17,24 @@ import pathlib
 import subprocess
 import sys
 
-ROOT = pathlib.Path(__file__).resolve().parents[2]
+def checkout_root():
+    """The checkout git runs the hook in, a worktree included. An installed copy lives in the
+    main repository's .git/hooks, so its own location would point at the main checkout even
+    when the push comes from a worktree. Falls back to the checkout holding this file."""
+    try:
+        top = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True,
+                             text=True, check=False)
+    except OSError:
+        top = None
+    if top is not None and top.returncode == 0 and top.stdout.strip():
+        path = pathlib.Path(top.stdout.strip()).resolve()
+        if (path / "scripts" / "lint.py").is_file():
+            return path
+    return pathlib.Path(__file__).resolve().parents[2]
+
+
+ROOT = checkout_root()
+TRACKED = ROOT / "scripts" / "hooks" / "pre-push"
 LINT = ROOT / "scripts" / "lint.py"
 sys.path.insert(0, str(ROOT / "scripts"))  # the top-level helpers
 import process_tree  # noqa: E402  the path above makes it importable
@@ -37,12 +54,41 @@ def pushed_ranges(lines):
     return ranges
 
 
-def base_for(base, head, git="git"):
-    """The remote's old tip when it exists locally; otherwise where head left origin/main."""
+def nearest_remote_base(remote, head, git="git"):
+    """Where head left the closest branch of `remote`: the merge base, among all of that
+    remote's tracking branches, with the fewest commits between it and head. A new branch
+    then lints only its own commits, also on a fork whose work is not on origin/main."""
+    refs = subprocess.run([git, "for-each-ref", "--format=%(refname)", f"refs/remotes/{remote}/"],
+                          cwd=ROOT, capture_output=True, text=True, check=False)
+    best = None
+    for ref in sorted(refs.stdout.split()) if refs.returncode == 0 else []:
+        if ref.endswith("/HEAD"):
+            continue
+        merge_base = subprocess.run([git, "merge-base", ref, head], cwd=ROOT,
+                                    capture_output=True, text=True, check=False)
+        if merge_base.returncode != 0 or not merge_base.stdout.strip():
+            continue
+        count = subprocess.run([git, "rev-list", "--count", f"{merge_base.stdout.strip()}..{head}"],
+                               cwd=ROOT, capture_output=True, text=True, check=False)
+        if count.returncode != 0:
+            continue
+        candidate = (int(count.stdout.strip()), merge_base.stdout.strip())
+        if best is None or candidate[0] < best[0]:
+            best = candidate
+    return best[1] if best else None
+
+
+def base_for(base, head, git="git", remote=None):
+    """The remote's old tip when it exists locally; otherwise where head left the nearest
+    branch of the remote being pushed to; otherwise where head left origin/main."""
     if base is not None:
         if subprocess.run([git, "cat-file", "-e", f"{base}^{{commit}}"], cwd=ROOT,
                           capture_output=True, check=False).returncode == 0:
             return base
+    if remote:
+        nearest = nearest_remote_base(remote, head, git)
+        if nearest:
+            return nearest
     merge_base = subprocess.run([git, "merge-base", "origin/main", head], cwd=ROOT,
                                 capture_output=True, text=True, check=False)
     if merge_base.returncode == 0 and merge_base.stdout.strip():
@@ -72,12 +118,23 @@ def run_lint(arguments, watched=None):
     return code
 
 
+def is_installed_copy(hook=None, tracked=None):
+    """True when this file is a copy (in .git/hooks) of the checkout's tracked hook."""
+    hook = pathlib.Path(hook or __file__).resolve()
+    tracked = pathlib.Path(tracked or TRACKED)
+    return tracked.is_file() and tracked.resolve() != hook
+
+
 def main():
+    if is_installed_copy():
+        # Run the pushing checkout's own hook, so an installed copy never goes stale.
+        return subprocess.run([sys.executable, str(TRACKED), *sys.argv[1:]], check=False).returncode
     if os.environ.get("GDL_SKIP_LINT") == "1":
         print("pre-push: lint skipped by GDL_SKIP_LINT=1", file=sys.stderr)
         return 0
+    remote = sys.argv[1] if len(sys.argv) > 1 else None  # git passes the remote's name first
     for base, head in pushed_ranges(sys.stdin):
-        start = base_for(base, head)
+        start = base_for(base, head, remote=remote)
         if start is None:
             print("pre-push: no base to compare against; linting is skipped for this ref",
                   file=sys.stderr)

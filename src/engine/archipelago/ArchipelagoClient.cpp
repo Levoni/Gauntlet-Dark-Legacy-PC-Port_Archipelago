@@ -55,15 +55,26 @@ constexpr ItemPriority kUseful = ItemPriority::Useful;
 constexpr ItemPriority kProgression = ItemPriority::Progression;
 constexpr ItemPriority kTrap = ItemPriority::Trap;
 
-// Static instance for callback access
-std::atomic<ArchipelagoClient*> g_instance{nullptr};
+// The process-wide state behind the static entry points.
+struct ClientGlobals {
+    std::atomic<ArchipelagoClient*> instance{nullptr}; // the active client, for the callbacks
+    ArchipelagoClient* session = nullptr; // the leaked session client once session() has run
+    std::function<std::unique_ptr<ap::Transport>()> transportFactory; // TEST ONLY, game thread
+    std::filesystem::path dataPackageDirOverride;                     // TEST ONLY, game thread
+    std::function<void(int64_t)> detectionObserver;                   // TEST ONLY, game thread
+};
 
-std::function<std::unique_ptr<ap::Transport>()> g_transportFactory; // TEST ONLY, game thread
-std::filesystem::path g_dataPackageDirOverride;                     // TEST ONLY, game thread
+// Leaked like the session client (see session()): the network thread's callbacks may read it
+// until the process exits, so it must outlive static destruction.
+ClientGlobals& globals() {
+    // NOLINTNEXTLINE(cppcoreguidelines-owning-memory)
+    static auto* const kState = new ClientGlobals();
+    return *kState;
+}
 
 std::unique_ptr<ap::Transport> makeTransport() {
-    if (g_transportFactory) {
-        return g_transportFactory();
+    if (globals().transportFactory) {
+        return globals().transportFactory();
     }
     return std::make_unique<ap::IxTransport>();
 }
@@ -71,18 +82,12 @@ std::unique_ptr<ap::Transport> makeTransport() {
 // Where data packages are cached: the same folder the previous library used, so existing files stay
 // valid.
 std::filesystem::path dataPackageDir() {
-    if (!g_dataPackageDirOverride.empty()) {
-        return g_dataPackageDirOverride;
+    if (!globals().dataPackageDirOverride.empty()) {
+        return globals().dataPackageDirOverride;
     }
     std::error_code ec;
     return std::filesystem::current_path(ec) / ".datapkg-cache";
 }
-
-// The leaked session client once session() has run (game thread only).
-ArchipelagoClient* g_session = nullptr;
-
-std::function<void(int64_t)> g_detectionObserver; // TEST ONLY, game thread
-std::function<void()> g_goalObserver;             // TEST ONLY, game thread
 
 // ASCII case-insensitive string equality.
 bool equalsIgnoreCase(std::string_view a, std::string_view b) {
@@ -93,7 +98,7 @@ bool equalsIgnoreCase(std::string_view a, std::string_view b) {
 
 // Clears the active instance only if it is client.
 void clearIfActive(ArchipelagoClient* client) {
-    g_instance.compare_exchange_strong(client, nullptr);
+    globals().instance.compare_exchange_strong(client, nullptr);
 }
 
 // Adds entry to ids when it is an integer location id; other entries are ignored.
@@ -139,13 +144,13 @@ struct LocationRow {
 // id, level-specific instance id, level code, minimum party size, realm and type. Generated from
 // assets/unpacked by tools/archipelago/gen_archipelago_locations.py; ids are level index * 500 + the
 // location's place in its level, so never reorder levels. Regenerate instead of editing by hand.
-constexpr LocationRow LOCATION_ROWS[] = {
+constexpr auto kLocationRows = std::to_array<LocationRow>({
 #include "engine/archipelago/ArchipelagoLocations.inc"
-};
+});
 
 std::map<std::string, LocationInfo> buildLocationMap() {
     std::map<std::string, LocationInfo> locations;
-    for (const auto& [key, row] : LOCATION_ROWS) {
+    for (const auto& [key, row] : kLocationRows) {
         locations.emplace(std::string(key),
                           LocationInfo{std::string(row.name), row.archipelagoId,
                                        row.localGameInstanceId, std::string(row.level),
@@ -154,7 +159,7 @@ std::map<std::string, LocationInfo> buildLocationMap() {
     return locations;
 }
 
-const std::map<std::string, LocationInfo> LOCATION_NAME_TO_ID = buildLocationMap();
+const std::map<std::string, LocationInfo> kLocationNameToId = buildLocationMap();
 
 // A slot data toggle: a JSON boolean, or an integer where non-zero is on (Archipelago serializes
 // Toggle options as 0 or 1). nullopt when the text is neither.
@@ -185,6 +190,8 @@ std::optional<bool> parseToggle(const std::string& json) {
 // with the next free id and never reuse or reorder ids.
 //
 // Only accessed through the static accessors getItemMapping() and getAllItemMappings().
+// tools/archipelago/gen_archipelago_items.py and its test find this table by name.
+// NOLINTNEXTLINE(readability-identifier-naming)
 const std::map<std::string, ItemMapping> ITEM_NAME_TO_MAPPING = {
     // gold treasure (type 1, subtype 1)
     {"Gold Bar", {"Gold Bar", 1000, kTypePowerup, kSubGold, "TREAS_BAR1", kFiller}},
@@ -300,7 +307,7 @@ std::map<std::string, ItemMapping> buildProgressionMappings() {
     return mappings;
 }
 
-const std::map<std::string, ItemMapping> PROGRESSION_ITEM_MAPPINGS = buildProgressionMappings();
+const std::map<std::string, ItemMapping> kProgressionItemMappings = buildProgressionMappings();
 
 } // namespace
 
@@ -311,7 +318,7 @@ bool ArchipelagoClient::init(const std::string& gameName, const std::string& ser
         return false;
     }
 
-    g_instance.store(this);
+    globals().instance.store(this);
 
     try {
         // Connection details are recorded now; no socket opens until start().
@@ -456,7 +463,7 @@ std::set<int64_t> ArchipelagoClient::scoutableLocationIds() const {
     const bool legendsOn = m_legendRandomization.load();
     const bool barrelsOn = m_barrelRandomization.load();
     const std::scoped_lock lock(m_validMutex);
-    for (const auto& [name, info] : LOCATION_NAME_TO_ID) {
+    for (const auto& [name, info] : kLocationNameToId) {
         const bool swappable =
             (chestsOn && info.type == kLocationTypeChest) || info.type == kLocationTypeRunestone ||
             (keysOn &&
@@ -614,7 +621,7 @@ std::vector<PendingItem> ArchipelagoClient::takePendingItems() {
 }
 
 const ItemMapping* ArchipelagoClient::findItemMappingById(int64_t itemId) {
-    static const std::unordered_map<int64_t, const ItemMapping*> byId = [] {
+    static const std::unordered_map<int64_t, const ItemMapping*> kById = [] {
         std::unordered_map<int64_t, const ItemMapping*> table;
         for (const auto& [name, mapping] : getAllItemMappings()) {
             table.emplace(mapping.archipelagoId, &mapping);
@@ -624,8 +631,8 @@ const ItemMapping* ArchipelagoClient::findItemMappingById(int64_t itemId) {
         }
         return table;
     }();
-    const auto found = byId.find(itemId);
-    return found == byId.end() ? nullptr : found->second;
+    const auto found = kById.find(itemId);
+    return found == kById.end() ? nullptr : found->second;
 }
 
 bool ArchipelagoClient::connectedForGoal() const {
@@ -641,8 +648,8 @@ void ArchipelagoClient::completeStory() {
         return;
     }
 
-    if (g_goalObserver) {
-        g_goalObserver();
+    if (m_goalObserver) {
+        m_goalObserver();
         return;
     }
 
@@ -770,7 +777,7 @@ void ArchipelagoClient::forEachLevelLocation(
     std::string_view levelName, int32_t type, int slot, bool logSkips,
     const std::function<void(const std::string&, const LocationInfo&, const ItemMapping*)>& visit)
     const {
-    for (const auto& [name, location] : LOCATION_NAME_TO_ID) {
+    for (const auto& [name, location] : kLocationNameToId) {
         if (location.type != type) {
             continue; // another kind of location; barrels are not item-swapped yet
         }
@@ -811,9 +818,9 @@ std::vector<std::string> ArchipelagoClient::assignedRecordNames(std::string_view
 }
 
 const ItemMapping& ArchipelagoClient::genericItemMapping() {
-    static const ItemMapping mapping{"Archipelago Item", 0,      kTypePowerup, kSubNoEffect,
-                                     "ARCHIPELAGO",      kFiller};
-    return mapping;
+    static const ItemMapping kMapping{"Archipelago Item", 0,      kTypePowerup, kSubNoEffect,
+                                      "ARCHIPELAGO",      kFiller};
+    return kMapping;
 }
 
 std::string_view ArchipelagoClient::swapBlockedReason(int32_t type,
@@ -855,7 +862,7 @@ void ArchipelagoClient::forEachGenericLocation(
     if (std::ranges::find(kSwapTypes, type) == kSwapTypes.end()) {
         return; // beat-level, crystal-type and mirror-shard checks are not physical spots
     }
-    for (const auto& [name, location] : LOCATION_NAME_TO_ID) {
+    for (const auto& [name, location] : kLocationNameToId) {
         if (location.type == type && equalsIgnoreCase(location.level, levelName) &&
             swapBlockedReason(type, location).empty() && wantsGenericArt(location, slot)) {
             visit(name, location);
@@ -972,7 +979,7 @@ void ArchipelagoClient::pollScouts() {
 }
 
 void ArchipelagoClient::onItemClear() {
-    ArchipelagoClient* const self = g_instance.load();
+    ArchipelagoClient* const self = globals().instance.load();
     if (self == nullptr) {
         return;
     }
@@ -1010,7 +1017,7 @@ void ArchipelagoClient::onItemClear() {
 }
 
 void ArchipelagoClient::onItemReceived(int64_t itemId, bool notifyPlayer) {
-    ArchipelagoClient* const self = g_instance.load();
+    ArchipelagoClient* const self = globals().instance.load();
     if (self == nullptr) {
         return;
     }
@@ -1027,7 +1034,7 @@ void ArchipelagoClient::onItemReceived(int64_t itemId, bool notifyPlayer) {
 }
 
 void ArchipelagoClient::onLocationChecked(int64_t locationId) {
-    if (g_instance.load() == nullptr) {
+    if (globals().instance.load() == nullptr) {
         return;
     }
     log::info("Archipelago: Location checked - LocationID: {}", locationId);
@@ -1035,7 +1042,7 @@ void ArchipelagoClient::onLocationChecked(int64_t locationId) {
 }
 
 void ArchipelagoClient::onValidLocations(const std::string& json) {
-    ArchipelagoClient* const self = g_instance.load();
+    ArchipelagoClient* const self = globals().instance.load();
     if (self == nullptr) {
         return;
     }
@@ -1061,7 +1068,7 @@ void ArchipelagoClient::ingestItemClearForTest() {
 
 void ArchipelagoClient::applyOption(ProgressionState::Option option, std::string_view key,
                                     const std::string& json) {
-    ArchipelagoClient* const self = g_instance.load();
+    ArchipelagoClient* const self = globals().instance.load();
     if (self == nullptr) {
         return;
     }
@@ -1087,7 +1094,7 @@ void ArchipelagoClient::onShardOption(const std::string& json) {
 }
 
 void ArchipelagoClient::onGargoyleKeyOption(const std::string& json) {
-    ArchipelagoClient* const self = g_instance.load();
+    ArchipelagoClient* const self = globals().instance.load();
     if (self == nullptr) {
         return;
     }
@@ -1103,7 +1110,7 @@ void ArchipelagoClient::onGargoyleKeyOption(const std::string& json) {
 }
 
 void ArchipelagoClient::onLegendOption(const std::string& json) {
-    ArchipelagoClient* const self = g_instance.load();
+    ArchipelagoClient* const self = globals().instance.load();
     if (self == nullptr) {
         return;
     }
@@ -1118,7 +1125,7 @@ void ArchipelagoClient::onLegendOption(const std::string& json) {
 }
 
 void ArchipelagoClient::onBarrelOption(const std::string& json) {
-    ArchipelagoClient* const self = g_instance.load();
+    ArchipelagoClient* const self = globals().instance.load();
     if (self == nullptr) {
         return;
     }
@@ -1133,7 +1140,7 @@ void ArchipelagoClient::onBarrelOption(const std::string& json) {
 }
 
 void ArchipelagoClient::onChestOption(const std::string& json) {
-    ArchipelagoClient* const self = g_instance.load();
+    ArchipelagoClient* const self = globals().instance.load();
     if (self == nullptr) {
         return;
     }
@@ -1153,7 +1160,7 @@ void (*ArchipelagoClient::optionHandler(std::string_view key))(const std::string
         std::string_view key;
         void (*handler)(const std::string&);
     };
-    static constexpr Entry kTable[] = {
+    static constexpr auto kTable = std::to_array<Entry>({
         {kLevelUnlockItemsKey, &ArchipelagoClient::onLevelUnlockOption},
         {kRealmUnlockItemsKey, &ArchipelagoClient::onRealmUnlockOption},
         {kShardRandomizationKey, &ArchipelagoClient::onShardOption},
@@ -1161,7 +1168,7 @@ void (*ArchipelagoClient::optionHandler(std::string_view key))(const std::string
         {kLegendRandomizationKey, &ArchipelagoClient::onLegendOption},
         {kBarrelRandomizationKey, &ArchipelagoClient::onBarrelOption},
         {kChestRandomizationKey, &ArchipelagoClient::onChestOption},
-    };
+    });
     for (const Entry& entry : kTable) {
         if (entry.key == key) {
             return entry.handler;
@@ -1185,7 +1192,7 @@ void ArchipelagoClient::ingestItemReceivedForTest(int64_t itemId) {
 }
 
 void ArchipelagoClient::onLocationInfo(const std::vector<ap::ScoutedLocation>& items) {
-    ArchipelagoClient* const self = g_instance.load();
+    ArchipelagoClient* const self = globals().instance.load();
     if (self == nullptr) {
         return;
     }
@@ -1213,8 +1220,8 @@ const ItemMapping* ArchipelagoClient::getItemMapping(const std::string& itemName
     if (it != ITEM_NAME_TO_MAPPING.end()) {
         return &it->second;
     }
-    const auto progression = PROGRESSION_ITEM_MAPPINGS.find(itemName);
-    return progression == PROGRESSION_ITEM_MAPPINGS.end() ? nullptr : &progression->second;
+    const auto progression = kProgressionItemMappings.find(itemName);
+    return progression == kProgressionItemMappings.end() ? nullptr : &progression->second;
 }
 
 const std::map<std::string, ItemMapping>& ArchipelagoClient::getAllItemMappings() {
@@ -1222,18 +1229,18 @@ const std::map<std::string, ItemMapping>& ArchipelagoClient::getAllItemMappings(
 }
 
 const std::map<std::string, ItemMapping>& ArchipelagoClient::getProgressionItemMappings() {
-    return PROGRESSION_ITEM_MAPPINGS;
+    return kProgressionItemMappings;
 }
 
 const LocationInfo* ArchipelagoClient::findLocationById(int64_t locationId) {
-    const auto found = std::ranges::find_if(LOCATION_NAME_TO_ID, [&](const auto& entry) {
+    const auto found = std::ranges::find_if(kLocationNameToId, [&](const auto& entry) {
         return entry.second.archipelagoId == locationId;
     });
-    return found == LOCATION_NAME_TO_ID.end() ? nullptr : &found->second;
+    return found == kLocationNameToId.end() ? nullptr : &found->second;
 }
 
 ProgressionAccess ArchipelagoClient::progression() {
-    const ArchipelagoClient* const client = g_instance.load();
+    const ArchipelagoClient* const client = globals().instance.load();
     if (client == nullptr || !client->m_archipelagoModeSelected) {
         return {};
     }
@@ -1255,23 +1262,23 @@ std::optional<int64_t> ArchipelagoClient::detectLocation(int64_t locationId) con
         return std::nullopt;
     }
     log::info("Archipelago: Location detected - {} (ID {})", location->name, locationId);
-    if (g_detectionObserver) {
-        g_detectionObserver(locationId);
+    if (globals().detectionObserver) {
+        globals().detectionObserver(locationId);
     }
     return locationId;
 }
 
 void ArchipelagoClient::setDetectionObserverForTest(std::function<void(int64_t)> observer) {
-    g_detectionObserver = std::move(observer);
+    globals().detectionObserver = std::move(observer);
 }
 
 void ArchipelagoClient::setGoalObserverForTest(std::function<void()> observer) {
-    g_goalObserver = std::move(observer);
+    m_goalObserver = std::move(observer);
 }
 
 std::optional<int32_t> ArchipelagoClient::notifyBossDefeated(int32_t bossType) {
     constexpr int32_t kLichBossType = 41; // the town realm's boss; the only goal boss for now
-    ArchipelagoClient* const client = g_instance.load();
+    ArchipelagoClient* const client = globals().instance.load();
     if (client == nullptr || !client->m_archipelagoModeSelected || bossType != kLichBossType) {
         return std::nullopt;
     }
@@ -1287,7 +1294,7 @@ std::optional<int32_t> ArchipelagoClient::notifyBossDefeated(int32_t bossType) {
 }
 
 std::optional<int64_t> ArchipelagoClient::notifyLevelBeaten(int32_t realmId, int32_t levelIndex) {
-    ArchipelagoClient* const client = g_instance.load();
+    ArchipelagoClient* const client = globals().instance.load();
     const LevelUnlockRow* const row = findLevelRow(realmId, levelIndex);
     if (client == nullptr || !client->m_archipelagoModeSelected || row == nullptr) {
         return std::nullopt;
@@ -1300,7 +1307,7 @@ std::optional<int64_t> ArchipelagoClient::notifyLevelBeaten(int32_t realmId, int
 }
 
 std::optional<int64_t> ArchipelagoClient::notifyCrystalTypeComplete(int32_t gate) {
-    ArchipelagoClient* const client = g_instance.load();
+    ArchipelagoClient* const client = globals().instance.load();
     const int64_t locationId = crystalLocationId(gate);
     if (client == nullptr || !client->m_archipelagoModeSelected || locationId == 0) {
         return std::nullopt;
@@ -1313,7 +1320,7 @@ std::optional<int64_t> ArchipelagoClient::notifyCrystalTypeComplete(int32_t gate
 }
 
 bool ArchipelagoClient::grantShard(int32_t order) {
-    ArchipelagoClient* const client = g_instance.load();
+    ArchipelagoClient* const client = globals().instance.load();
     if (client == nullptr || !client->m_archipelagoModeSelected) {
         return false;
     }
@@ -1325,7 +1332,7 @@ bool ArchipelagoClient::grantShard(int32_t order) {
 }
 
 std::optional<int64_t> ArchipelagoClient::notifyShardEarned(int32_t order) {
-    ArchipelagoClient* const client = g_instance.load();
+    ArchipelagoClient* const client = globals().instance.load();
     if (client == nullptr || !client->m_archipelagoModeSelected) {
         return std::nullopt;
     }
@@ -1357,11 +1364,11 @@ std::optional<int64_t> ArchipelagoClient::notifyShardEarned(int32_t order) {
 
 const LocationInfo* ArchipelagoClient::findLocation(std::string_view levelName,
                                                     int64_t instanceId) {
-    const auto found = std::ranges::find_if(LOCATION_NAME_TO_ID, [&](const auto& entry) {
+    const auto found = std::ranges::find_if(kLocationNameToId, [&](const auto& entry) {
         return entry.second.localGameInstanceId == instanceId &&
                equalsIgnoreCase(entry.second.level, levelName);
     });
-    return found == LOCATION_NAME_TO_ID.end() ? nullptr : &found->second;
+    return found == kLocationNameToId.end() ? nullptr : &found->second;
 }
 
 void ArchipelagoClient::reportDeferredShards() {
@@ -1410,7 +1417,7 @@ void ArchipelagoClient::updateDebugInfo() {
         }
     }
     m_debugInfoPrinted = true;
-    for (const auto& [name, location] : LOCATION_NAME_TO_ID) {
+    for (const auto& [name, location] : kLocationNameToId) {
         if (const auto found = assignment(location.archipelagoId)) {
             log::info("Archipelago: {} -> {} (player {})", name, found->itemName, found->player);
         }
@@ -1418,45 +1425,45 @@ void ArchipelagoClient::updateDebugInfo() {
 }
 
 void ArchipelagoClient::markActive() {
-    g_instance.store(this);
+    globals().instance.store(this);
 }
 
 ArchipelagoClient& ArchipelagoClient::session() {
     // Deliberately leaked (see the header): the network thread's callbacks may touch the
     // client until the process exits, so it is never destroyed; shutdownSession() stops it.
     // NOLINTNEXTLINE(cppcoreguidelines-owning-memory)
-    static ArchipelagoClient* const instance = new ArchipelagoClient();
-    g_session = instance;
-    instance->markActive();
-    return *instance;
+    static auto* const kInstance = new ArchipelagoClient();
+    globals().session = kInstance;
+    kInstance->markActive();
+    return *kInstance;
 }
 
 void ArchipelagoClient::shutdownSession() {
-    if (g_session != nullptr) {
-        g_session->shutdown();
+    if (globals().session != nullptr) {
+        globals().session->shutdown();
     }
 }
 
 void ArchipelagoClient::setTransportFactoryForTest(
     std::function<std::unique_ptr<ap::Transport>()> factory) {
-    g_transportFactory = std::move(factory);
+    globals().transportFactory = std::move(factory);
 }
 
 void ArchipelagoClient::setDataPackageDirForTest(std::filesystem::path dir) {
-    g_dataPackageDirOverride = std::move(dir);
+    globals().dataPackageDirOverride = std::move(dir);
 }
 
 void ArchipelagoClient::resetSessionForTest() {
-    if (g_session != nullptr) {
-        g_session->shutdown();
-        g_session->setArchipelagoModeSelected(false);
-        g_session->setConnectStateForTest(std::nullopt);
-        clearIfActive(g_session);
+    if (globals().session != nullptr) {
+        globals().session->shutdown();
+        globals().session->setArchipelagoModeSelected(false);
+        globals().session->setConnectStateForTest(std::nullopt);
+        clearIfActive(globals().session);
     }
 }
 
 ArchipelagoClient* ArchipelagoClient::current() {
-    return g_instance.load();
+    return globals().instance.load();
 }
 
 ArchipelagoClient::~ArchipelagoClient() {

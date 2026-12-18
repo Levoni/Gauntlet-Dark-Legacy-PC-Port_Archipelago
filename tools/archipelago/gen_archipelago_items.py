@@ -125,10 +125,10 @@ namespace {{
 // activeType, activeOff, activeOn, choices.
 // clang-format off
 const std::vector<ItemInfo>& table() {{
-    static const std::vector<ItemInfo> items = {{
+    static const std::vector<ItemInfo> kItems = {{
 {rows}
     }};
-    return items;
+    return kItems;
 }}
 // clang-format on
 
