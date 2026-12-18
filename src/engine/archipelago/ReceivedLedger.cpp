@@ -34,7 +34,7 @@ bool ReceivedLedger::process(const Receipt& receipt) {
     }
     m_processed = receipt.position;
     if (isFlagItem(receipt.itemId)) {
-        m_pending.push_back({receipt.itemId, true});
+        m_pending.push_back({receipt.itemId, true, receipt.senderSlot});
         return true;
     }
     const auto echo = m_echoes.find(receipt.itemId);
@@ -44,7 +44,7 @@ bool ReceivedLedger::process(const Receipt& receipt) {
         }
         return false; // the player already got this one in-game
     }
-    m_pending.push_back({receipt.itemId, false});
+    m_pending.push_back({receipt.itemId, false, receipt.senderSlot});
     return true;
 }
 
@@ -69,7 +69,8 @@ std::string ReceivedLedger::toJson() const {
     root["echoes"] = echoes;
     Json pending = Json::array();
     for (const PendingItem& entry : m_pending) {
-        pending.push_back({{"item", entry.itemId}, {"flagOnly", entry.flagOnly}});
+        pending.push_back(
+            {{"item", entry.itemId}, {"flagOnly", entry.flagOnly}, {"sender", entry.senderSlot}});
     }
     root["pending"] = pending;
     return root.dump(2) + "\n";
@@ -93,7 +94,13 @@ bool ReceivedLedger::loadJson(const std::string& text) {
             }
         }
         for (const Json& entry : root.value("pending", Json::array())) {
-            pending.push_back({entry.at("item").get<int64_t>(), entry.value("flagOnly", false)});
+            // The sender only names the item's message: a missing or malformed one (a ledger
+            // saved before senders were kept, or a damaged file) is unknown, never fatal.
+            const auto sender = entry.find("sender");
+            const int senderSlot =
+                sender != entry.end() && sender->is_number_integer() ? sender->get<int>() : -1;
+            pending.push_back(
+                {entry.at("item").get<int64_t>(), entry.value("flagOnly", false), senderSlot});
         }
     } catch (const std::exception& e) {
         log::warn("Archipelago: received-items payload unparseable: {}", e.what());

@@ -5,6 +5,7 @@
 #include "engine/archipelago/ArchipelagoClient.h"
 #include "engine/core/Log.h"
 
+#include "game/hud/ReceiptMessages.h"
 #include "game/level/ArchipelagoItemTable.h"
 #include "game/players/ItemPickup.h"
 
@@ -47,6 +48,7 @@ ReceivedApplication applyReceivedItem(std::span<const ReceivedRecipient> recipie
         return result;
     }
     result.name = mapping->name; // the name the receipt log shows
+    result.priority = mapping->priority;
     if (item.flagOnly) {
         result.card = kFlagItemCard; // the flag itself is already set; only the card is left
         for (usize i = 0; i < recipients.size(); ++i) {
@@ -110,6 +112,8 @@ void applyPendingReceipts(std::span<PlayerRuntime> players, PartyHud& hud,
         return; // nobody to give it to: the items stay queued
     }
     const auto pending = client->takePendingItems();
+    // One copy of the player list serves every item applied this frame.
+    const PlayerRoster roster = pending.empty() ? PlayerRoster{} : client->playerList();
     for (const archipelago::PendingItem& item : pending) {
         const ReceivedApplication done = applyReceivedItem(recipients, item, classes, autoActivate);
         for (const usize index : done.carded) {
@@ -117,6 +121,11 @@ void applyPendingReceipts(std::span<PlayerRuntime> players, PartyHud& hud,
         }
         for (const usize index : done.taken) {
             hud.receipts().record(recipients[index].player, done.name, 1);
+        }
+        if (!done.taken.empty()) {
+            // The shared panel says it once, however many members took it.
+            hud.messages().record(receivedMessage(item.senderSlot, done.name, done.priority,
+                                                  client->localSlot(), roster));
         }
     }
 }

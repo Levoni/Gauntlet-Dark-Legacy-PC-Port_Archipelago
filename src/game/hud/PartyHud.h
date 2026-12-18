@@ -12,6 +12,7 @@
 #include "game/audio/LevelSoundscape.h"
 #include "game/hud/ChallengeHud.h"
 #include "game/hud/HelpMessages.h"
+#include "game/hud/ItemMessagePanel.h"
 #include "game/hud/ItemReceiptLog.h"
 #include "game/hud/PickupHud.h"
 #include "game/hud/PowerupSelector.h"
@@ -99,9 +100,22 @@ public:
      */
     ItemReceiptLog& receipts() { return m_receipts; }
     const ItemReceiptLog& receipts() const { return m_receipts; }
-    /** Ages every box by `ticks`; call it once per frame with the frame's ticks. */
-    void stepReceipts(s32 ticks) { m_receipts.tickAll(static_cast<u32>(std::max(ticks, 0))); }
-    /** Draws every box with something up, in the top-right of a `width`-wide canvas. */
+    /**
+     * The shared "{sender} sent {item} to {receiver}" panel. Like the receipt log it is
+     * presentation, not party state, so a local rewind and the native-state digest leave it
+     * alone. Only the Archipelago receipt paths write it.
+     */
+    ItemMessagePanel& messages() { return m_messages; }
+    const ItemMessagePanel& messages() const { return m_messages; }
+    /** Ages the receipt log and the message panel by `ticks`; call it once per frame with the
+     * frame's ticks. */
+    void stepReceipts(s32 ticks) {
+        const auto aged = static_cast<u32>(std::max(ticks, 0));
+        m_receipts.tickAll(aged);
+        m_messages.tick(aged);
+    }
+    /** Draws the message panel in the top-right of a `width`-wide canvas. The per-player receipt
+     * log is still kept (see receipts()) but is no longer drawn. */
     void drawReceipts(Canvas& canvas, const TextPainter& text, f32 width) const;
     HelpMessages& help() { return m_sim.help; }
     const HelpMessages& help() const { return m_sim.help; }
@@ -123,6 +137,7 @@ private:
     const Texture* m_glowSheet = nullptr;
     Simulation m_sim;
     ItemReceiptLog m_receipts;
+    ItemMessagePanel m_messages;
     std::shared_ptr<const u8> m_localBinding = std::make_shared<const u8>(0);
 };
 } // namespace gdl::game

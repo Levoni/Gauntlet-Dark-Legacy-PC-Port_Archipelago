@@ -17,6 +17,7 @@
 
 #include "engine/archipelago/ApSession.h"
 #include "engine/archipelago/CheckedLocations.h"
+#include "engine/archipelago/ItemPriority.h"
 #include "engine/archipelago/ProgressionItems.h"
 #include "engine/archipelago/ProgressionState.h"
 #include "engine/archipelago/ReceivedLedger.h"
@@ -50,18 +51,6 @@ struct LocationInfo {
 };
 
 /**
- * How the Archipelago world classifies an item. The values are this project's priority numbers
- * (0 = filler, 1 = useful, 2 = progression, 3 = trap) and match archipelago_items.json; they are
- * not Archipelago's ItemClassification bit flags.
- */
-enum class ItemPriority : int32_t {
-    Filler = 0,      // non-bad food, treasure, keys, potions
-    Useful = 1,      // power-ups, scroll and everything else that helps
-    Progression = 2, // runestones
-    Trap = 3,        // Death, bad or rotten food, time bomb
-};
-
-/**
  * Structure to hold item mapping between Archipelago and the game.
  */
 struct ItemMapping {
@@ -81,6 +70,7 @@ struct ItemMapping {
 struct LocationAssignment {
     std::string itemName;
     int player = -1; // slot that owns the item; -1 = unknown
+    int flags = 0;   // the server's classification bits for the item (see ItemPriority.h)
 };
 
 /**
@@ -149,6 +139,17 @@ public:
      * @return Player ID, or -1 if not connected
      */
     int getPlayerId() const;
+
+    /** The local slot: the authenticated one (or the test override), else the slot the
+     * received-items ledger was last bound to, so a brief reconnect still names the Gauntlet
+     * player; -1 when neither is known. Game thread only. */
+    int localSlot() const {
+        const int slot = ownSlot();
+        return slot >= 0 ? slot : m_received.slot();
+    }
+
+    /** The players of this connection by slot; empty when not initialized. A copy; thread-safe. */
+    std::map<int, ap::Player> playerList() const;
 
     /**
      * Everything the server has sent on this connection: room info, players, slot data, checked
@@ -555,7 +556,7 @@ public:
 
     /** TEST ONLY: injects a location assignment without a live server. */
     void cacheAssignmentForTest(int64_t locationId, const std::string& itemName,
-                                int player = kTestOwnSlot);
+                                int player = kTestOwnSlot, int flags = 0);
 
     /**
      * TEST ONLY: overrides the own slot normally derived from the connection. Slots <= 0
@@ -588,7 +589,7 @@ public:
     static bool ingestSlotOptionForTest(std::string_view key, const std::string& json);
 
     /** TEST ONLY: runs the handler the library calls for every item the player owns. */
-    static void ingestItemReceivedForTest(int64_t itemId);
+    static void ingestItemReceivedForTest(int64_t itemId, int senderSlot = -1);
 
     /** TEST ONLY: calls observer with the id of each location a notify... call detects; an
      * empty function removes it. Nothing is stored. */
@@ -718,7 +719,7 @@ private:
                             const std::string& json);
     // Logs and returns locationId when it is a known location the seed has; else nullopt.
     std::optional<int64_t> detectLocation(int64_t locationId) const;
-    static void onItemReceived(int64_t itemId, bool notifyPlayer);
+    static void onItemReceived(int64_t itemId, bool notifyPlayer, int senderSlot = -1);
     static void onLocationChecked(int64_t locationId);
     static void onLocationInfo(const std::vector<ap::ScoutedLocation>& items);
 };
