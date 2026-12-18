@@ -14,12 +14,14 @@ Other scripts import this module and call environment().
 """
 
 import argparse
+import hashlib
 import os
 import pathlib
 import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from typing import Optional
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -35,6 +37,27 @@ def default_preset() -> str:
 def release_preset() -> str:
     """The optimised Ninja preset for this platform, the one to play on."""
     return "windows-ninja-release" if WINDOWS else "linux-ninja-release"
+
+
+def vcpkg_scratch(directory: pathlib.Path, windows: Optional[bool] = None) -> pathlib.Path:
+    """Where a build in `directory` keeps its own vcpkg buildtrees and packages.
+
+    On Windows that is a short folder under the temporary directory, one per build
+    directory: a port's build tree nests a dozen levels deep, and the resource compiler
+    vcpkg's compiler checks run cannot open paths near 260 characters, so a deep checkout
+    (a fork's longer repository name is enough) fails before any port builds. Elsewhere
+    it stays beside the build."""
+    if not (WINDOWS if windows is None else windows):
+        return directory
+    key = hashlib.sha256(str(directory.resolve()).encode("utf-8")).hexdigest()[:8]
+    return pathlib.Path(tempfile.gettempdir()) / "gdl-vcpkg" / key
+
+
+def vcpkg_scratch_options(directory: pathlib.Path) -> str:
+    """VCPKG_INSTALL_OPTIONS that keep a build's vcpkg scratch to itself (see vcpkg_scratch)."""
+    scratch = vcpkg_scratch(directory)
+    return ";".join(f"--x-{name}-root={(scratch / ('vcpkg-' + name)).as_posix()}"
+                    for name in ("buildtrees", "packages"))
 
 
 def _vswhere() -> pathlib.Path:
