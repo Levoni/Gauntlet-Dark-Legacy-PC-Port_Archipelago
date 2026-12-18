@@ -85,7 +85,7 @@ TEST_CASE("destroying a non-active client leaves current() unchanged", "[archipe
     ArchipelagoClient active;
     active.markActive();
     {
-        ArchipelagoClient other;
+        const ArchipelagoClient other;
     }
     CHECK(ArchipelagoClient::current() == &active);
 }
@@ -338,7 +338,7 @@ TEST_CASE("location info with no active client is ignored", "[archipelago]") {
     item.locationId = 3;
     item.itemName = "Apple";
     ArchipelagoClient::ingestLocationInfoForTest({item}); // must not crash
-    ArchipelagoClient client;
+    const ArchipelagoClient client;
     CHECK(client.assignedItemName(3).empty());
 }
 
@@ -572,7 +572,7 @@ TEST_CASE("location info caches the owning player", "[archipelago]") {
 // --- valid locations (slot data) -------------------------------------------------------------
 
 TEST_CASE("no valid locations are known before slot data arrives", "[archipelago]") {
-    ArchipelagoClient client;
+    const ArchipelagoClient client;
     CHECK_FALSE(client.validLocationsReceived());
     CHECK(client.scoutableLocationIds().empty());
     CHECK_FALSE(client.isValidLocation(1));
@@ -641,7 +641,7 @@ TEST_CASE("an empty valid-location list is received but scouts nothing", "[archi
 
 TEST_CASE("valid locations with no active client are ignored", "[archipelago]") {
     ArchipelagoClient::ingestValidLocationsForTest("[2]"); // must not crash
-    ArchipelagoClient client;
+    const ArchipelagoClient client;
     CHECK_FALSE(client.validLocationsReceived());
 }
 
