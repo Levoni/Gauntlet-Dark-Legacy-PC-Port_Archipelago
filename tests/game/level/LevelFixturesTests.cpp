@@ -1301,6 +1301,7 @@ TEST_CASE("Temple platform chest contents can be collected after descending",
     f.events.card = [](s32, std::string_view) {};
     f.events.hurt = [](usize, f32, HurtKind, bool, const PlayerImpact&) {};
     std::vector<Vec3> initial;
+    initial.reserve(f.fixtures.chests().size());
     for (usize i = 0; i < f.fixtures.chests().size(); ++i) {
         initial.push_back(f.fixtures.chests().chest(i).figure.position());
     }

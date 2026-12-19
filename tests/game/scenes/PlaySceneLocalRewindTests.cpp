@@ -286,7 +286,7 @@ void checkDraws(std::span<const test::RecordedDraw> actual,
 
 TEST_CASE("native console actions target their canonical seat and rewind cheats gifts and flight",
           "[native-console][play-scene-local-rewind][assets]") {
-    auto fixture = std::make_unique<Fixture>("G2", 2, false);
+    const auto fixture = std::make_unique<Fixture>("G2", 2, false);
     fixture->advanceTo(360);
     auto& scene = fixture->scene;
     REQUIRE(scene.beginRecordedAudio(1));
@@ -326,7 +326,7 @@ TEST_CASE("native console actions target their canonical seat and rewind cheats 
 
 TEST_CASE("local console camera changes neither native state nor the next native tick",
           "[native-console][native-console-camera][assets]") {
-    auto fixture = std::make_unique<Fixture>("G2", 2, false);
+    const auto fixture = std::make_unique<Fixture>("G2", 2, false);
     fixture->advanceTo(360);
     auto& scene = fixture->scene;
     PlayScene::LocalSnapshot before;
@@ -352,7 +352,7 @@ TEST_CASE("local console camera changes neither native state nor the next native
 
 TEST_CASE("console travel records reversible intent and clears on secret return",
           "[native-console][native-console-travel][assets]") {
-    auto fixture = std::make_unique<Fixture>("G2", 2, false);
+    const auto fixture = std::make_unique<Fixture>("G2", 2, false);
     auto& scene = fixture->scene;
     PlayScene::LocalSnapshot before;
     REQUIRE(scene.saveLocal(before));
@@ -377,7 +377,7 @@ TEST_CASE("console travel records reversible intent and clears on secret return"
 
 TEST_CASE("shared console rejects invalid values and absent seats without mutation",
           "[native-console][native-console-validation][assets]") {
-    auto fixture = std::make_unique<Fixture>("G2", 2, false);
+    const auto fixture = std::make_unique<Fixture>("G2", 2, false);
     auto& scene = fixture->scene;
     PlayScene::LocalSnapshot before;
     REQUIRE(scene.saveLocal(before));
@@ -405,7 +405,7 @@ TEST_CASE("shared console rejects invalid values and absent seats without mutati
 TEST_CASE("native console spawn categories survive correction with retained resource caches",
           "[native-console][native-console-spawn][assets]") {
     test::assetOrSkip("LEVELS/LEVELE1/WORLDS.PS2");
-    auto fixture = std::make_unique<Fixture>("G2", 2, false);
+    const auto fixture = std::make_unique<Fixture>("G2", 2, false);
     auto& scene = fixture->scene;
     REQUIRE_FALSE(fixture->world.layout().objects().empty());
     REQUIRE(scene.beginRecordedAudio(1));
@@ -441,7 +441,7 @@ TEST_CASE("native console spawn categories survive correction with retained reso
 
 TEST_CASE("console spawn budget is bounded and restored with its active objects",
           "[native-console][native-console-spawn-limit][assets]") {
-    auto fixture = std::make_unique<Fixture>("G2", 2, false);
+    const auto fixture = std::make_unique<Fixture>("G2", 2, false);
     auto& scene = fixture->scene;
     REQUIRE_FALSE(fixture->world.layout().objects().empty());
     const std::string command = "spawn object " + fixture->world.layout().objects().front().name;
@@ -464,7 +464,7 @@ TEST_CASE("whole native scenes rewind wrong one to eight tick branches and repla
     const auto level = GENERATE(std::string_view{"G2"}, std::string_view{"E1"},
                                 std::string_view{"G5"}, std::string_view{"L1"});
     CAPTURE(level);
-    auto fixture = std::make_unique<Fixture>(level);
+    const auto fixture = std::make_unique<Fixture>(level);
     // One seed during the entrance and one after real movement/combat. The G2
     // journal also reaches native gas/explosion interactions near tick 650.
     for (const u32 checkpoint : {32U, 648U}) {
@@ -500,7 +500,7 @@ TEST_CASE("whole native scenes rewind wrong one to eight tick branches and repla
 
 TEST_CASE("native scene restoration recovers rendered poses and texture animation without uploads",
           "[play-scene-local-rewind][play-scene-local-render][assets]") {
-    auto fixture = std::make_unique<Fixture>("G2");
+    const auto fixture = std::make_unique<Fixture>("G2");
     fixture->advanceTo(648);
     fixture->render(); // Warm lazy drawing resources before saving this loaded owner.
     PlayScene::LocalSnapshot saved;
@@ -522,8 +522,8 @@ TEST_CASE("native scene restoration recovers rendered poses and texture animatio
 
 TEST_CASE("native scene history crosses speculative defeat but rejects foreign and replaced stages",
           "[play-scene-local-rewind][play-scene-local-guards][assets]") {
-    auto fixture = std::make_unique<Fixture>("G2");
-    auto foreign = std::make_unique<Fixture>("L1");
+    const auto fixture = std::make_unique<Fixture>("G2");
+    const auto foreign = std::make_unique<Fixture>("L1");
     fixture->advanceTo(32);
     PlayScene::LocalSnapshot empty;
     CHECK_FALSE(fixture->scene.canRestoreLocal(empty));

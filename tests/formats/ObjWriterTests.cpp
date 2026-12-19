@@ -51,9 +51,9 @@ TEST_CASE("a prelit mesh writes its vertex colours after the positions", "[forma
     part.indices = {0, 0, 0};
     mesh.parts.push_back(part);
     const std::string text = encodeObj(mesh, "LIT");
-    REQUIRE(text.find("v 1 2 3 1 0 0.502\n") != std::string::npos);
+    REQUIRE(text.contains("v 1 2 3 1 0 0.502\n"));
     mesh.prelit = false;
-    REQUIRE(encodeObj(mesh, "LIT").find("v 1 2 3\n") != std::string::npos);
+    REQUIRE(encodeObj(mesh, "LIT").contains("v 1 2 3\n"));
 }
 
 TEST_CASE("a lightmapped mesh writes its second coordinates and names the lightmap",

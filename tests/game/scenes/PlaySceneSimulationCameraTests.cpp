@@ -111,8 +111,8 @@ TEST_CASE("native gameplay camera is independent of local FOV aspect and renderi
           "[simulation-camera][assets]") {
     const u32 renderEvery = GENERATE(0U, 2U);
     CAPTURE(renderEvery);
-    auto first = std::make_unique<CameraFixture>(false);
-    auto second = std::make_unique<CameraFixture>(true);
+    const auto first = std::make_unique<CameraFixture>(false);
+    const auto second = std::make_unique<CameraFixture>(true);
     const CameraView canonical;
     CHECK(first->scene.cameraView().horizontalFov == canonical.horizontalFov);
     CHECK(first->scene.cameraView().aspect == canonical.aspect);
@@ -164,8 +164,8 @@ TEST_CASE("native gameplay camera is independent of local FOV aspect and renderi
 
 TEST_CASE("local cursor projection resolves once into a render-independent world command",
           "[simulation-camera][cursor][assets]") {
-    auto first = std::make_unique<CameraFixture>(false);
-    auto second = std::make_unique<CameraFixture>(true);
+    const auto first = std::make_unique<CameraFixture>(false);
+    const auto second = std::make_unique<CameraFixture>(true);
     for (u32 tick = 0; tick < 360; ++tick) {
         REQUIRE(first->scene.update(1.0 / 60, {}) == PlayOutcome::Running);
         REQUIRE(second->scene.update(1.0 / 60, {}) == PlayOutcome::Running);

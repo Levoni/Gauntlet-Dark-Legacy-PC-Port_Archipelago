@@ -425,6 +425,7 @@ TEST_CASE("native trap equality detects victim cooldowns with identical trap fig
     REQUIRE(fixture.traps.update(0, 0, far).empty());
     fixture.traps.saveLocal(untouched);
     std::vector<Traps::Trap> figures;
+    figures.reserve(fixture.traps.size());
     for (usize i = 0; i < fixture.traps.size(); ++i) {
         figures.push_back(fixture.traps.trap(i));
     }

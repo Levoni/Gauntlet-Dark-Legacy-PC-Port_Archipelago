@@ -105,6 +105,7 @@ TEST_CASE("complete trigger state resumes native contacts queues and figure cloc
         held |= expected.triggers[3].heldContacts == 10;
         const auto expectedAnimation = fixture.animator.checkpoint();
         std::vector<Mat4> transforms;
+        transforms.reserve(fixture.layout.objects().size());
         for (usize object = 0; object < fixture.layout.objects().size(); ++object) {
             transforms.push_back(fixture.scene.worldTransform(object));
         }

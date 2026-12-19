@@ -962,7 +962,7 @@ void PlayerAttacks::dispatchStrikeHit(const StrikeHit& hit, std::span<PlayerRunt
     }
     targets.fixtures.shootScenery(hit.centre, hit.radius);
     for (const MissileTarget& target : strikeContacts(hit, *source, targets)) {
-        auto contact =
+        const auto contact =
             std::ranges::find(source->contacts, target.id, &StrikeSource::Contact::target);
         // Several native body nodes may share one target ID. Earlier nodes
         // in this same batch can establish its cooldown.
@@ -1192,7 +1192,7 @@ std::optional<Vec3> PlayerAttacks::grabDeath(usize index, s32 ticks, bool allowe
     const auto source = enemies.observe(slot);
     const FrameEventEmitter emitter{21, static_cast<u64>(slot), source ? source->instance : 0,
                                     static_cast<u8>(seat)};
-    auto soundScope = audio.soundScope(emitter, 1);
+    const auto soundScope = audio.soundScope(emitter, 1);
     if (runtime.deathHeld != slot) {
         release();
         runtime.deathHeld = slot;

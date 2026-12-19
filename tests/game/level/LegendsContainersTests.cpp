@@ -258,7 +258,7 @@ TEST_CASE("Native barrel and chest art release pickups through the ordinary acto
                                 texture.width, texture.height});
     }
     test::FakeRenderDevice device;
-    auto scene = LegendsSceneAdapter::load(device, LegendsPlatform::N64, directory, map);
+    const auto scene = LegendsSceneAdapter::load(device, LegendsPlatform::N64, directory, map);
     const auto targets = scene->containerTargets();
     REQUIRE_FALSE(targets.empty());
     static_cast<void>(scene->takeSounds());
@@ -344,7 +344,7 @@ TEST_CASE("Native random containers freeze the prebound outcome chosen by the sh
                                 texture.width, texture.height});
     }
     test::FakeRenderDevice device;
-    auto scene = LegendsSceneAdapter::load(device, LegendsPlatform::N64, directory, map);
+    const auto scene = LegendsSceneAdapter::load(device, LegendsPlatform::N64, directory, map);
     const auto targets = scene->containerTargets();
     const auto barrel = std::ranges::find_if(
         targets, [](const auto& target) { return !target.nativeTrap && target.nativeIndex == 20; });
@@ -396,7 +396,7 @@ TEST_CASE("Native floor selectors change visible pickup and stop after collectio
                                 texture.width, texture.height});
     }
     test::FakeRenderDevice device;
-    auto scene = LegendsSceneAdapter::load(device, LegendsPlatform::N64, directory, map);
+    const auto scene = LegendsSceneAdapter::load(device, LegendsPlatform::N64, directory, map);
     const auto pickups = scene->pickups();
     const auto initial = std::ranges::find_if(pickups, [](const auto& pickup) {
         return pickup.active && pickup.nativeIndex == 0 && pickup.name == "PYRD";
@@ -537,7 +537,7 @@ TEST_CASE("Native red and green barrels launch their own art and exactly one com
                                 texture.width, texture.height});
     }
     test::FakeRenderDevice device;
-    auto scene = LegendsSceneAdapter::load(device, LegendsPlatform::N64, directory, map);
+    const auto scene = LegendsSceneAdapter::load(device, LegendsPlatform::N64, directory, map);
     const auto targets = scene->containerTargets();
     for (const auto& warning : scene->warnings()) {
         INFO(warning);

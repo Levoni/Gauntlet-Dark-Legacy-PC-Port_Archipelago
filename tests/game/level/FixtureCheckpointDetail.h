@@ -29,7 +29,7 @@ inline bool matrix(const Mat4& value) {
     return value[0].w == 0 && value[1].w == 0 && value[2].w == 0 && value[3].w == 1;
 }
 inline bool name(const std::string& value) {
-    return value.size() <= 64 && value.find('\0') == std::string::npos;
+    return value.size() <= 64 && !value.contains('\0');
 }
 inline auto values(const ItemInfo& value) {
     return std::tie(value.type, value.subtype, value.name, value.radius, value.height, value.xSize,

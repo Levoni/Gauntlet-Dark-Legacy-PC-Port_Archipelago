@@ -79,7 +79,7 @@ void PlayScene::updatePromotion(s32 ticks, f32 seconds) {
     const bool entering = std::ranges::any_of(m_players, [](const PlayerRuntime& player) {
         return player.figure != nullptr && player.figure->animator().entering();
     });
-    for (auto& player : m_players) {
+    for (const auto& player : m_players) {
         if (player.figure != nullptr) {
             player.figure->animate(0, ticks, seconds);
         }

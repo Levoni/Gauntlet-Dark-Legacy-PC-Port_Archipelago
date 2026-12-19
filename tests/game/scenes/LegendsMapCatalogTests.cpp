@@ -105,14 +105,14 @@ TEST_CASE("Legends map catalogs ignore incomplete files and do not scan nested m
     const auto root = test::scratchDirectory("legends-catalog-incomplete");
     const auto levels = root / "assets/n64/extracted/levels";
     mapAt(levels, "valid");
-    auto missing = levels / "missing";
+    const auto missing = levels / "missing";
     std::filesystem::create_directories(missing);
     writeTextFile(missing / "worlds.wad", "world only");
-    auto empty = mapAt(levels, "empty");
+    const auto empty = mapAt(levels, "empty");
     writeTextFile(empty / "objects.wad", "");
-    auto emptyWorld = mapAt(levels, "empty_world");
+    const auto emptyWorld = mapAt(levels, "empty_world");
     writeTextFile(emptyWorld / "worlds.wad", "");
-    auto directoryFile = levels / "directory_instead_of_file";
+    const auto directoryFile = levels / "directory_instead_of_file";
     std::filesystem::create_directories(directoryFile / "worlds.wad");
     writeTextFile(directoryFile / "objects.wad", "objects");
     mapAt(levels / "nested", "not_a_direct_map");

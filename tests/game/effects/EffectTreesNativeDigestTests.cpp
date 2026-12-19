@@ -225,7 +225,7 @@ TEST_CASE("effect native digest covers each retained value family and recursive 
     REQUIRE(f.effects.restoreLocal(saved));
     // NOLINTNEXTLINE(cppcoreguidelines-pro-type-const-cast): mutable test fixture
     auto& current = const_cast<EffectTrees::Effect&>(f.effects.effect(0));
-    auto prototype = std::make_shared<EffectTrees::Effect>(current);
+    const auto prototype = std::make_shared<EffectTrees::Effect>(current);
     current.morphPrototype = prototype;
     const auto nested = f.hash();
     CHECK(nested != baseline);
@@ -351,8 +351,8 @@ TEST_CASE("effect texture bindings hash authored and resolved values separately 
         CAPTURE(field);
         auto changed = infos;
         switch (field) {
-        case 0: changed[0].name += "X"; break;
-        case 1: changed[0].frameName += "X"; break;
+        case 0: changed[0].name += 'X'; break;
+        case 1: changed[0].frameName += 'X'; break;
         case 2: ++changed[0].texture; break;
         case 3: ++changed[0].source; break;
         case 4: --changed[0].frames; break;

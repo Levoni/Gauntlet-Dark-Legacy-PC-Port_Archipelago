@@ -188,7 +188,7 @@ TEST_CASE("auto use applies to new pickups and preserves an existing slot's choi
             const auto item = offer(kind, 10, 0x8000, 30);
             REQUIRE(takeItem(save, item, 1, activate).took());
             auto& inventory = save.progress().inventory;
-            auto& slot = inventory.powerups[0];
+            const auto& slot = inventory.powerups[0];
             REQUIRE(slot.held());
             CHECK(slot.on == activate);
             inventory.advance(1);

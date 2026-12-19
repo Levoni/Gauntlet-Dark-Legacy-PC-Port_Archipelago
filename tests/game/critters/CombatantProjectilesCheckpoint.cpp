@@ -393,7 +393,7 @@ bool CombatantProjectilesCheckpoint::commitRestore(Prepared&& prepared) {
     if (!canCommit(prepared)) {
         return false;
     }
-    auto next = std::move(prepared.m_data);
+    const auto next = std::move(prepared.m_data);
     m_owner.m_sim.flying.swap(next->flying);
     m_owner.m_sim.emittedEffects.swap(next->state.emittedEffects);
     m_owner.m_sim.hits.swap(next->state.hits);

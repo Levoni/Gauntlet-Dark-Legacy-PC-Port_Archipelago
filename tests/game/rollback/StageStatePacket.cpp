@@ -104,7 +104,7 @@ public:
                 number(std::bit_cast<u64>(value));
             }
         } else if constexpr (sizeof(T) == 8) {
-            auto bits = static_cast<u64>(
+            const auto bits = static_cast<u64>(
                 value); // NOLINT(misc-const-correctness): the archive reads it back
             word(static_cast<u32>(bits));
             word(static_cast<u32>(bits >> 32));

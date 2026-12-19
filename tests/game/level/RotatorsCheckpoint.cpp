@@ -205,7 +205,7 @@ bool RotatorsCheckpoint::commitRestore(Prepared&& prepared) {
     if (!canCommit(prepared)) {
         return false;
     }
-    auto data = std::move(prepared.m_data);
+    const auto data = std::move(prepared.m_data);
     for (usize index = 0; index < data->state.rotators.size(); ++index) {
         const auto& saved = data->state.rotators[index].cursor;
         auto& live = m_owner.m_sim.rotators[index];

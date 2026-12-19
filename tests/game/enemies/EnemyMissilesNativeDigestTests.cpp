@@ -129,7 +129,7 @@ TEST_CASE("enemy native digest rewinds flight contacts staged blasts RNG and pen
     const std::array players{EnemyView{0, {0, 0, 0.5f}, 1, 6}, EnemyView{2, {12, 0, 0}, 1, 6},
                              EnemyView{3, {13, 0, 0}, 1, 6}};
     const std::array swarm{MissileTarget{9, {12, 0, 1}, 1, 6}};
-    auto step = [&](f32 seconds, s32 scenery) {
+    const auto step = [&](f32 seconds, s32 scenery) {
         pool.update(seconds, nullptr, players, swarm, {},
                     [=](const PickupBlastReach&, std::vector<s32>& touched) {
                         if (std::ranges::find(touched, scenery) == touched.end()) {

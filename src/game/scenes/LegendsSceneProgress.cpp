@@ -129,7 +129,7 @@ void LegendsSceneAdapter::synchronizeProgress(std::span<const CharacterSave* con
     // Native e00694e4 initializes an obelisk as spent if any active character
     // owns its bit. Later contacts award the whole party in one transaction.
     if (!m_progressInitialized) {
-        for (auto& obelisk : m_obelisks) {
+        for (const auto& obelisk : m_obelisks) {
             auto& pickup = m_pickups[obelisk.pickup];
             if (pickup.award && combined.has(pickup.award->kind, pickup.award->index)) {
                 pickup.collected = true;

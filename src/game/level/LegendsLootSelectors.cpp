@@ -5,6 +5,7 @@
 #include <cmath>
 #include <functional>
 #include <set>
+#include <span>
 
 #include "engine/core/Error.h"
 #include "engine/io/ByteReader.h"
@@ -23,7 +24,7 @@ std::string fourcc(std::span<const u8> bytes, usize at) {
     if (readU32BE(bytes, at) == 0) {
         return {};
     }
-    return {std::bit_cast<const char*>(bytes.data() + at), 4};
+    return {std::bit_cast<const char*>(std::span(bytes).subspan(at).data()), 4};
 }
 } // namespace
 

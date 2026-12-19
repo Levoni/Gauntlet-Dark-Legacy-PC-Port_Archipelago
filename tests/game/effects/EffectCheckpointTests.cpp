@@ -53,7 +53,8 @@ ParticleDescriptor trailDescriptor() {
     return descriptor;
 }
 
-void sameDraws(EffectTrees& native, EffectTrees& replay, test::FakeRenderDevice& device) {
+void sameDraws(const EffectTrees& native, const EffectTrees& replay,
+               test::FakeRenderDevice& device) {
     CameraFrame camera;
     camera.right = {1, 0, 0};
     camera.up = {0, 1, 0};

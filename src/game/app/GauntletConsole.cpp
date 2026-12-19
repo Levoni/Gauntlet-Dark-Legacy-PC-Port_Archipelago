@@ -463,7 +463,7 @@ std::vector<std::string> Gauntlet::consoleDescribe(const SceneSelection& selecti
                 const std::string name = part.texture < textures.size()
                                              ? textures.entry(part.texture).name
                                              : std::format("texture {}", part.texture);
-                if (names.find(name) == std::string::npos) {
+                if (!names.contains(name)) {
                     names += (names.empty() ? "" : ", ") + name;
                 }
             }

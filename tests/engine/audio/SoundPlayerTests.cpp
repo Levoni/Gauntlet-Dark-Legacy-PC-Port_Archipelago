@@ -335,7 +335,7 @@ TEST_CASE("stream refills distribute decode work while retaining lookahead and c
           "[audio][player][stream-refill]") {
     AudioMixer mixer(48000);
     SoundPlayer player(mixer);
-    auto source = std::make_shared<ToneSource>(48000 * 4, 0.25f);
+    const auto source = std::make_shared<ToneSource>(48000 * 4, 0.25f);
     const SoundHandle handle = player.playStream(source, false);
     REQUIRE(handle != kNoSound);
     CHECK(source->largestRequest == 800);
@@ -357,7 +357,7 @@ TEST_CASE("stream sources play ahead of the mixer, looping or ending", "[audio][
     REQUIRE(player.playStream(nullptr, false) == kNoSound);
 
     // One second of tone, once: it drains after a second and the voice goes.
-    auto once = std::make_shared<ToneSource>(48000, 0.5f);
+    const auto once = std::make_shared<ToneSource>(48000, 0.5f);
     const SoundHandle single = player.playStream(once, false, 1.0f, SoundCategory::Music);
     REQUIRE(single != kNoSound);
     REQUIRE(player.voiceCount() == 1);
@@ -374,7 +374,7 @@ TEST_CASE("stream sources play ahead of the mixer, looping or ending", "[audio][
     REQUIRE(once->rewinds == 0);
 
     // Looping, the same source starts over every second and follows the music volume.
-    auto loop = std::make_shared<ToneSource>(48000, 0.5f);
+    const auto loop = std::make_shared<ToneSource>(48000, 0.5f);
     const SoundHandle music = player.playStream(loop, true, 1.0f, SoundCategory::Music);
     for (s32 second = 0; second < 4; ++second) {
         player.update();

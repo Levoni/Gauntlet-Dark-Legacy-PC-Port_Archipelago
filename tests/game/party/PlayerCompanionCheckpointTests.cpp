@@ -121,8 +121,8 @@ TEST_CASE("bound companion correction restores native clocks previous poses and 
     const bool phoenix = GENERATE(false, true);
     const f32 seconds = GENERATE(1.0f / 30, 1.0f / 60);
     CAPTURE(character, level, phoenix, seconds);
-    auto host = std::make_unique<Fixture>(character, level, phoenix);
-    auto guest = std::make_unique<Fixture>(character, level, phoenix);
+    const auto host = std::make_unique<Fixture>(character, level, phoenix);
+    const auto guest = std::make_unique<Fixture>(character, level, phoenix);
     const auto hostUploads = host->device.texturesCreated;
     const auto guestUploads = guest->device.texturesCreated;
     bool observedShot = false;
@@ -167,7 +167,7 @@ TEST_CASE("bound companion correction restores native clocks previous poses and 
 
 TEST_CASE("companion correction preserves native fade instead of retaining a future alpha",
           "[player-companion-checkpoint][assets]") {
-    auto fixture = std::make_unique<Fixture>(0, 80, true);
+    const auto fixture = std::make_unique<Fixture>(0, 80, true);
     auto& inventory = fixture->player.actor.save().progress().inventory;
     REQUIRE(inventory.powerups[0].flags == powerup::kPhoenix);
     inventory.powerups[0].strength = 0.6f;
@@ -189,9 +189,9 @@ TEST_CASE("companion correction preserves native fade instead of retaining a fut
 
 TEST_CASE("companion restore refuses a changed trusted tier or binding atomically",
           "[player-companion-checkpoint][assets]") {
-    auto source = std::make_unique<Fixture>(0, 80, true);
-    auto wrongTier = std::make_unique<Fixture>(0, 30, true);
-    auto wrongCompanion = std::make_unique<Fixture>(0, 80, false);
+    const auto source = std::make_unique<Fixture>(0, 80, true);
+    const auto wrongTier = std::make_unique<Fixture>(0, 30, true);
+    const auto wrongCompanion = std::make_unique<Fixture>(0, 80, false);
     for (s32 tick = 0; tick < 14; ++tick) {
         source->step(tick, 1.0f / 60);
     }
@@ -210,7 +210,7 @@ TEST_CASE("companion restore refuses a changed trusted tier or binding atomicall
 
 TEST_CASE("companion preparations retain single use and reject an intervening rebind",
           "[player-companion-checkpoint][assets]") {
-    auto fixture = std::make_unique<Fixture>(0, 80, true);
+    const auto fixture = std::make_unique<Fixture>(0, 80, true);
     fixture->step(0, 1.0f / 60);
     const auto state = fixture->state();
     auto first = fixture->owner->prepareRestore(state);
@@ -236,8 +236,8 @@ TEST_CASE("companion preparations retain single use and reject an intervening re
 TEST_CASE("same-binding companion sync follows native warning fade and refuses expiry untouched",
           "[player-companion-checkpoint][assets]") {
     const f32 seconds = GENERATE(1.0f / 30, 1.0f / 60);
-    auto host = std::make_unique<Fixture>(0, 80, true);
-    auto guest = std::make_unique<Fixture>(0, 80, true);
+    const auto host = std::make_unique<Fixture>(0, 80, true);
+    const auto guest = std::make_unique<Fixture>(0, 80, true);
     auto& hostInventory = host->player.actor.save().progress().inventory;
     auto& guestInventory = guest->player.actor.save().progress().inventory;
     hostInventory.powerups[0].strength = 0.95f;
@@ -273,7 +273,7 @@ TEST_CASE("same-binding companion sync follows native warning fade and refuses e
 
 TEST_CASE("companion packet rejects malformed clocks and trusted pose mismatches atomically",
           "[player-companion-checkpoint][assets]") {
-    auto fixture = std::make_unique<Fixture>(0, 80, true);
+    const auto fixture = std::make_unique<Fixture>(0, 80, true);
     fixture->step(4, 1.0f / 60);
     const auto baseline = fixture->state();
     REQUIRE(baseline.figure);

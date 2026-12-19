@@ -3,6 +3,7 @@
 #include <bit>
 #include <cstring>
 #include <format>
+#include <span>
 
 #include "engine/core/Error.h"
 #include "engine/core/Types.h"
@@ -26,7 +27,7 @@ void require(std::span<const u8> bytes, usize offset, usize size, std::string_vi
 u32 readWadU32(std::span<const u8> bytes, usize offset, std::string_view what) {
     require(bytes, offset, 4, what);
     u32 value = 0;
-    std::memcpy(&value, bytes.data() + offset, 4);
+    std::memcpy(&value, std::span(bytes).subspan(offset).data(), 4);
     if constexpr (std::endian::native == std::endian::big) {
         value = std::byteswap(value);
     }
@@ -36,7 +37,7 @@ u32 readWadU32(std::span<const u8> bytes, usize offset, std::string_view what) {
 u16 readWadU16(std::span<const u8> bytes, usize offset, std::string_view what) {
     require(bytes, offset, 2, what);
     u16 value = 0;
-    std::memcpy(&value, bytes.data() + offset, 2);
+    std::memcpy(&value, std::span(bytes).subspan(offset).data(), 2);
     if constexpr (std::endian::native == std::endian::big) {
         value = std::byteswap(value);
     }

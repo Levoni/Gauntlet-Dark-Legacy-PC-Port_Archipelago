@@ -44,7 +44,7 @@ TEST_CASE("Native portal lock masks resolve the actual indexed model part aliase
     const auto models = formats::decodeLegendsN64Models(readFile(archive / "objects.wad"));
     auto decoded = formats::decodeLegendsN64Sequences(readFile(archive / "seq.wad"), models,
                                                       readFile(root / "_program/game.bin"));
-    auto animations = AnimationSet::fromDecoded(std::move(decoded.animation));
+    const auto animations = AnimationSet::fromDecoded(std::move(decoded.animation));
     const auto index = animations.find(formats::legendsN64TreeName("TRAP", "EXNR"));
     REQUIRE(index);
     const auto& tree = animations.tree(*index);

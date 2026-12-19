@@ -159,8 +159,8 @@ TEST_CASE(
     const std::array definitions{Golem::definition(), General::definition(),
                                  Gargoyle::definition()};
     CAPTURE(rate, family);
-    auto first = std::make_unique<Fighter>(definitions[static_cast<usize>(family)]);
-    auto replay = std::make_unique<Fighter>(definitions[static_cast<usize>(family)]);
+    const auto first = std::make_unique<Fighter>(definitions[static_cast<usize>(family)]);
+    const auto replay = std::make_unique<Fighter>(definitions[static_cast<usize>(family)]);
     auto views = std::array{visiblePlayer(3, {1, 0, 8}), visiblePlayer(1, {-8, 0, 11})};
     for (s32 frame = 0; frame < 25; ++frame) {
         first->actor.update(60 / rate, 1.0f / static_cast<f32>(rate), views);
@@ -213,8 +213,8 @@ TEST_CASE(
 TEST_CASE("combatant restore binds native child poses and auxiliary clocks without spawning",
           "[combatant-checkpoint][assets]") {
     const auto* const name = GENERATE("CHIMERA", "LICH");
-    auto first = std::make_unique<Fighter>(bossDefinition(name));
-    auto replay = std::make_unique<Fighter>(bossDefinition(name));
+    const auto first = std::make_unique<Fighter>(bossDefinition(name));
+    const auto replay = std::make_unique<Fighter>(bossDefinition(name));
     const auto views = std::array{visiblePlayer(3, {2, 0, 15}), visiblePlayer(1, {-9, 0, 11})};
     for (s32 frame = 0; frame < 45; ++frame) {
         first->actor.update(1, 1.0f / 60, views);
@@ -245,7 +245,7 @@ TEST_CASE("combatant restore binds native child poses and auxiliary clocks witho
 
 TEST_CASE("native actor reuse can be rewound without erasing queued events or incarnation",
           "[combatant-checkpoint][assets]") {
-    auto fixture = std::make_unique<Fighter>(Golem::definition());
+    const auto fixture = std::make_unique<Fighter>(Golem::definition());
     const auto baseline = capture(*fixture->checkpoint);
     auto undo = fixture->checkpoint->prepareRestore(baseline);
     REQUIRE(undo);
@@ -259,7 +259,7 @@ TEST_CASE("native actor reuse can be rewound without erasing queued events or in
 TEST_CASE("combatant checkpoint retains canonical model overrides without loading them at restore",
           "[combatant-checkpoint][assets]") {
     auto first = std::make_unique<Fighter>(Golem::definition());
-    auto replay = std::make_unique<Fighter>(Golem::definition());
+    const auto replay = std::make_unique<Fighter>(Golem::definition());
     const auto found = std::ranges::find_if(first->stock.tree->nodes, [&](const auto& node) {
         return !node.object.empty() && first->stock.archive.models.find(node.object).has_value();
     });
@@ -283,8 +283,8 @@ TEST_CASE("combatant checkpoint retains canonical model overrides without loadin
 
 TEST_CASE("native broken hit-node poses and queued secondary shots survive correction",
           "[combatant-checkpoint][assets]") {
-    auto first = std::make_unique<Fighter>(bossDefinition("GARM"));
-    auto replay = std::make_unique<Fighter>(bossDefinition("GARM"));
+    const auto first = std::make_unique<Fighter>(bossDefinition("GARM"));
+    const auto replay = std::make_unique<Fighter>(bossDefinition("GARM"));
     const auto parts = first->stock.data.parts();
     const auto found = std::ranges::find_if(parts, [](const auto& part) {
         return (part.flags & CritterPart::kBreakable) != 0 && part.healthScale > 0 &&
@@ -313,8 +313,8 @@ TEST_CASE("native broken hit-node poses and queued secondary shots survive corre
 
 TEST_CASE("combatant arena random state resumes the next native selection after slot reuse",
           "[combatant-checkpoint][assets]") {
-    auto first = std::make_unique<Fighter>(Golem::definition());
-    auto replay = std::make_unique<Fighter>(Golem::definition());
+    const auto first = std::make_unique<Fighter>(Golem::definition());
+    const auto replay = std::make_unique<Fighter>(Golem::definition());
     const std::array arena{CombatArenaTarget{0, Mat4{1}, false},
                            CombatArenaTarget{1, Mat4{1}, true},
                            CombatArenaTarget{2, Mat4{1}, false}};
@@ -333,7 +333,7 @@ TEST_CASE("combatant arena random state resumes the next native selection after 
 
 TEST_CASE("clearing and reloading trusted combatant assets never revives an old restore token",
           "[combatant-checkpoint][assets]") {
-    auto fixture = std::make_unique<Fighter>(Golem::definition());
+    const auto fixture = std::make_unique<Fighter>(Golem::definition());
     const auto baseline = capture(*fixture->checkpoint);
     auto prepared = fixture->checkpoint->prepareRestore(baseline);
     REQUIRE(prepared);

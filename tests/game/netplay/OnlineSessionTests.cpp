@@ -962,8 +962,8 @@ TEST_CASE("online failure preserves terminal agreement diagnostics through teard
     CHECK_FALSE(pair.host.nativeTerminalAgreed(epoch, 1));
     CHECK_FALSE(pair.host.completeNativeBoundary(epoch, 1));
     const auto detail = pair.host.failureDetail();
-    CHECK(detail.find(expected) != std::string::npos);
-    CHECK(detail.find("tick 1") != std::string::npos);
+    CHECK(detail.contains(expected));
+    CHECK(detail.contains("tick 1"));
     CHECK_FALSE(pair.hostSession.flush());
     CHECK(pair.hostSession.phase() == Phase::Failed);
     CHECK(pair.hostSession.failure() == Failure::Match);

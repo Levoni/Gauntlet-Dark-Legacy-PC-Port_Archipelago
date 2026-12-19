@@ -13,7 +13,7 @@ void LegendsSceneAdapter::bindN64Trap(RenderDevice& device, formats::LegendsN64T
     }
     definition.position = m_fixtures[idleFigure].position();
     AssetScope scope;
-    for (auto& archive : m_archives) {
+    for (const auto& archive : m_archives) {
         scope.add(*archive);
     }
     ItemInstance placement;

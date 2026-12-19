@@ -200,7 +200,7 @@ bool PlayerAttacksCheckpoint::State::valid() const {
     }
     for (const auto& particle : particles) {
         if (particle.actor >= actors.size() || particle.node.size() > 256 ||
-            particle.node.find('\0') != std::string::npos || !finite(particle.offset) ||
+            particle.node.contains('\0') || !finite(particle.offset) ||
             (particle.effect != 0 && particle.effect == particle.parent)) {
             return false;
         }
@@ -444,7 +444,7 @@ bool PlayerAttacksCheckpoint::commit(PlayerAttacks& owner, Prepared&& prepared) 
     if (!canCommit(owner, prepared)) {
         return false;
     }
-    auto state = std::move(prepared.m_data);
+    const auto state = std::move(prepared.m_data);
     if (!owner.m_strikes.commitRestore(std::move(*state->strikes))) {
         return false;
     }

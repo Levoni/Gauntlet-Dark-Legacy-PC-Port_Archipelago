@@ -4,6 +4,7 @@
 #include <cctype>
 #include <charconv>
 #include <format>
+#include <memory>
 
 namespace gdl::game {
 
@@ -48,8 +49,8 @@ std::optional<SceneSelection> SceneSelection::parse(std::string_view token) {
     const std::string_view word = token.substr(0, hash);
     const std::string_view digits = token.substr(hash + 1);
     s32 id = 0;
-    const auto [end, error] = std::from_chars(digits.data(), digits.data() + digits.size(), id);
-    if (error != std::errc{} || end != digits.data() + digits.size() || id < 0) {
+    const auto [end, error] = std::from_chars(digits.data(), std::to_address(digits.end()), id);
+    if (error != std::errc{} || end != std::to_address(digits.end()) || id < 0) {
         return std::nullopt;
     }
     for (usize i = 0; i < kKindNames.size(); ++i) {

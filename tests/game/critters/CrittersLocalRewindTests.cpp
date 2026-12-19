@@ -75,7 +75,7 @@ struct NativePopulation {
 
 TEST_CASE("native great-creature population rewinds spawns queues patrols and bank clocks",
           "[local-rewind][critters-local-rewind][native-equality][assets]") {
-    auto reference = std::make_unique<NativePopulation>();
+    const auto reference = std::make_unique<NativePopulation>();
     auto predicted = std::make_unique<NativePopulation>();
     LocalStateHistory<Critters::LocalSnapshot> history;
     s32 tick = 0;
@@ -102,7 +102,7 @@ TEST_CASE("native great-creature population rewinds spawns queues patrols and ba
             reference->step(tick + i);
             predicted->step(tick + i);
             CHECK(predicted->observe() == reference->observe());
-            auto corrected = std::make_unique<Critters::LocalSnapshot>();
+            const auto corrected = std::make_unique<Critters::LocalSnapshot>();
             REQUIRE(predicted->critters.saveLocal(*corrected));
             CHECK(
                 predicted->critters.equalLocal(*corrected, nativeExpected[static_cast<usize>(i)]));
@@ -114,7 +114,7 @@ TEST_CASE("native great-creature population rewinds spawns queues patrols and ba
 
 TEST_CASE("native population retains speculative artwork without retaining its active catalog",
           "[local-rewind][critters-local-rewind][native-equality][assets]") {
-    auto population = std::make_unique<NativePopulation>();
+    const auto population = std::make_unique<NativePopulation>();
     auto& critters = population->critters;
     Critters::LocalSnapshot cold;
     Critters::LocalSnapshot general;
@@ -143,16 +143,16 @@ TEST_CASE("native population retains speculative artwork without retaining its a
     critters.setLookouts({{{20, 0, 0}, {20, 0, 20}}, {1, 65535}});
     REQUIRE(critters.restoreLocal(general));
     CHECK(population->observe() == baseline);
-    auto corrected = std::make_unique<Critters::LocalSnapshot>();
+    const auto corrected = std::make_unique<Critters::LocalSnapshot>();
     REQUIRE(critters.saveLocal(*corrected));
     CHECK(critters.equalLocal(general, *corrected));
 }
 
 TEST_CASE("native population snapshots cannot cross ownership or stage unload",
           "[local-rewind][critters-local-rewind][native-equality]") {
-    auto first = std::make_unique<Critters>();
-    auto other = std::make_unique<Critters>();
-    auto saved = std::make_unique<Critters::LocalSnapshot>();
+    const auto first = std::make_unique<Critters>();
+    const auto other = std::make_unique<Critters>();
+    const auto saved = std::make_unique<Critters::LocalSnapshot>();
     CHECK_FALSE(first->equalLocal(*saved, *saved));
     REQUIRE(first->saveLocal(*saved));
     CHECK(first->equalLocal(*saved, *saved));
@@ -168,9 +168,9 @@ TEST_CASE("native population snapshots cannot cross ownership or stage unload",
 
 TEST_CASE("native empty population equality still tracks its patrol route",
           "[local-rewind][critters-local-rewind][native-equality]") {
-    auto population = std::make_unique<Critters>();
-    auto initial = std::make_unique<Critters::LocalSnapshot>();
-    auto after = std::make_unique<Critters::LocalSnapshot>();
+    const auto population = std::make_unique<Critters>();
+    const auto initial = std::make_unique<Critters::LocalSnapshot>();
+    const auto after = std::make_unique<Critters::LocalSnapshot>();
     REQUIRE(population->saveLocal(*initial));
     population->setLookouts({{{1, 2, 3}, {4, 5, 6}}, {1, 65535}});
     REQUIRE(population->saveLocal(*after));

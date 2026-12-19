@@ -1345,7 +1345,7 @@ TEST_CASE("the tower tells a short party what a gate wants and congratulates a r
         for (const std::string& line : scene.scroll().lines()) {
             words += line + " ";
         }
-        REQUIRE(words.find("15 Orange Crystals") != std::string::npos);
+        REQUIRE(words.contains("15 Orange Crystals"));
         scene.close();
     }
     // With fourteen, taking the fifteenth opens the gate: congratulations, and remembered.
@@ -1365,7 +1365,7 @@ TEST_CASE("the tower tells a short party what a gate wants and congratulates a r
         for (const std::string& line : scene.scroll().lines()) {
             words += line + " ";
         }
-        REQUIRE(words.find("Congratulations") != std::string::npos);
+        REQUIRE(words.contains("Congratulations"));
         REQUIRE((actor->save().progress().unlocked & 2U) != 0);
         // Sumner speaks over the scroll; leaving it burns it and cuts him off.
         const SoundHandle voice = scene.voice();
@@ -1388,7 +1388,7 @@ TEST_CASE("the tower tells a short party what a gate wants and congratulates a r
         REQUIRE_FALSE(scene.scroll().active());
         REQUIRE(scene.fieldSound() == kNoSound);
         const Vec3 gate{22.0f, -2.0f, -79.0f};
-        auto step = [&](const Vec2& stick, s32 ticks) {
+        const auto step = [&](const Vec2& stick, s32 ticks) {
             PlayScene::Inputs walk{};
             walk[0].move = MoveInput{stick, 1.0f};
             const Vec3 from = actor->position();
@@ -1432,7 +1432,7 @@ TEST_CASE("the tower tells a short party what a gate wants and congratulates a r
         for (const std::string& line : scene.scroll().lines()) {
             words += line + " ";
         }
-        REQUIRE(words.find("28 Golden Lion Claws") != std::string::npos);
+        REQUIRE(words.contains("28 Golden Lion Claws"));
         s32 statue = -1;
         const std::vector<WorldObject>& objects = world.layout().objects();
         for (usize i = 0; i < objects.size(); ++i) {
@@ -4277,11 +4277,11 @@ TEST_CASE("native low-health narration advances identically with absent and stop
         REQUIRE(fixture.scene.open(device, context, fixture.world, party, options));
     }
     for (s32 tick = 0; tick < 520; ++tick) {
-        for (auto& fixture : fixtures) {
+        for (const auto& fixture : fixtures) {
             REQUIRE(fixture->scene.update(1.0 / 60, {}) == PlayOutcome::Running);
         }
     }
-    for (auto& fixture : fixtures) {
+    for (const auto& fixture : fixtures) {
         auto& scene = fixture->scene;
         REQUIRE_FALSE(awaitingEntrance(scene));
         REQUIRE(scene.soundscape().narrationTiming().empty());
@@ -4304,12 +4304,12 @@ TEST_CASE("native low-health narration advances identically with absent and stop
     compare();
     sounds.stopAll();
     for (s32 tick = 0; tick < 60; ++tick) {
-        for (auto& fixture : fixtures) {
+        for (const auto& fixture : fixtures) {
             REQUIRE(fixture->scene.update(1.0 / 60, {}) == PlayOutcome::Running);
         }
         compare();
     }
-    for (auto& fixture : fixtures) {
+    for (const auto& fixture : fixtures) {
         fixture->scene.close();
     }
 }

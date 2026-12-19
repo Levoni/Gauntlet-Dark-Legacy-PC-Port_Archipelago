@@ -506,7 +506,7 @@ TEST_CASE("native cover rewind retains shared boss texture animation and model b
     const auto uploads = corrected.device.texturesCreated;
     const auto updates = corrected.device.textureUpdates;
     u64 tick = 0;
-    auto advance = [](SafeRocks& rocks, u64 step) {
+    const auto advance = [](SafeRocks& rocks, u64 step) {
         rocks.update(1.0f / 60);
         if (step % 11 == 0) {
             rocks.capturePresentation();

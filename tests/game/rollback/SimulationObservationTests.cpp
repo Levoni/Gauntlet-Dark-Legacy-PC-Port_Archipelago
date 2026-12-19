@@ -96,7 +96,7 @@ struct Fixture {
 
 TEST_CASE("closed scene observations retain every subsystem and explicit failures",
           "[simulation-observation]") {
-    auto scene = std::make_unique<PlayScene>();
+    const auto scene = std::make_unique<PlayScene>();
     SimulationObserver observer{*scene};
     const auto first = observer.observe();
     checkSchema(first);
@@ -109,15 +109,15 @@ TEST_CASE("closed scene observations retain every subsystem and explicit failure
 
 TEST_CASE("unbound scene observation reports binding failures without gating native startup",
           "[simulation-observation][assets]") {
-    auto fixture = std::make_unique<Fixture>("G1");
+    const auto fixture = std::make_unique<Fixture>("G1");
     REQUIRE(fixture->scene.spawning());
     REQUIRE(fixture->scene.update(1.0 / 60, {}) == PlayOutcome::Running);
     const auto observation = fixture->observer.observe();
     checkSchema(observation);
     CHECK_FALSE(observation.subsystems[0].digest);
-    CHECK(observation.subsystems[0].unavailable.find("catalog") != std::string::npos);
+    CHECK(observation.subsystems[0].unavailable.contains("catalog"));
     CHECK_FALSE(observation.subsystems[5].digest);
-    CHECK(observation.subsystems[5].unavailable.find("bound") != std::string::npos);
+    CHECK(observation.subsystems[5].unavailable.contains("bound"));
     for (const usize index : {1U, 2U, 3U, 4U, 6U}) {
         CAPTURE(index, observation.subsystems[index].unavailable);
         CHECK(observation.subsystems[index].digest);
@@ -126,7 +126,7 @@ TEST_CASE("unbound scene observation reports binding failures without gating nat
 
 TEST_CASE("native agreement observes live party and opponents without replica bindings",
           "[native-agreement-scene][assets]") {
-    auto fixture = std::make_unique<Fixture>("G1");
+    const auto fixture = std::make_unique<Fixture>("G1");
     REQUIRE(fixture->scene.update(1.0 / 60, {}) == PlayOutcome::Running);
     const auto before = fixture->scene.nativeAgreementDigest();
     REQUIRE(before);
@@ -154,7 +154,7 @@ TEST_CASE("native agreement observes live party and opponents without replica bi
 
 TEST_CASE("diagnostic bindings expire when a scene closes or reopens",
           "[simulation-observation][assets]") {
-    auto fixture = std::make_unique<Fixture>("G1");
+    const auto fixture = std::make_unique<Fixture>("G1");
     fixture->bind();
     REQUIRE(fixture->observer.observe().subsystems[0].digest);
     const std::array party{PartyMember{0, fixture->scene.actor(0)->save()}};
@@ -188,7 +188,7 @@ TEST_CASE("native startup tower and time-stop ticks have read-only subsystem obs
     const auto name = GENERATE(std::string_view{"G1"}, std::string_view{"L1"});
     const bool stopTime = GENERATE(false, true);
     CAPTURE(name, stopTime);
-    auto fixture = std::make_unique<Fixture>(name, stopTime);
+    const auto fixture = std::make_unique<Fixture>(name, stopTime);
     fixture->bind();
     REQUIRE(fixture->scene.spawning());
     REQUIRE(PlayerPowerups::timeStopped(fixture->scene.participants()) == stopTime);
@@ -229,7 +229,7 @@ TEST_CASE("native startup tower and time-stop ticks have read-only subsystem obs
 
 TEST_CASE("Ghost Town native gas transitions remain observable without replay admission",
           "[simulation-observation][simulation-observation-gas][assets]") {
-    auto fixture = std::make_unique<Fixture>("G2", false, true);
+    const auto fixture = std::make_unique<Fixture>("G2", false, true);
     fixture->bind();
     // Native probe journal v1, including the untouched startup and input-packet
     // quantization. This reached the first former adapter refusal at tick 650;
@@ -295,7 +295,7 @@ TEST_CASE("Ghost Town native gas transitions remain observable without replay ad
 TEST_CASE("native observation includes silent logical narration and hold timing",
           "[simulation-observation][assets]") {
     test::assetOrSkip("audio/VOICE1.vbk");
-    auto fixture = std::make_unique<Fixture>("G1");
+    const auto fixture = std::make_unique<Fixture>("G1");
     fixture->bind();
     // The fixture owns this soundscape; the public scene view is read-only.
     // NOLINTNEXTLINE(cppcoreguidelines-pro-type-const-cast): mutable test fixture

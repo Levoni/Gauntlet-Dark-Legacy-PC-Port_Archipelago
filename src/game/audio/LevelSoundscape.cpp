@@ -743,7 +743,7 @@ bool LevelSoundscape::borrowBank(const std::filesystem::path& directory) {
     // Native WDATA bank names are root-relative. Cache disk resources separately
     // from active lookup order so rollback cannot leak a future bank into a tick.
     const std::string key = paths::genericUtf8(directory.filename());
-    auto found = std::ranges::find(m_borrowed, key, &BorrowedBank::name);
+    const auto found = std::ranges::find(m_borrowed, key, &BorrowedBank::name);
     if (found == m_borrowed.end()) {
         auto bank = std::make_unique<SoundSet>();
         if (!bank->load(directory)) {
@@ -1147,7 +1147,7 @@ void LevelSoundscape::updateHourglass(const std::optional<Vec3>& wearer, const A
 
 void LevelSoundscape::speakOverScroll(std::string_view name) {
     if (m_events != nullptr) {
-        auto scope = soundScope({kScrollOwner, 0, 1}, 1);
+        const auto scope = soundScope({kScrollOwner, 0, 1}, 1);
         u32 call = 0;
         auto* bank = bankOf(name, call);
         const bool promotion = bank == nullptr;
@@ -1169,7 +1169,8 @@ void LevelSoundscape::speakOverScroll(std::string_view name) {
 }
 
 void LevelSoundscape::opening(const TriggerOpening& event) {
-    auto scope = soundScope({kOpeningOwner, static_cast<u64>(std::max(event.target, 0)), 1}, 1);
+    const auto scope =
+        soundScope({kOpeningOwner, static_cast<u64>(std::max(event.target, 0)), 1}, 1);
     // ProcessItemWobjs tests its signed sound slot before bridge and motion dispatch too.
     if (event.atOnce || event.sound < 0) {
         return;
@@ -1201,7 +1202,8 @@ void LevelSoundscape::opening(const TriggerOpening& event) {
 }
 
 void LevelSoundscape::settled(const TriggerOpening& event) {
-    auto scope = soundScope({kOpeningOwner, static_cast<u64>(std::max(event.target, 0)), 1}, 2);
+    const auto scope =
+        soundScope({kOpeningOwner, static_cast<u64>(std::max(event.target, 0)), 1}, 2);
     if (event.subtype == 20 || event.subtype == 22) {
         return;
     }

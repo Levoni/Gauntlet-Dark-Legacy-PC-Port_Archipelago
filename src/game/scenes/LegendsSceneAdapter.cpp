@@ -179,7 +179,7 @@ std::unique_ptr<ItemArchive> n64Archive(const std::filesystem::path& directory,
         for (auto& variant : decoded.modelVariants) {
             objects.push_back(std::move(variant));
         }
-        for (auto& warning : decoded.warnings) {
+        for (const auto& warning : decoded.warnings) {
             warnings.push_back(paths::utf8(directory.filename()) + ": " + warning);
         }
     }
@@ -265,7 +265,7 @@ void LegendsSceneAdapter::place(RenderDevice& device, std::string_view name,
         return;
     }
     AssetScope scope;
-    for (auto& archive : m_archives) {
+    for (const auto& archive : m_archives) {
         scope.add(*archive);
     }
     ItemFigure figure;
@@ -391,7 +391,7 @@ void LegendsSceneAdapter::loadN64(RenderDevice& device, const std::filesystem::p
                       ? LegendsActorRoster{}
                       : decodeLegendsN64Actors(placements, generators, program,
                                                paths::utf8(directory.filename()), collision);
-    for (auto& actor : actors.actors) {
+    for (const auto& actor : actors.actors) {
         if (shownToParty(actor.minimumPlayers, m_playerCount)) {
             m_actors.push_back(actor);
         }
@@ -574,7 +574,7 @@ void LegendsSceneAdapter::bindPortal(RenderDevice& device, formats::LegendsN64Po
         return;
     }
     AssetScope scope;
-    for (auto& archive : m_archives) {
+    for (const auto& archive : m_archives) {
         scope.add(*archive);
     }
     if (!scope.findTree(formats::legendsN64TreeName("TRAP", portal.active))) {
@@ -868,11 +868,11 @@ void LegendsSceneAdapter::bindWorld(RenderDevice& device, const formats::Legends
     m_worldTextures = textureSet(map.textures);
     std::vector<TextureSet*> lenders;
     lenders.reserve(m_archives.size());
-    for (auto& archive : m_archives) {
+    for (const auto& archive : m_archives) {
         lenders.push_back(&archive->textures);
     }
     m_worldMotion.bind(animations, m_worldTextures, device, lenders);
-    for (auto& archive : m_archives) {
+    for (const auto& archive : m_archives) {
         ArchiveMotion motion;
         motion.bank = &archive->textures;
         motion.animation.bind(archive->trees.textureAnimations(), archive->textures, device,

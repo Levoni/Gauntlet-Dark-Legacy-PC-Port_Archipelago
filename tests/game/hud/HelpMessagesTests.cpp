@@ -250,7 +250,7 @@ TEST_CASE("pickup help text and recordings resolve in the extracted retail banks
         for (s32 color = 0; color < kColorCount; ++color) {
             const std::string name = PickupVoices::nameOf(character, color);
             CAPTURE(character, color, name);
-            REQUIRE(name.find(classCode(character)) != std::string::npos);
+            REQUIRE(name.contains(classCode(character)));
             const auto sound = voice.find(name);
             REQUIRE(sound.has_value());
             CHECK_FALSE(voice.sequence(*sound).steps.empty());

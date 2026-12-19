@@ -178,7 +178,7 @@ PartyMember member(s32 player) {
 TEST_CASE("Imported maps use ordinary four-player controls inventory and localized HUD",
           "[legends][gameplay][imported-level][assets]") {
     GameplayFixture fixture;
-    auto imported = std::make_shared<PlainImportedLevel>();
+    const auto imported = std::make_shared<PlainImportedLevel>();
     std::array party{member(0), member(1), member(2), member(3)};
     auto& inventory = party[0].save.progress().inventory;
     inventory.potions = {1, 4};
@@ -290,8 +290,8 @@ TEST_CASE("Native N64 Tower runs inside PlayScene with native camera scenery and
     probe.open(map, partyMember.player, partyMember.save,
                classes.stats(partyMember.save.character));
     REQUIRE(probe.authoredStart());
-    auto imported = std::make_shared<LegendsLevel>(fixture.device, map, std::move(adapter),
-                                                   directory, fixture.root);
+    const auto imported = std::make_shared<LegendsLevel>(fixture.device, map, std::move(adapter),
+                                                         directory, fixture.root);
     const std::array party{partyMember};
     fixture.open(imported, probe.collision(), probe.start(), probe.actor().yaw(), party,
                  map.minBounds, map.maxBounds);
@@ -364,8 +364,8 @@ TEST_CASE("Native Tower exits wait for the party then spin and shrink with nativ
     const std::array party{member(0), member(1)};
     LegendsTraversal probe;
     probe.open(map, 0, party[0].save);
-    auto imported = std::make_shared<LegendsLevel>(fixture.device, map, std::move(adapter),
-                                                   directory, fixture.root);
+    const auto imported = std::make_shared<LegendsLevel>(fixture.device, map, std::move(adapter),
+                                                         directory, fixture.root);
     fixture.open(imported, probe.collision(), probe.start(), probe.actor().yaw(), party,
                  map.minBounds, map.maxBounds);
     auto& scene = fixture.scene;
@@ -549,8 +549,8 @@ TEST_CASE("Native scroll pickups open the shared scroll and hold ordinary gamepl
     const std::array party{member(0)};
     LegendsTraversal probe;
     probe.open(map, 0, party[0].save);
-    auto imported = std::make_shared<LegendsLevel>(fixture.device, map, std::move(adapter),
-                                                   directory, fixture.root);
+    const auto imported = std::make_shared<LegendsLevel>(fixture.device, map, std::move(adapter),
+                                                         directory, fixture.root);
     fixture.open(imported, probe.collision(), probe.start(), probe.actor().yaw(), party,
                  map.minBounds, map.maxBounds);
     REQUIRE(

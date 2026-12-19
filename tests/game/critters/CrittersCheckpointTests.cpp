@@ -85,7 +85,7 @@ TEST_CASE(
 
 TEST_CASE("critter capture retains exact actor links and validates incoming bank and slot data",
           "[critters-checkpoint][checkpoint-capture-validation][assets]") {
-    auto fixture = std::make_unique<Population>();
+    const auto fixture = std::make_unique<Population>();
     fixture->spawn();
     const auto players = views();
     for (s32 tick = 0; tick < 12; ++tick) {
@@ -120,8 +120,8 @@ TEST_CASE("critter capture retains exact actor links and validates incoming bank
 TEST_CASE("native mixed critter pools resume every slot queue and shared texture bank",
           "[critters-checkpoint][assets]") {
     const s32 rate = GENERATE(30, 60);
-    auto first = std::make_unique<Population>();
-    auto replay = std::make_unique<Population>(true);
+    const auto first = std::make_unique<Population>();
+    const auto replay = std::make_unique<Population>(true);
     first->spawn();
     auto players = views();
     for (s32 frame = 0; frame < 30; ++frame) {
@@ -157,7 +157,7 @@ TEST_CASE("native mixed critter pools resume every slot queue and shared texture
 
 TEST_CASE("critter pool rewind covers newly spawned slots damage queues and bank clocks together",
           "[critters-checkpoint][assets]") {
-    auto fixture = std::make_unique<Population>();
+    const auto fixture = std::make_unique<Population>();
     fixture->spawn();
     const auto before = capture(*fixture->checkpoint);
     auto undo = fixture->checkpoint->prepareRestore(before);
@@ -181,7 +181,7 @@ TEST_CASE("critter pool rewind covers newly spawned slots damage queues and bank
 TEST_CASE(
     "critter prepared population rejects foreign catalogs routes late banks and closed owners",
     "[critters-checkpoint][assets]") {
-    auto fixture = std::make_unique<Population>();
+    const auto fixture = std::make_unique<Population>();
     fixture->spawn();
     const auto before = capture(*fixture->checkpoint);
     auto bad = before;

@@ -92,7 +92,7 @@ public:
 TEST_CASE("Native moving worlds share collision and common rider tick placement",
           "[legends][legends-world-motion]") {
     const auto map = motionMap();
-    auto imported = std::make_shared<MovingImported>(map);
+    const auto imported = std::make_shared<MovingImported>(map);
     test::FakeRenderDevice device;
     LevelWorld world;
     LevelRef ref;

@@ -12,7 +12,7 @@ using fixture_checkpoint::vector;
 
 bool levelValid(const LevelRef& level) {
     const auto text = [](const std::string& value, usize limit) {
-        return value.size() <= limit && value.find('\0') == std::string::npos;
+        return value.size() <= limit && !value.contains('\0');
     };
     return text(level.realm, 64) && text(level.name, 64) && text(level.title, 256) &&
            text(level.directory, 512) && text(level.items, 512) && text(level.ownItems, 512) &&
@@ -260,7 +260,7 @@ ExitPortalsCheckpoint::prepareRestore(const State& state) const {
             !sameIdentity(saved, live, archiveId(live.archive))) {
             return std::nullopt;
         }
-        auto icon = ItemFigureCheckpoint::prepare(live.icon, saved.icon);
+        const auto icon = ItemFigureCheckpoint::prepare(live.icon, saved.icon);
         if (!icon) {
             return std::nullopt;
         }
@@ -317,7 +317,7 @@ bool ExitPortalsCheckpoint::commitRestore(Prepared&& prepared) {
     if (!canCommit(prepared)) {
         return false;
     }
-    auto data = std::move(prepared.m_data);
+    const auto data = std::move(prepared.m_data);
     for (usize index = 0; index < data->portals.size(); ++index) {
         m_owner.m_portals[index] = std::move(data->portals[index]);
     }

@@ -122,7 +122,7 @@ struct Pair {
     void pump() {
         using A = NativeRollbackDriver::Admission;
         for (const bool reverse : {false, true}) {
-            auto& from = reverse ? *guest : *host;
+            const auto& from = reverse ? *guest : *host;
             auto& to = reverse ? *host : *guest;
             if (!from.driver.redundantInputs().empty()) {
                 const auto result = to.driver.submit(from.id, from.driver.redundantInputs());

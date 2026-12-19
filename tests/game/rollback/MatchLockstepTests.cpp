@@ -85,7 +85,7 @@ struct Room {
     }
     bool present(u8 peer) const { return std::ranges::find(owners, peer) != owners.end(); }
     void deliver(u8 source, MatchSession::Time now = MatchSession::Clock::now()) {
-        auto packets = std::move(wires[source].sent);
+        const auto packets = std::move(wires[source].sent);
         wires[source].sent.clear();
         for (const auto& packet : packets) {
             const auto target = source == 1 ? static_cast<u8>(packet.connection - 100) : u8{1};
@@ -236,7 +236,7 @@ TEST_CASE("match control authenticates every supported native startup delay",
           "[match-lockstep][match-rollback]") {
     const u8 delay = GENERATE(u8{0}, u8{1}, u8{2}, u8{3}, u8{4});
     STATIC_REQUIRE(RollbackInputs::kMaxDelay == 4);
-    auto room = std::make_unique<Room>(MatchOwners{1, 2, 0, 0}, delay);
+    const auto room = std::make_unique<Room>(MatchOwners{1, 2, 0, 0}, delay);
     REQUIRE(room->sessions[1].prepare(7));
     const auto context = room->sessions[1].context();
     REQUIRE(context.inputLead == delay);
@@ -274,7 +274,7 @@ TEST_CASE("match control authenticates every supported native startup delay",
 TEST_CASE("native match delay must match the authenticated host prepare",
           "[match-lockstep][match-rollback]") {
     const u8 offeredDelay = GENERATE(u8{0}, u8{1}, u8{2}, u8{3}, u8{4});
-    auto room = std::make_unique<Room>(MatchOwners{1, 2, 0, 0}, offeredDelay);
+    const auto room = std::make_unique<Room>(MatchOwners{1, 2, 0, 0}, offeredDelay);
     REQUIRE(room->sessions[1].prepare(7));
     const auto offered = room->sessions[1].context();
     const std::array hostLink{MatchLink{1, kHost}};
@@ -302,7 +302,7 @@ TEST_CASE("native match advances identical complete frames on every peer without
     const auto owners = GENERATE(MatchOwners{1, 2, 0, 0}, MatchOwners{1, 2, 3, 0},
                                  MatchOwners{1, 2, 3, 4}, MatchOwners{2, 1, 2, 3});
     const auto delay = GENERATE(u8{0}, u8{1}, u8{2}, u8{3}, u8{4});
-    auto room = std::make_unique<Room>(owners, delay);
+    const auto room = std::make_unique<Room>(owners, delay);
     room->ready();
     for (u64 tick = 1; tick <= 20 + delay; ++tick) {
         for (u8 peer = 1; peer <= 4; ++peer) {
@@ -318,7 +318,7 @@ TEST_CASE("native match advances identical complete frames on every peer without
 
 TEST_CASE("native match holds authenticated inputs arriving before the local commit poll",
           "[match-lockstep][match-rollback]") {
-    auto room = std::make_unique<Room>(MatchOwners{1, 2, 3, 0});
+    const auto room = std::make_unique<Room>(MatchOwners{1, 2, 3, 0});
     room->prepare();
     for (u8 const peer : {u8{1}, u8{2}, u8{3}}) {
         REQUIRE(room->loaded(peer));
@@ -358,7 +358,7 @@ TEST_CASE("native match holds authenticated inputs arriving before the local com
 
 TEST_CASE("native match sends commit before input and preserves both through congestion",
           "[match-lockstep][match-rollback]") {
-    auto room = std::make_unique<Room>();
+    const auto room = std::make_unique<Room>();
     room->prepare();
     REQUIRE(room->loaded(1));
     REQUIRE(room->loaded(2));
@@ -389,7 +389,7 @@ TEST_CASE("native match sends commit before input and preserves both through con
 
 TEST_CASE("native prediction is bounded and never fabricates local device samples",
           "[match-lockstep][match-rollback]") {
-    auto room = std::make_unique<Room>();
+    const auto room = std::make_unique<Room>();
     room->ready();
     room->wires[2].result = PacketTransport::SendResult::Congested;
     for (u64 tick = 1; tick <= RollbackInputs::kPredictionTicks; ++tick) {
@@ -557,7 +557,7 @@ TEST_CASE("native sessions recover retained inputs after an outage beyond the pr
 
 TEST_CASE("disconnect discards speculative terminal authority and a fresh binding starts cleanly",
           "[match-rollback][session-recovery]") {
-    auto room = std::make_unique<Room>();
+    const auto room = std::make_unique<Room>();
     room->ready();
     auto& host = room->sessions[1];
     const auto oldEpoch = host.context().epoch;
@@ -620,7 +620,7 @@ TEST_CASE("disconnect discards speculative terminal authority and a fresh bindin
 
 TEST_CASE("native match refuses global pause resume and replicated gameplay streams",
           "[match-lockstep][match-rollback]") {
-    auto room = std::make_unique<Room>();
+    const auto room = std::make_unique<Room>();
     room->ready();
     for (u8 peer = 1; peer <= 2; ++peer) {
         CHECK_FALSE(room->sessions[peer].requestPause());
@@ -645,7 +645,7 @@ TEST_CASE("native match refuses global pause resume and replicated gameplay stre
 TEST_CASE("native match conflict consumer failure and disconnect end the epoch",
           "[match-lockstep][match-rollback]") {
     const u32 failure = GENERATE(0U, 1U, 2U, 3U);
-    auto room = std::make_unique<Room>(MatchOwners{1, 2, 3, 4});
+    const auto room = std::make_unique<Room>(MatchOwners{1, 2, 3, 4});
     if (failure == 1) {
         room->prepare();
         REQUIRE(room->sessions[1].attachNativeInputs(
@@ -693,7 +693,7 @@ TEST_CASE("native match conflict consumer failure and disconnect end the epoch",
 
 TEST_CASE("default match opening uses one buffered tick on every peer",
           "[match-lockstep][match-rollback]") {
-    auto room = std::make_unique<Room>(MatchOwners{1, 2, 0, 0}, MatchContext{}.inputLead);
+    const auto room = std::make_unique<Room>(MatchOwners{1, 2, 0, 0}, MatchContext{}.inputLead);
     room->ready();
     CHECK(room->sessions[1].inputLead() == 1);
     CHECK(room->sessions[2].inputLead() == 1);
@@ -704,7 +704,7 @@ TEST_CASE("default match opening uses one buffered tick on every peer",
 
 TEST_CASE("native match distinguishes received input speculative head and confirmed terminal",
           "[match-lockstep][match-rollback][native-travel]") {
-    auto room = std::make_unique<Room>(MatchOwners{1, 2, 0, 0}, 2);
+    const auto room = std::make_unique<Room>(MatchOwners{1, 2, 0, 0}, 2);
     room->ready();
     auto& host = room->sessions[1];
     const auto party = room->party();
@@ -733,7 +733,7 @@ TEST_CASE("native travel drains exact source inputs before profiles shop and new
     const auto transition = GENERATE(MatchTransition::Travel, MatchTransition::SecretEnter,
                                      MatchTransition::SecretReturn, MatchTransition::Shop);
     const u32 progress = GENERATE(0U, 1U, 2U);
-    auto room = std::make_unique<Room>();
+    const auto room = std::make_unique<Room>();
     room->ready();
     auto& host = room->sessions[1];
     auto& guest = room->sessions[2];
@@ -841,7 +841,7 @@ TEST_CASE("native travel drains exact source inputs before profiles shop and new
 
 TEST_CASE("terminal agreement waits for missing earlier inputs despite a later source command",
           "[match-rollback][native-travel]") {
-    auto room = std::make_unique<Room>();
+    const auto room = std::make_unique<Room>();
     room->ready();
     auto& host = room->sessions[1];
     auto& guest = room->sessions[2];
@@ -882,7 +882,7 @@ TEST_CASE("terminal agreement waits for missing earlier inputs despite a later s
 
 TEST_CASE("native transition fences refuse stale impossible and conflicting boundaries",
           "[match-lockstep][match-rollback][native-travel]") {
-    auto room = std::make_unique<Room>(MatchOwners{1, 2, 0, 0}, 2);
+    const auto room = std::make_unique<Room>(MatchOwners{1, 2, 0, 0}, 2);
     room->ready();
     room->advanceAll(1, false);
     auto& guest = room->sessions[2];
@@ -957,7 +957,7 @@ void pumpAgreement(Room& room, MatchSession::Time now = {}) {
                 continue;
             }
             room.sessions[source].flush(room.wires[source], now);
-            auto packets = std::move(room.wires[source].sent);
+            const auto packets = std::move(room.wires[source].sent);
             room.wires[source].sent.clear();
             for (const auto& packet : packets) {
                 CHECK(packet.delivery == (RollbackExchange::recognizes(packet.bytes)
@@ -1014,7 +1014,7 @@ void executeThrough(Room& room, u64 last) {
 TEST_CASE("off-cadence terminal certificates reject disagreement and gate transition",
           "[match-rollback][native-travel][match-native-agreement]") {
     const bool mismatch = GENERATE(false, true);
-    auto room = std::make_unique<Room>();
+    const auto room = std::make_unique<Room>();
     room->ready();
     executeThrough(*room, 31);
     for (u8 const peer : {u8{1}, u8{2}}) {
@@ -1055,7 +1055,7 @@ TEST_CASE("off-cadence terminal certificates reject disagreement and gate transi
 TEST_CASE("native match observations are lazy and do not bypass startup barriers",
           "[match-lockstep][match-native-agreement]") {
     SECTION("only Commit opens observation receipt and actual completion opens submission") {
-        auto room = std::make_unique<Room>(MatchOwners{1, 2, 0, 0}, 2);
+        const auto room = std::make_unique<Room>(MatchOwners{1, 2, 0, 0}, 2);
         for (u8 peer = 1; peer <= 2; ++peer) {
             CHECK_FALSE(room->sessions[peer].observeNative(30, observed(), MatchSession::Time{}));
         }
@@ -1082,7 +1082,7 @@ TEST_CASE("native match observations are lazy and do not bypass startup barriers
 TEST_CASE("terminal epoch-wide failures stop current and draining epochs but not retired ones",
           "[match-rollback][native-travel][match-native-agreement]") {
     const auto phase = GENERATE(0, 1, 2, 3);
-    auto room = std::make_unique<Room>();
+    const auto room = std::make_unique<Room>();
     room->ready();
     const auto sourceEpoch = room->sessions[1].context().epoch;
 
@@ -1140,7 +1140,7 @@ TEST_CASE("native match observations agree without snapshots or changing input p
           "[match-lockstep][match-native-agreement]") {
     const auto roster =
         GENERATE((MatchOwners{1, 2, 0, 0}), (MatchOwners{1, 2, 3, 4}), (MatchOwners{2, 1, 2, 4}));
-    auto room = std::make_unique<Room>(roster);
+    const auto room = std::make_unique<Room>(roster);
     room->ready();
     for (const u64 tick : {u64{30}, u64{60}}) {
         executeThrough(*room, tick);
@@ -1230,7 +1230,7 @@ TEST_CASE("the host sees which peer went quiet and drops it so the rest carry on
 
 TEST_CASE("a host observation mismatch orders the diverged peer to rebuild and the match goes on",
           "[match-lockstep][match-native-agreement][journal]") {
-    auto room = std::make_unique<Room>(MatchOwners{1, 2, 3, 4});
+    const auto room = std::make_unique<Room>(MatchOwners{1, 2, 3, 4});
     room->ready();
     executeThrough(*room, 30);
     REQUIRE(room->sessions[1].observeNative(30, observed(), MatchSession::Time{}));
@@ -1317,7 +1317,7 @@ TEST_CASE("a host observation mismatch orders the diverged peer to rebuild and t
 
 TEST_CASE("native match guest observation failure retains shared stop through congestion",
           "[match-lockstep][match-native-agreement]") {
-    auto room = std::make_unique<Room>(MatchOwners{1, 2, 3, 4});
+    const auto room = std::make_unique<Room>(MatchOwners{1, 2, 3, 4});
     room->ready();
     executeThrough(*room, 30);
     auto& guest = room->sessions[2];
@@ -1346,7 +1346,7 @@ TEST_CASE("native match guest observation failure retains shared stop through co
 TEST_CASE("native match observation timeout uses monotonic time even while simulation is stalled",
           "[match-lockstep][match-native-agreement]") {
     const bool congested = GENERATE(false, true);
-    auto room = std::make_unique<Room>();
+    const auto room = std::make_unique<Room>();
     room->ready();
     executeThrough(*room, 30);
     auto& guest = room->sessions[2];
@@ -1374,7 +1374,7 @@ TEST_CASE("native match observation timeout uses monotonic time even while simul
 
 TEST_CASE("native match observation demux preserves authentication and old epoch isolation",
           "[match-lockstep][match-native-agreement]") {
-    auto room = std::make_unique<Room>();
+    const auto room = std::make_unique<Room>();
     room->ready();
     auto& host = room->sessions[1];
     // Use a real earlier nonzero epoch. Epoch zero is malformed, not a stale
@@ -1431,7 +1431,7 @@ TEST_CASE("native match observation demux preserves authentication and old epoch
 TEST_CASE("native match missing scheduled observations and malformed current reports fail closed",
           "[match-lockstep][match-native-agreement]") {
     const bool missing = GENERATE(false, true);
-    auto room = std::make_unique<Room>();
+    const auto room = std::make_unique<Room>();
     room->ready();
     auto& host = room->sessions[1];
     if (missing) {
@@ -1452,7 +1452,7 @@ TEST_CASE("native match missing scheduled observations and malformed current rep
 TEST_CASE("a guest's failed transport or lost link drops it and the rest agree without it",
           "[match-lockstep][match-native-agreement][drop]") {
     const bool disconnected = GENERATE(false, true);
-    auto room = std::make_unique<Room>(MatchOwners{1, 2, 3, 4});
+    const auto room = std::make_unique<Room>(MatchOwners{1, 2, 3, 4});
     room->ready();
     executeThrough(*room, 30);
     REQUIRE(room->sessions[1].observeNative(30, observed(), MatchSession::Time{}));

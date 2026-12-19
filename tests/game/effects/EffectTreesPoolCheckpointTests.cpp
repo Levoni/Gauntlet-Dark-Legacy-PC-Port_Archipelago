@@ -15,7 +15,8 @@ namespace {
 using namespace gdl;
 using namespace gdl::game;
 
-void compareDraws(EffectTrees& native, EffectTrees& replay, test::FakeRenderDevice& device) {
+void compareDraws(const EffectTrees& native, const EffectTrees& replay,
+                  test::FakeRenderDevice& device) {
     const CameraFrame camera;
     for (const f32 blend : {0.0f, 0.5f, 1.0f}) {
         device.draws.clear();
@@ -332,7 +333,8 @@ void compareTexture(const Texture* actual, const Texture* expected) {
     CHECK((a->pixels == b->pixels));
 }
 
-void compareMorphDraws(EffectTrees& native, EffectTrees& replay, test::FakeRenderDevice& device) {
+void compareMorphDraws(const EffectTrees& native, const EffectTrees& replay,
+                       test::FakeRenderDevice& device) {
     const CameraFrame camera;
     for (const f32 blend : {0.0f, 0.5f, 1.0f}) {
         device.draws.clear();

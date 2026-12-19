@@ -223,8 +223,8 @@ void Gauntlet::consoleLegendsOpen(DevConsole& console, LegendsPlatform platform,
             start.kind = LocatorKind::Start;
             start.position = entrance.start();
             start.rotation.y = entrance.actor().yaw() - kPi;
-            auto native = std::make_shared<LegendsLevel>(renderDevice(), map, std::move(adapter),
-                                                         files.root(), m_options.unpackedDirectory);
+            const auto native = std::make_shared<LegendsLevel>(
+                renderDevice(), map, std::move(adapter), files.root(), m_options.unpackedDirectory);
             native->initializeParty(party);
             auto next = std::make_unique<PlaySession>();
             LevelRef ref;

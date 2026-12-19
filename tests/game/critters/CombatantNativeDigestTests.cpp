@@ -129,8 +129,8 @@ TEST_CASE("combatant native hashes agree across independent art loads and correc
           "[native-state-digest][combatant-native-digest][assets]") {
     const auto* const family = GENERATE("GENERAL", "GOLEM", "CHIMERA", "LICH");
     CAPTURE(family);
-    auto reference = std::make_unique<Encounter>(family);
-    auto predicted = std::make_unique<Encounter>(family);
+    const auto reference = std::make_unique<Encounter>(family);
+    const auto predicted = std::make_unique<Encounter>(family);
     CHECK(&reference->stock != &predicted->stock);
     CHECK(reference->stock.tree != predicted->stock.tree);
     REQUIRE(reference->digest() == predicted->digest());
@@ -167,7 +167,7 @@ TEST_CASE("combatant native hashes agree across independent art loads and correc
 
 TEST_CASE("combatant native hashes distinguish hidden timer and move admission state",
           "[native-state-digest][combatant-native-digest][assets]") {
-    auto encounter = std::make_unique<Encounter>("GENERAL");
+    const auto encounter = std::make_unique<Encounter>("GENERAL");
     auto& actor = encounter->actor;
     const auto change = GENERATE(0, 1, 2, 3, 4);
     const auto mutate = [&](bool second) {
@@ -199,7 +199,7 @@ TEST_CASE("combatant native hashes distinguish hidden timer and move admission s
 
 TEST_CASE("combatant native digest includes child-only damage memory and pending outputs",
           "[native-state-digest][combatant-native-digest][assets]") {
-    auto encounter = std::make_unique<Encounter>("CHIMERA");
+    const auto encounter = std::make_unique<Encounter>("CHIMERA");
     auto& actor = encounter->actor;
     REQUIRE(actor.childCount() == 3);
     Combatant::LocalSnapshot before;
@@ -236,8 +236,8 @@ TEST_CASE("combatant native digest includes child-only damage memory and pending
 
 TEST_CASE("combatant native patrol bindings use owner identity without reading live routes",
           "[native-state-digest][combatant-native-digest][assets]") {
-    auto first = std::make_unique<Encounter>("GENERAL");
-    auto second = std::make_unique<Encounter>("GENERAL");
+    const auto first = std::make_unique<Encounter>("GENERAL");
+    const auto second = std::make_unique<Encounter>("GENERAL");
     LookoutRoute firstRoute{{Vec3{2, 0, 0}, Vec3{8, 0, 0}}, {1, 0}};
     const LookoutRoute secondRoute = firstRoute;
     REQUIRE(first->resources.registerLookouts(firstRoute, "stage/critters/lookouts"));
@@ -261,7 +261,7 @@ TEST_CASE("combatant native patrol bindings use owner identity without reading l
 TEST_CASE("combatant native replacement models resolve retained semantic bindings",
           "[native-state-digest][combatant-native-digest][assets]") {
     auto first = std::make_unique<Encounter>("GOLEM");
-    auto second = std::make_unique<Encounter>("GOLEM");
+    const auto second = std::make_unique<Encounter>("GOLEM");
     const auto node = std::ranges::find_if(first->stock.tree->nodes, [&](const auto& candidate) {
         return !candidate.object.empty() &&
                first->stock.archive.models.find(candidate.object).has_value();
@@ -288,7 +288,7 @@ TEST_CASE("combatant native replacement models resolve retained semantic binding
 
 TEST_CASE("combatant native digest refuses missing bindings foreign owners and stale assets",
           "[native-state-digest][combatant-native-digest][assets]") {
-    auto encounter = std::make_unique<Encounter>("GOLEM");
+    const auto encounter = std::make_unique<Encounter>("GOLEM");
     Combatant::LocalSnapshot saved;
     const Combatant::LocalSnapshot empty{};
     REQUIRE(encounter->actor.saveLocal(saved));

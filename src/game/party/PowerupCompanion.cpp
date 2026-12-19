@@ -361,7 +361,7 @@ void PowerupCompanion::clear() {
 
 bool PowerupCompanion::Checkpoint::valid() const {
     return kind >= Kind::None && kind <= Kind::Wings &&
-           tree.size() <= TreePose::Checkpoint::kMaxName && tree.find('\0') == std::string::npos &&
+           tree.size() <= TreePose::Checkpoint::kMaxName && !tree.contains('\0') &&
            animation.valid() && textures.valid() && (!pose || pose->valid()) &&
            std::isfinite(previousFrame) && previousFrame >= 0 &&
            previousFrame <= AnimationPlayer::kCheckpointFrames &&

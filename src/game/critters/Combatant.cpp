@@ -73,7 +73,7 @@ bool Combatant::spawn(CombatantAssets& stock, s32 id, const Vec3& position, f32 
     if (m_sim.incarnation == std::numeric_limits<u64>::max()) {
         return false;
     }
-    for (auto& part : children()) {
+    for (const auto& part : children()) {
         part->clear();
     }
     m_sim.childCount = 0;
@@ -84,7 +84,7 @@ bool Combatant::spawn(CombatantAssets& stock, s32 id, const Vec3& position, f32 
         if (m_sim.childCount == m_children.size()) {
             m_children.push_back(std::make_unique<Combatant>());
         }
-        auto& part = m_children[m_sim.childCount];
+        const auto& part = m_children[m_sim.childCount];
         // A new branch has fresh clocks, RNG and output queues, just as a newly
         // allocated child did. Only its storage/lifetime identity is retained.
         part->m_sim = Simulation{};
@@ -398,7 +398,7 @@ void Combatant::update(s32 ticks, f32 seconds, std::span<const EnemyView> player
         // draw, shadow, attachment or monitor refresh.
         m_sim.actor.smooth = smoothPose(m_sim.actor);
         m_sim.actor.smoothValid = true;
-        for (auto& child : children()) {
+        for (const auto& child : children()) {
             child->m_sim.actor.smooth = smoothPose(child->m_sim.actor);
             child->m_sim.actor.smoothValid = true;
         }
@@ -418,7 +418,7 @@ void Combatant::updateActor(s32 ticks, f32 seconds, std::span<const EnemyView> p
     if (critter.parent == nullptr) {
         // Linked heads keep their hit-feedback clock even when the body drives their pose.
         updateHitFlashes(critter, ticks);
-        for (auto& child : children()) {
+        for (const auto& child : children()) {
             updateHitFlashes(child->m_sim.actor, ticks);
         }
         // CritterInitPlayerData recounts state-1 slots before processing the list.
@@ -432,7 +432,7 @@ void Combatant::updateActor(s32 ticks, f32 seconds, std::span<const EnemyView> p
             }
         }
         m_sim.scales.players = static_cast<s32>(std::ranges::count(standing, true));
-        for (auto& child : children()) {
+        for (const auto& child : children()) {
             child->m_sim.scales.players = m_sim.scales.players;
         }
     }
@@ -726,7 +726,7 @@ f32 Combatant::hurt(const EnemyHit& hit, s32 partId) {
     if (!alive()) {
         return 0;
     }
-    for (auto& part : children()) {
+    for (const auto& part : children()) {
         if (part->id() == partId) {
             const f32 before = part->health();
             const f32 credited = part->hurtActor(hit);
@@ -854,7 +854,7 @@ f32 Combatant::hurtActor(const EnemyHit& hit) {
         const auto count =
             std::ranges::count_if(children(), [](const auto& part) { return part->alive(); });
         if (count > 0) {
-            for (auto& part : children()) {
+            for (const auto& part : children()) {
                 if (part->alive()) {
                     part->loseHealth(0.5f * amount / static_cast<f32>(count));
                     collectChildEvents(*part);
@@ -871,7 +871,7 @@ void Combatant::damagedPlayer(s32 player, f32 amount, s32 partId) {
     Actor* actor = &m_sim.actor;
     if (partId >= 0 && partId != m_sim.id) {
         actor = nullptr;
-        for (auto& child : children()) {
+        for (const auto& child : children()) {
             if (child->id() == partId) {
                 actor = &child->m_sim.actor;
                 break;
@@ -903,7 +903,7 @@ void Combatant::loseHealth(f32 amount) {
         fall.killed = true;
         fall.position = critter.position;
         m_sim.losses.push_back(fall);
-        for (auto& part : children()) {
+        for (const auto& part : children()) {
             if (part->alive()) {
                 part->m_sim.actor.health = 1.0f;
             }
@@ -975,7 +975,7 @@ void Combatant::setShrink(f32 scale) {
         return;
     }
     m_sim.actor.shrink = scale;
-    for (auto& child : children()) {
+    for (const auto& child : children()) {
         child->m_sim.actor.shrink = scale;
     }
 }

@@ -83,7 +83,7 @@ TEST_CASE("Native pending actors keep idle art until proximity and successful li
     test::FakeRenderDevice device;
     ItemArchive archive;
     REQUIRE(archive.load(artwork()));
-    auto collision = floor();
+    const auto collision = floor();
     const auto originalTriangles = collision.triangleCount();
     LegendsActors actors;
     std::array roster{golem()};
@@ -132,7 +132,7 @@ TEST_CASE("Pending actor presentation and activation follow only the selected na
     ItemArchive archive;
     REQUIRE(archive.load(artwork()));
     auto collision = floor();
-    auto actor = golem();
+    const auto actor = golem();
     auto stationary = actor;
     stationary.nativeIndex = 25;
     stationary.floorObject = 7;
@@ -177,7 +177,7 @@ TEST_CASE(
     CHECK(actors.figure(1).presentation().tree->name == "GRU2");
     CHECK_FALSE(actors.figure(2).hasFigure());
     REQUIRE(actors.warnings().size() == 1);
-    CHECK(actors.warnings()[0].find("IT") != std::string::npos);
+    CHECK(actors.warnings()[0].contains("IT"));
     usize attempts = 0;
     std::array players{EnemyView{.player = 0, .position = it.spawn.position}};
     actors.update(1.0f / 60, players, false, [&](const ImportedActor&) {
@@ -329,7 +329,7 @@ TEST_CASE("All six native It placements retain their own animated billboard artw
     constexpr std::array kNames{"battle1", "castle3", "mount3", "mount5", "town1", "town2"};
     for (const char* const name : kNames) {
         CAPTURE(name);
-        auto scene = itScene(device, native, name);
+        const auto scene = itScene(device, native, name);
         auto* archive = scene->actorArchive(kItKind);
         REQUIRE(archive);
         CHECK(scene->actorArchive(kGruntKind) == nullptr);
@@ -381,7 +381,7 @@ TEST_CASE("Native It artwork follows only its live common enemy lifetime and res
         SKIP("Native N64 extraction is not installed");
     }
     test::FakeRenderDevice device;
-    auto scene = itScene(device, native, "mount3");
+    const auto scene = itScene(device, native, "mount3");
     auto* archive = scene->actorArchive(kItKind);
     REQUIRE(archive);
     const auto found = std::ranges::find_if(

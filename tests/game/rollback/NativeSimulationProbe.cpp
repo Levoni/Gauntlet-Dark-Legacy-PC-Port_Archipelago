@@ -9,6 +9,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <memory>
 #include <span>
 #include <stdexcept>
 #include <string>
@@ -68,8 +69,8 @@ void require(bool condition, std::string_view reason) {
 
 u32 number(std::string_view value) {
     u32 result = 0;
-    const auto parsed = std::from_chars(value.data(), value.data() + value.size(), result);
-    require(parsed.ec == std::errc{} && parsed.ptr == value.data() + value.size(),
+    const auto parsed = std::from_chars(value.data(), std::to_address(value.end()), result);
+    require(parsed.ec == std::errc{} && parsed.ptr == std::to_address(value.end()),
             "Expected an unsigned integer");
     return result;
 }
@@ -440,7 +441,7 @@ void run(const Options& options) {
             // byte view of a trivially copyable buffer
             // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
             std::span{reinterpret_cast<const u8*>(contract.data()), contract.size()};
-        auto network = std::make_unique<test::NativeProbeLink>(
+        const auto network = std::make_unique<test::NativeProbeLink>(
             options.networkRole == "host", options.ticket, digest(contractBytes),
             static_cast<u8>(options.inputDelay), scene, static_cast<u8>(options.players),
             static_cast<u8>(options.networkPeer), options.impairment,

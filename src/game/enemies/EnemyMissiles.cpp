@@ -307,7 +307,7 @@ bool EnemyMissiles::commitRestore(Prepared&& state) noexcept {
     if (!canCommit(state)) {
         return false;
     }
-    auto prepared = std::move(state.m_data);
+    const auto prepared = std::move(state.m_data);
     m_sim.missiles.swap(prepared->missiles);
     m_sim.bursts.swap(prepared->values.bursts);
     m_sim.hits.swap(prepared->values.hits);

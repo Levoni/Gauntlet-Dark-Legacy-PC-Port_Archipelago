@@ -518,6 +518,7 @@ TEST_CASE("stationary melee snapshots preserve native fresh target selection at 
     CHECK_FALSE(snapshot->contact);
     REQUIRE(snapshot->targets.size() == 4); // elevated and acquisition-disabled bodies excluded
     std::vector<MissileTarget> bodies;
+    bodies.reserve(f.fixtures.barrels().size());
     for (usize index = 0; index < f.fixtures.barrels().size(); ++index) {
         bodies.push_back(f.fixtures.barrels().target(index, static_cast<s32>(index)));
     }
@@ -4119,7 +4120,7 @@ TEST_CASE("native opponent sound lifetimes survive pause and corrected cancellat
     const auto step = [&](u64 tick, f32 seconds) {
         audio.beginTick(tick);
         {
-            auto scope = f.audio.soundScope({91, 0, 1}, 1);
+            const auto scope = f.audio.soundScope({91, 0, 1}, 1);
             f.opponents.update(0, seconds, f.players, {}, events);
             f.opponents.gatherLoops();
         }
@@ -4141,7 +4142,7 @@ TEST_CASE("native opponent sound lifetimes survive pause and corrected cancellat
     audio.servicePlayback();
     const auto played = commands;
     REQUIRE(played > 0);
-    auto saved = std::make_unique<LevelOpponents::LocalSnapshot>();
+    const auto saved = std::make_unique<LevelOpponents::LocalSnapshot>();
     REQUIRE(f.opponents.saveLocal(*saved));
     EffectTrees::LocalSnapshot effects;
     f.effects.saveLocal(effects);
@@ -4211,7 +4212,7 @@ TEST_CASE("fire and lightning shields harm the creature their bearer stands agai
         f.attacks.updateArmour(1.0f / 30, f.players, f.targets);
         CHECK(enemies.healthOf(*id) == full);
         f.players[0].actor.save().progress().inventory.addPowerup(powerup::kArmor, shield, 0, 60);
-        auto& player = f.players[0];
+        const auto& player = f.players[0];
         const auto automatic =
             f.attacks.automaticMeleeDeed(player.actor, f.targets, player.actor.facing());
         CHECK(automatic == PlayerDeed::None);

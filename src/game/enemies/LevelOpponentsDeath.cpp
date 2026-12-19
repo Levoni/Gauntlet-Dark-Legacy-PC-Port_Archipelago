@@ -126,7 +126,7 @@ void LevelOpponents::updateDeaths(std::span<PlayerRuntime> players, const Events
             (cue.enemy < 0 || cue.enemy >= Enemies::kMost || cue.instance == 0)) {
             resources.audio.recorder()->unsupported("Death event without its source lifetime");
         }
-        auto scope =
+        const auto scope =
             resources.audio.soundScope({20, static_cast<u64>(std::max(cue.enemy, 0)), cue.instance},
                                        32 + static_cast<u32>(cue.kind));
         switch (cue.kind) {
@@ -219,7 +219,7 @@ void LevelOpponents::updateDeaths(std::span<PlayerRuntime> players, const Events
     }
     if (resources.audio.recordingSounds()) {
         if (contact && !m_sim.deathContact) {
-            auto scope = resources.audio.soundScope({20, Enemies::kMost, 1}, 1);
+            const auto scope = resources.audio.soundScope({20, Enemies::kMost, 1}, 1);
             m_sim.deathSound = resources.audio.beginNamedCue("S_DEATHSUCK");
         } else if (!contact) {
             m_sim.deathSound = {};

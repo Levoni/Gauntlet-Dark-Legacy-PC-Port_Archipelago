@@ -365,7 +365,7 @@ bool OnlineSession::advanceNativeBootstrap() {
                 return false;
             }
         }
-        auto early = std::move(m_native->early);
+        const auto early = std::move(m_native->early);
         m_native->early.clear();
         for (const auto& packet : early) {
             if (!nativeMessage(packet.connection, packet.bytes)) {
@@ -844,7 +844,7 @@ void OnlineSession::openMatch() {
             fail(Failure::Protocol);
             return;
         }
-        auto early = std::move(m_earlyParty);
+        const auto early = std::move(m_earlyParty);
         m_earlyParty.clear();
         for (const auto& packet : early) {
             if (!m_party.receive(packet.connection, packet.bytes)) {
@@ -867,7 +867,7 @@ void OnlineSession::openMatch() {
     m_phase = Phase::Active;
     m_wait = 0;
     if (m_prepare) {
-        auto pending = std::move(*m_prepare);
+        const auto pending = std::move(*m_prepare);
         m_prepare.reset();
         event(pending);
     }

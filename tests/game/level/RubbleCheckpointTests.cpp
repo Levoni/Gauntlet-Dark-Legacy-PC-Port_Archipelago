@@ -138,7 +138,7 @@ TEST_CASE("native debris history removes predicted births and reuses bound model
     Rubble::LocalSnapshot observed;
     const auto textures = corrected.device.texturesCreated;
     const auto updates = corrected.device.textureUpdates;
-    auto spawn = [](Fixture& fixture, u64 tick) {
+    const auto spawn = [](Fixture& fixture, u64 tick) {
         if (tick % 3 != 0) {
             return;
         }

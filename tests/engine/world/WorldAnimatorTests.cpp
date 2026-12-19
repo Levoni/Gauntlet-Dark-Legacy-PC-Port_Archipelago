@@ -66,8 +66,8 @@ WorldLayout layoutWithFlags(std::string_view name, u32 flags) {
 
 TEST_CASE("native world animation fingerprints retain keys and refresh after rebinding",
           "[world][animation][native-immutable-digest]") {
-    auto layout = layoutWithFlags("native-animation-immutable", 0);
-    auto independentLayout = layoutWithFlags("native-animation-independent", 0);
+    const auto layout = layoutWithFlags("native-animation-immutable", 0);
+    const auto independentLayout = layoutWithFlags("native-animation-independent", 0);
     WorldAnimator first;
     WorldAnimator independent;
     first.bind(layout);

@@ -218,7 +218,7 @@ void LevelOpponents::playEnemyCues() {
             audio.recorder()->unsupported("enemy cue without its source lifetime");
         }
         const FrameEventEmitter emitter{20, static_cast<u64>(std::max(cue.enemy, 0)), cue.instance};
-        auto scope = audio.soundScope(emitter, static_cast<u32>(cue.kind) + 1);
+        const auto scope = audio.soundScope(emitter, static_cast<u32>(cue.kind) + 1);
         switch (cue.kind) {
         case EnemyCue::Kind::Arrow: playAt(kArrowSound, kQuietSound, cue.position); break;
         case EnemyCue::Kind::Bolt:
@@ -314,7 +314,7 @@ bool LevelOpponents::dispatchEnemyMissileHit(const EnemyMissileHit& hit,
     const u8 seat = hit.player >= 0 && hit.player < 4 ? static_cast<u8>(hit.player)
                                                       : FrameEventEmitter::kNoSeat;
     const u32 cue = hit.ricochet ? 1 : hit.fromBurst ? 2 : hit.liquid ? 3 : 4;
-    auto soundScope = m_resources->audio.soundScope({22, target, hit.instance, seat}, cue);
+    const auto soundScope = m_resources->audio.soundScope({22, target, hit.instance, seat}, cue);
     if (hit.worldObject >= 0) {
         m_resources->world.explodeObject(hit.worldObject, hit.position);
     }
@@ -1380,7 +1380,7 @@ void LevelOpponents::update(s32 ticks, f32 seconds, std::span<PlayerRuntime> pla
             (burst.enemy < 0 || burst.enemy >= Enemies::kMost || burst.instance == 0)) {
             audio.recorder()->unsupported("bomber burst without its source lifetime");
         }
-        auto scope =
+        const auto scope =
             audio.soundScope({20, static_cast<u64>(std::max(burst.enemy, 0)), burst.instance}, 48);
         if (burst.silencesYell) {
             if (!m_resources->audio.recordingSounds()) {
@@ -1439,8 +1439,8 @@ void LevelOpponents::update(s32 ticks, f32 seconds, std::span<PlayerRuntime> pla
         if (audio.recordingSounds() && (cue.instance == 0 || cue.effect < 0)) {
             audio.recorder()->unsupported("combatant projectile cue without its source lifetime");
         }
-        auto scope = audio.soundScope({23, static_cast<u64>(cue.effect) + 1, cue.instance},
-                                      static_cast<u32>(cue.phase));
+        const auto scope = audio.soundScope({23, static_cast<u64>(cue.effect) + 1, cue.instance},
+                                            static_cast<u32>(cue.phase));
         audio.playNamed(cue.name);
     };
     for (const CombatShot& shot : m_bosses.takeShots()) {
@@ -1479,7 +1479,7 @@ void LevelOpponents::update(s32 ticks, f32 seconds, std::span<PlayerRuntime> pla
             m_resources->world.explodeObject(hit.object, hit.position);
         }
         if (hit.splash) {
-            auto scope = m_resources->audio.soundScope(
+            const auto scope = m_resources->audio.soundScope(
                 {23, 0, hit.instance}, static_cast<u32>(CombatantProjectiles::SoundPhase::Splash));
             playAt("S_SPLASH", LevelSoundscape::kSplashLevel, hit.position);
         }
@@ -1520,7 +1520,7 @@ void LevelOpponents::update(s32 ticks, f32 seconds, std::span<PlayerRuntime> pla
             m_resources->audio.recorder()->unsupported(
                 "combatant projectile impact without its source lifetime");
         }
-        auto scope = m_resources->audio.soundScope(
+        const auto scope = m_resources->audio.soundScope(
             {23, 0, hit.instance},
             static_cast<u32>(hit.ricochet ? CombatantProjectiles::SoundPhase::Ricochet
                                           : CombatantProjectiles::SoundPhase::Impact));
@@ -1655,7 +1655,7 @@ bool LevelOpponents::awardEnemyLosses(const Events& events, const FeedbackPublis
         }
         // Hurt and death are different semantic cues, including when a corrected
         // hit becomes lethal. Other enemies never renumber this source's events.
-        auto scope =
+        const auto scope =
             audio.soundScope({20, static_cast<u64>(std::max(feedback.enemy, 0)), feedback.instance},
                              feedback.killed ? 17 : 16);
         const auto emission = EnemyFeedbackEmission::resolve(

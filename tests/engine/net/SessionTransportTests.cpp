@@ -128,8 +128,8 @@ TEST_CASE("contradictory transport path policies fail before opening a socket", 
 TEST_CASE(
     "provider adapter carries native admission loading inputs and departure without global pause",
     "[netplay][iroh]") {
-    auto wire = open();
-    auto remote = open(wire->invitation());
+    const auto wire = open();
+    const auto remote = open(wire->invitation());
     HostedRoom a(*wire, true, 2, "adapter-test", std::string(64, 'a'));
     HostedRoom b(*remote, false, 2, "adapter-test", std::string(64, 'a'));
     OnlineSession host(a, a.transport(), true, 2);
@@ -209,8 +209,8 @@ TEST_CASE(
 }
 
 TEST_CASE("provider room rejects incompatible content without losing the host", "[netplay][iroh]") {
-    auto wire = open();
-    auto remote = open(wire->invitation());
+    const auto wire = open();
+    const auto remote = open(wire->invitation());
     HostedRoom a(*wire, true, 1, "adapter-test", std::string(64, 'a'));
     HostedRoom b(*remote, false, 1, "adapter-test", std::string(64, 'b'));
     OnlineSession host(a, a.transport(), true, 1);
@@ -226,8 +226,8 @@ TEST_CASE("provider room rejects incompatible content without losing the host", 
 
 TEST_CASE("three independent provider peers admit a late third player and start together",
           "[netplay][iroh][three-peers]") {
-    auto wire = open();
-    auto remote = open(wire->invitation());
+    const auto wire = open();
+    const auto remote = open(wire->invitation());
     HostedRoom a(*wire, true, 1, "adapter-test", std::string(64, 'a'));
     HostedRoom b(*remote, false, 1, "adapter-test", std::string(64, 'a'));
     OnlineSession host(a, a.transport(), true, 1);
@@ -250,7 +250,7 @@ TEST_CASE("three independent provider peers admit a late third player and start 
     REQUIRE(host.ready());
     REQUIRE(first.ready());
     until([&] { return host.room()->members[1].ready; }, pumpPair);
-    auto thirdWire = open(wire->invitation());
+    const auto thirdWire = open(wire->invitation());
     HostedRoom c(*thirdWire, false, 1, "adapter-test", std::string(64, 'a'));
     OnlineSession second(c, c.transport(), false, 1);
     configure(second);

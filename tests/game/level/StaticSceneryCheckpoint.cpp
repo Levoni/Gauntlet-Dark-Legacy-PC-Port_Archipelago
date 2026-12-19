@@ -26,7 +26,7 @@ bool matrix(const Mat4& value) {
     return value[0].w == 0 && value[1].w == 0 && value[2].w == 0 && value[3].w == 1;
 }
 bool nameValid(const std::string& name) {
-    return name.size() <= 64 && name.find('\0') == std::string::npos;
+    return name.size() <= 64 && !name.contains('\0');
 }
 auto infoValues(const ItemInfo& value) {
     return std::tie(value.type, value.subtype, value.name, value.radius, value.height, value.xSize,
@@ -209,7 +209,7 @@ StaticSceneryCheckpoint::prepareRestore(const State& state) const {
             source.instance != saved.instance || source.minPlayers != saved.minPlayers) {
             return std::nullopt;
         }
-        auto figure = ItemFigureCheckpoint::prepare(source.figure, saved.figure);
+        const auto figure = ItemFigureCheckpoint::prepare(source.figure, saved.figure);
         if (!figure) {
             return std::nullopt;
         }
@@ -264,7 +264,7 @@ bool StaticSceneryCheckpoint::commitRestore(Prepared&& prepared) {
     if (!canCommit(prepared)) {
         return false;
     }
-    auto data = std::move(prepared.m_data);
+    const auto data = std::move(prepared.m_data);
     m_owner.m_sim.props.swap(data->props);
     ++m_owner.m_checkpointGeneration;
     return true;

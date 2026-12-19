@@ -152,7 +152,7 @@ TEST_CASE("combatant native digest follows one through eight tick native replay"
     REQUIRE(f.pool.appendLocalDigest(stored, saved));
     CHECK(stored.checkedFinish() == baseline);
     std::array<NativeStateDigest::Digest, 8> expected{};
-    auto advance = [&](s32 tick, bool wrong) {
+    const auto advance = [&](s32 tick, bool wrong) {
         if (tick % 3 == 0) {
             f.launch(row, wrong);
         }

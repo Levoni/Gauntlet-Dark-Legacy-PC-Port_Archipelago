@@ -173,7 +173,7 @@ TEST_CASE("pause navigation recovers from a disabled or disconnected owner witho
     GameConfig config;
     Input input;
     input.setKey(Key::Enter, true);
-    auto controller = pad("controller");
+    const auto controller = pad("controller");
     input.setPad(1, controller);
     CHECK_FALSE(readPauseMenuInput(input, config, 1).select);
     config.controls[1].device = "none";

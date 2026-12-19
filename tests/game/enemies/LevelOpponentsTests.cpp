@@ -3794,6 +3794,7 @@ TEST_CASE("the vermin generator's alpha-textured skull pile is blended by its al
     ItemArchive* vermin = opponents.enemies().archive(0);
     REQUIRE(vermin != nullptr);
     std::vector<const Texture*> verminTextures;
+    verminTextures.reserve(vermin->textures.size());
     for (u32 i = 0; i < vermin->textures.size(); ++i) {
         verminTextures.push_back(&vermin->textures.texture(device, i));
     }

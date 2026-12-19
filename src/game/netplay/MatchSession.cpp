@@ -690,7 +690,7 @@ bool MatchSession::finishNativeDrain() {
     }
     const auto context = *m_pendingNativeContext;
     auto party = std::move(m_pendingNativeParty);
-    auto shop = std::move(m_pendingNativeShop);
+    const auto shop = std::move(m_pendingNativeShop);
     const auto votes = m_pendingNativeMovieVotes;
     if (!acceptPreparedContext(context, std::move(party))) {
         return false;

@@ -316,7 +316,7 @@ bool EffectTrees::commitRestore(PreparedRestore&& state) noexcept {
     if (!canCommit(state)) {
         return false;
     }
-    auto data = std::move(state.m_data);
+    const auto data = std::move(state.m_data);
     m_effects.swap(data->effects);
     m_motions.swap(data->motions);
     m_motionCache.swap(data->motionCache);

@@ -417,7 +417,8 @@ void run(const Settings& settings) {
         NativeScene reference(settings);
         for (u64 tick = 1; tick <= settings.ticks; ++tick) {
             RollbackInputs::Commands commands;
-            for (u8 seat = 0; seat < settings.peers; ++seat) {
+            for (std::size_t seatIndex = 0; seatIndex < settings.peers; ++seatIndex) {
+                const auto seat = static_cast<u8>(seatIndex);
                 commands[seat] = actual(settings, seat, tick);
             }
             const auto audio = reference.physicalAudio;
@@ -458,6 +459,7 @@ void run(const Settings& settings) {
         }
     }
     std::vector<std::unique_ptr<Peer>> peers;
+    peers.reserve(settings.peers);
     for (usize index = 0; index < settings.peers; ++index) {
         peers.push_back(std::make_unique<Peer>(settings, static_cast<u8>(index + 1)));
     }

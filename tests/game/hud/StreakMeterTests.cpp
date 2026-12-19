@@ -25,6 +25,7 @@ using Catch::Approx;
 std::vector<BitmapGlyph> glyphs() {
     constexpr std::string_view kChars = "ABCDSXMONEWRT!0123456789";
     std::vector<BitmapGlyph> cells;
+    cells.reserve(kChars.size());
     for (usize i = 0; i < kChars.size(); ++i) {
         cells.push_back({kChars[i], 8, static_cast<s32>(i) * 8, 0});
     }
@@ -194,7 +195,7 @@ TEST_CASE("a record is announced once the run passes the one standing when it be
     f.see(0, 10, true, 10);
     CHECK(f.meter.look(0).recordShow == 0.0f);
     f.see(0, 11, true, 11);
-    auto look = f.meter.look(0);
+    const auto look = f.meter.look(0);
     CHECK(look.recordShow == StreakMeter::kRecordShow);
     CHECK(look.best == 11);
     f.see(0, 14, true, 14);

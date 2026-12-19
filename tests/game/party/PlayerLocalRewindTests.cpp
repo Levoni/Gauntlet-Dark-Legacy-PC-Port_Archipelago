@@ -721,7 +721,7 @@ TEST_CASE("local action snapshots are reusable but cannot borrow another figure'
         REQUIRE(first.restoreLocal(saved));
         CHECK(observeAction(first) == original);
     }
-    auto moved = std::move(saved);
+    const auto moved = std::move(saved);
     // NOLINTNEXTLINE(bugprone-use-after-move): the moved-from value is deliberately exercised
     CHECK_FALSE(first.restoreLocal(saved));
     REQUIRE(first.restoreLocal(moved));

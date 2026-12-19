@@ -160,7 +160,7 @@ TEST_CASE("native placement digest uses the same saved and live visitor through 
 
 TEST_CASE("native placement digest rejects foreign stale and destroyed snapshots",
           "[placed-enemies-native-digest]") {
-    auto storage = std::make_unique<std::optional<PlacedEnemies>>();
+    const auto storage = std::make_unique<std::optional<PlacedEnemies>>();
     auto& owner = storage->emplace();
     owner.bind({record()});
     PlacedEnemies foreign;

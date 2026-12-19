@@ -87,7 +87,7 @@ struct NativePair {
           guest(std::make_unique<NativePeer>(2, delay, injured)) {}
     void pump() {
         for (const bool reverse : {false, true}) {
-            auto& from = reverse ? *guest : *host;
+            const auto& from = reverse ? *guest : *host;
             auto& to = reverse ? *host : *guest;
             if (!from.driver.redundantInputs().empty()) {
                 const auto admitted = to.driver.submit(from.id, from.driver.redundantInputs());

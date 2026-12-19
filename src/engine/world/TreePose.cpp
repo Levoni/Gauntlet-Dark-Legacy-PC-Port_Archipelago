@@ -36,7 +36,7 @@ bool checkpointVector(const Vec3& value) {
 }
 
 bool checkpointName(const std::string& value) {
-    return value.size() <= TreePose::Checkpoint::kMaxName && value.find('\0') == std::string::npos;
+    return value.size() <= TreePose::Checkpoint::kMaxName && !value.contains('\0');
 }
 
 /** The pose triple channel 0..8 belongs to. */

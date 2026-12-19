@@ -4,6 +4,7 @@
 #include <bit>
 #include <cstdint>
 #include <map>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -35,7 +36,8 @@ std::string text(std::span<const u8> bytes, usize at, usize size) {
     while (count < size && bytes[at + count] != 0) {
         ++count;
     }
-    return lower(std::string(std::bit_cast<const char*>(bytes.data() + at), count));
+    return lower(
+        std::string(std::bit_cast<const char*>(std::span(bytes).subspan(at).data()), count));
 }
 
 std::vector<std::string> streamReferences(std::span<const u8> bytes, const std::string& level) {
@@ -51,7 +53,7 @@ std::vector<std::string> streamReferences(std::span<const u8> bytes, const std::
     std::map<u32, Section> sections;
     for (usize i = 0; i < count; ++i) {
         const usize at = directory + i * 12;
-        Section section{readU32LE(bytes, at + 4), readU32LE(bytes, at + 8)};
+        const Section section{readU32LE(bytes, at + 4), readU32LE(bytes, at + 8)};
         require(section.offset >= 8 && section.offset <= directory);
         require(sections.emplace(readU32LE(bytes, at), section).second);
     }

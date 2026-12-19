@@ -71,7 +71,7 @@ bool OpponentCheckpoint::commitRestore(Prepared&& prepared) {
     if (!canCommit(prepared)) {
         return false;
     }
-    auto data = std::move(prepared.m_data);
+    const auto data = std::move(prepared.m_data);
     // The prepared pools borrow immutable resources and no callbacks run here.
     // A refusal after all canCommit checks would violate the transaction
     // contract; returning a partly restored world would conceal that violation.

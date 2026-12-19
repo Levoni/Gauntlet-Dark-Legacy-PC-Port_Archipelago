@@ -271,7 +271,7 @@ bool CombatRollbackCheckpoint::commitRestore(Prepared&& prepared) {
     return true;
 }
 void CombatRollbackCheckpoint::commitReady(Prepared&& prepared) {
-    auto data = std::move(prepared.m_data);
+    const auto data = std::move(prepared.m_data);
     // All mutable resource owners were preflighted before the first change.
     // No callbacks or intervening updates are permitted. A child refusal now
     // violates that contract; never report a partly restored state as a refusal.

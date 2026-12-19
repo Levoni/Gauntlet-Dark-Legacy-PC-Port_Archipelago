@@ -21,6 +21,13 @@
 #   performance-enum-size                                enum widths are digested and sent as their underlying type
 #   readability-avoid-nested-conditional-operator        chained conditionals laid out as lookup tables are the house style
 #   misc-no-recursion                                    nested actors and effect trees are walked recursively on purpose
+# Checks LLVM 19-23 added that conflict with the house style (about 35,800 findings at LLVM 23):
+#   cppcoreguidelines-pro-bounds-avoid-unchecked-container-access  every operator[]; indexes are
+#                                                        checked where they come from, not at each use
+#   modernize-use-designated-initializers               positional aggregates are the table style
+#   readability-math-missing-parentheses                 ordinary precedence is not spelled out
+#   readability-trailing-comma                           clang-format owns the layout of initializers
+#   portability-avoid-pragma-once                        every header uses #pragma once
 ---
 Checks: >
   -*,
@@ -38,6 +45,7 @@ Checks: >
   -cppcoreguidelines-non-private-member-variables-in-classes,
   -cppcoreguidelines-pro-bounds-array-to-pointer-decay,
   -cppcoreguidelines-pro-bounds-constant-array-index,
+  -cppcoreguidelines-pro-bounds-avoid-unchecked-container-access,
   misc-*,
   -misc-include-cleaner,
   -misc-misplaced-const,
@@ -46,16 +54,20 @@ Checks: >
   modernize-*,
   -modernize-use-nodiscard,
   -modernize-use-trailing-return-type,
+  -modernize-use-designated-initializers,
   performance-*,
   -performance-enum-size,
   portability-*,
+  -portability-avoid-pragma-once,
   readability-*,
   -readability-uppercase-literal-suffix,
   -readability-avoid-nested-conditional-operator,
   -readability-function-cognitive-complexity,
   -readability-identifier-length,
   -readability-magic-numbers,
-  -readability-make-member-function-const
+  -readability-make-member-function-const,
+  -readability-math-missing-parentheses,
+  -readability-trailing-comma
 
 WarningsAsErrors: ''
 HeaderFilterRegex: '.*'
@@ -96,8 +108,8 @@ CheckOptions:
   cppcoreguidelines-special-member-functions.AllowSoleDefaultDtor: true
   cppcoreguidelines-special-member-functions.AllowMissingMoveFunctionsWhenCopyIsDeleted: true
   misc-const-correctness.WarnPointersAsValues: false
-  # LLVM 21 began checking whether pointees could be const; CI's LLVM 18 does not, so a newer
-  # local clang-tidy would report what CI never sees (see scripts/clang-tidy-checks.txt).
+  # LLVM 21 began checking whether pointees could be const; off until those findings are
+  # reviewed (they were not part of the move to LLVM 23).
   misc-const-correctness.AnalyzePointers: false
   # MSVC's standard library can raise these from node-container constructors and moves and from
   # std::format internals, so on Windows every aggregate holding a std::map and every destructor

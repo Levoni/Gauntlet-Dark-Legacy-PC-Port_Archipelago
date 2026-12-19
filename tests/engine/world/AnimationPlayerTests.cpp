@@ -379,7 +379,7 @@ TEST_CASE("a cycle shows only its frames, wraps among them and ends with a new s
     player.start(spin, 0);
     CHECK(player.cycleFirst() == 0);
     CHECK(player.cycleCount() == 31);
-    player.advance(30.0f / 30.0f, true);
+    player.advance(1.0f, true); // 30 frames at 30 fps
     CHECK(player.frame() == 30.0f);
     // The cycle is value state, so a copy of the player keeps it.
     player.setCycle(1, 29);

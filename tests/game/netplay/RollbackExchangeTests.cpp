@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <array>
+#include <cstddef>
 #include <limits>
 #include <map>
 #include <set>
@@ -598,7 +599,8 @@ TEST_CASE("asymmetric star progress paces an actually faster peer without slowin
         std::vector<u8> bytes;
     };
     std::vector<Pending> pending;
-    for (u8 peer = 1; peer <= count; ++peer) {
+    for (std::size_t peerIndex = 1; peerIndex <= count; ++peerIndex) {
+        const auto peer = static_cast<u8>(peerIndex);
         REQUIRE(inputs[peer].open(peer, kEpoch, room.owners, room.grants, 0));
     }
     for (u64 wall = 0; wall < 240; ++wall) {
@@ -629,7 +631,8 @@ TEST_CASE("asymmetric star progress paces an actually faster peer without slowin
                         }) == Exchange::Admission::Accepted);
         }
         pending.erase(pending.begin(), pending.begin() + static_cast<std::ptrdiff_t>(delivered));
-        for (u8 peer = 1; peer <= count; ++peer) {
+        for (std::size_t peerIndex = 1; peerIndex <= count; ++peerIndex) {
+            const auto peer = static_cast<u8>(peerIndex);
             // Only after the equal-rate control, run the host's scheduler twice
             // as fast. Other peers retain their own simulation and 60 Hz cadence.
             const usize budget = wall >= 180 && peer == 1 ? 2 : 1;
@@ -653,13 +656,15 @@ TEST_CASE("asymmetric star progress paces an actually faster peer without slowin
             REQUIRE(room.peers[peer].publish(inputs[peer].redundantInputs(), inputs[peer].tick()));
         }
         if (wall == 179) {
-            for (u8 peer = 1; peer <= count; ++peer) {
+            for (std::size_t peerIndex = 1; peerIndex <= count; ++peerIndex) {
+                const auto peer = static_cast<u8>(peerIndex);
                 CAPTURE(count, peer);
                 CHECK(idles[peer] == 0);
                 CHECK(inputs[peer].tick() == 181);
             }
         }
-        for (u8 peer = 1; peer <= count; ++peer) {
+        for (std::size_t peerIndex = 1; peerIndex <= count; ++peerIndex) {
+            const auto peer = static_cast<u8>(peerIndex);
             REQUIRE(room.peers[peer].flush(room.wires[peer]));
             for (auto& packet : room.wires[peer].packets) {
                 const u8 receiver = peer == 1 ? static_cast<u8>(packet.connection - 100) : 1;
@@ -671,7 +676,8 @@ TEST_CASE("asymmetric star progress paces an actually faster peer without slowin
         }
     }
     CHECK(idles[1] > 0);
-    for (u8 peer = 1; peer <= count; ++peer) {
+    for (std::size_t peerIndex = 1; peerIndex <= count; ++peerIndex) {
+        const auto peer = static_cast<u8>(peerIndex);
         CHECK(inputs[peer].tick() > 220);
         CHECK(room.peers[peer].failure() == Exchange::Failure::None);
     }

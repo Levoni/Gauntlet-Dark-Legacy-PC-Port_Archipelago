@@ -31,7 +31,7 @@ std::filesystem::path localEffectArchive() {
     return root;
 }
 
-void compare(EffectTrees& actual, EffectTrees& expected, ItemArchive& archive,
+void compare(const EffectTrees& actual, const EffectTrees& expected, const ItemArchive& archive,
              test::FakeRenderDevice& device) {
     REQUIRE(actual.count() == expected.count());
     CHECK(actual.textureCheckpoint(archive, {}) == expected.textureCheckpoint(archive, {}));
@@ -179,7 +179,8 @@ TEST_CASE("native effect snapshots reject foreign closed moved and destroyed own
     CHECK_FALSE(a.restoreLocal(state));
     a.saveLocal(state);
     b = std::move(a);
-    // NOLINTNEXTLINE(bugprone-use-after-move): the moved-from value is deliberately exercised
+    // The moved-from value is deliberately exercised.
+    // NOLINTNEXTLINE(bugprone-use-after-move,clang-analyzer-cplusplus.Move)
     CHECK_FALSE(a.restoreLocal(state));
     CHECK_FALSE(b.restoreLocal(state));
     a = std::move(b);

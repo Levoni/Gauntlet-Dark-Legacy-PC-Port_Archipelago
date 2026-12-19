@@ -61,7 +61,7 @@ void Combatant::capturePresentation() {
         }
     };
     capture(m_sim.actor);
-    for (auto& child : children()) {
+    for (const auto& child : children()) {
         capture(child->m_sim.actor);
     }
 }

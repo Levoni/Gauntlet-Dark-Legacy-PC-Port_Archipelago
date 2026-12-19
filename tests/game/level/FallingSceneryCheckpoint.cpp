@@ -138,7 +138,7 @@ bool FallingSceneryCheckpoint::commitRestore(Prepared&& prepared) {
     if (!canCommit(prepared)) {
         return false;
     }
-    auto data = std::move(prepared.m_data);
+    const auto data = std::move(prepared.m_data);
     for (usize index = 0; index < data->state.pieces.size(); ++index) {
         const auto& saved = data->state.pieces[index];
         auto& live = m_owner.m_pieces[index];

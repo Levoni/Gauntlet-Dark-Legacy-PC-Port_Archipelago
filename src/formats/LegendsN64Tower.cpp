@@ -3,6 +3,7 @@
 #include <bit>
 #include <cmath>
 #include <numbers>
+#include <span>
 
 #include "engine/core/Error.h"
 #include "engine/io/ByteReader.h"
@@ -27,7 +28,8 @@ LegendsN64Tower decodeLegendsN64Tower(std::span<const u8> overlay) {
         if (at == overlay.size()) {
             throw FormatError("N64 Legends Tower: unterminated script name");
         }
-        return std::string(std::bit_cast<const char*>(overlay.data() + begin), at - begin);
+        return std::string(std::bit_cast<const char*>(std::span(overlay).subspan(begin).data()),
+                           at - begin);
     };
     const auto vector = [&](usize at) {
         return Vec3{std::bit_cast<f32>(readU32BE(overlay, at)),

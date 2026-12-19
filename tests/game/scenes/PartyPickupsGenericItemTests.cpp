@@ -45,7 +45,7 @@ struct Snapshot {
 };
 
 Snapshot snapshot(CharacterSave& save) {
-    auto& progress = save.progress();
+    const auto& progress = save.progress();
     return {save.gold, progress.inventory.keys, save.health(), progress.relics.runes,
             progress.relics.gargoylePieces};
 }

@@ -32,7 +32,7 @@ TEST_CASE("Death events retain their birth through slot reuse and eight tick nat
                            .priority = EnemySpawn::Priority::Visible};
     REQUIRE(enemies.spawn(spawn, {}) == 0);
     const auto birth = enemies.observe(0)->instance;
-    auto saved = std::make_unique<Enemies::LocalSnapshot>();
+    const auto saved = std::make_unique<Enemies::LocalSnapshot>();
     REQUIRE(enemies.saveLocal(*saved));
     const auto advance = [&](s32 tick, bool wrong) {
         if (tick == 0) {

@@ -1826,7 +1826,7 @@ TEST_CASE("scene soundscape captures finite cues and typed speech chains before 
     LevelSoundscape::Speech first;
     LevelSoundscape::Speech second;
     {
-        auto scope = events.scoped({1, 1, 1, 0}, 1);
+        const auto scope = events.scoped({1, 1, 1, 0}, 1);
         CHECK(sounds.playNamed("NAMED") == kNoSound);
         CHECK(sounds.playAt("NAMED", {2, 0, 0}, 0, 0.5f) == kNoSound);
         CHECK(sounds.playFrom(character, "NAME") == kNoSound);
@@ -1889,7 +1889,7 @@ TEST_CASE("native soundscape rewind restores narration predecessor independently
     const auto capture = [&](u64 tick, u32 cue, std::string_view line) {
         events.beginTick(tick);
         {
-            auto scope = events.scoped({1, 2, 1, 0}, cue);
+            const auto scope = events.scoped({1, 2, 1, 0}, cue);
             sounds.queueNarration(line);
         }
         return events.endTick();
@@ -1956,7 +1956,7 @@ TEST_CASE("recorded soundscape reports uncovered mixer paths instead of emitting
     CHECK_THROWS_AS(sounds.playNamed("NAMED"), SceneSoundEvents::Unsupported);
     events.beginTick(1);
     {
-        auto scope = events.scoped({1, 1, 1, 0}, 1);
+        const auto scope = events.scoped({1, 1, 1, 0}, 1);
         CHECK_THROWS_AS(sounds.playNamed("NAMED", 1, 37), SceneSoundEvents::Unsupported);
         CHECK_THROWS_AS(sounds.queueNarration("LOOP"), SceneSoundEvents::Unsupported);
         CHECK_THROWS_AS(sounds.isPlaying(37), SceneSoundEvents::Unsupported);
