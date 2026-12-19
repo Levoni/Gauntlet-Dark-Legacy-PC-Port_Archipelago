@@ -1,4 +1,5 @@
 #include <array>
+#include <iterator>
 #include <optional>
 #include <string>
 #include <vector>
@@ -59,7 +60,7 @@ private:
     std::string text(u32 kind) const {
         std::array<u8, 2048> buffer{};
         const auto count = gdl_iroh_text(m_handle, kind, buffer.data(), buffer.size());
-        return {buffer.begin(), buffer.begin() + static_cast<std::ptrdiff_t>(count)};
+        return {buffer.begin(), std::next(buffer.begin(), static_cast<std::ptrdiff_t>(count))};
     }
     GdlIroh* m_handle;
 };

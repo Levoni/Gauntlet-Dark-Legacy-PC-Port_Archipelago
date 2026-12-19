@@ -84,7 +84,7 @@ void host(SessionTransport& transport, usize clients) {
                 sendControl(transport, event.connection, Control::Welcome, seat);
                 continue;
             }
-            auto found = peers.find(event.connection);
+            const auto found = peers.find(event.connection);
             require(found != peers.end(), "Event for an unknown connection");
             auto& peer = found->second;
             if (event.type == EventType::Disconnected) {
@@ -235,7 +235,7 @@ void client(SessionTransport& transport) {
     throw std::runtime_error("Client timed out waiting for host");
 }
 
-void ready(SessionTransport& transport) {
+void ready(const SessionTransport& transport) {
     const auto deadline = Clock::now() + std::chrono::seconds(25);
     while (transport.phase() == SessionTransport::Phase::Opening && Clock::now() < deadline) {
         waitForNextPoll();
@@ -247,10 +247,10 @@ void selfTest() {
     std::string error;
     require(!openSessionTransport({true, "bad invitation"}, error), "Malformed invite accepted");
     for (s32 cycle = 0; cycle < 2; ++cycle) {
-        auto host = openSessionTransport({true, {}}, error);
+        const auto host = openSessionTransport({true, {}}, error);
         require(host != nullptr, error);
         ready(*host);
-        auto guest = openSessionTransport({true, host->invitation()}, error);
+        const auto guest = openSessionTransport({true, host->invitation()}, error);
         require(guest != nullptr, error);
         ready(*guest);
         Connection id = 0;
@@ -310,7 +310,7 @@ int main(int argc, char** argv) {
         const std::filesystem::path ticketPath = arguments[2];
         const auto invite = role == "host" ? std::string{} : readTextFile(ticketPath);
         std::string error;
-        auto transport = openSessionTransport({local, invite}, error);
+        const auto transport = openSessionTransport({local, invite}, error);
         require(transport != nullptr, error);
         ready(*transport);
         if (role == "host") {
