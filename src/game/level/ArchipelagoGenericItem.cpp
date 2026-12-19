@@ -19,7 +19,7 @@ std::filesystem::path& artRoot() {
 } // namespace
 
 const ItemInfo& genericItemInfo() {
-    static const ItemInfo info = [] {
+    static const ItemInfo kInfo = [] {
         ItemInfo record;
         record.type = ItemInfo::kPowerup;
         record.subtype = kGenericItemSubtype;
@@ -31,7 +31,7 @@ const ItemInfo& genericItemInfo() {
         record.activeType = 16;
         return record;
     }();
-    return info;
+    return kInfo;
 }
 
 void setGenericItemArtRoot(std::filesystem::path root) {

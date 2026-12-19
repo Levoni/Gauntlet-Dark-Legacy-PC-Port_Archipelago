@@ -118,17 +118,18 @@ class LocationListTests(unittest.TestCase):
         keys = of_type(GARGOYLE)
         # 23 floor keys in the randomizable levels (the test level's three are excluded).
         self.assertEqual(len(keys), 23)
-        counts = {}
-        for entry in keys:
-            counts[entry["gargoyle"]] = counts.get(entry["gargoyle"], 0) + 1
-        self.assertEqual(counts, {"Serpent": 5, "Eagle": 6, "Lion": 12})
+        # The JSON copy carries no per-kind fields (see the generator's docstring), so the key's
+        # number comes from its name; the statue each key counts toward is not exported.
         beats = {(e["realm"], e["level"]): e["id"] for e in of_type(BEAT)}
         for entry in keys:
-            beat = beats[(entry["realm"], entry["level"])]
-            self.assertEqual(entry["id"], beat + entry["gargoyleKey"], entry["name"])
-            self.assertEqual(entry["name"],
-                             f'{entry["realm"]} - {entry["level"]} - Gargoyle Key '
-                             f'{entry["gargoyleKey"]}')
+            prefix = f'{entry["realm"]} - {entry["level"]} - Gargoyle Key '
+            self.assertTrue(entry["name"].startswith(prefix), entry["name"])
+            number = int(entry["name"][len(prefix):])
+            self.assertGreaterEqual(number, 1, entry["name"])
+            self.assertEqual(entry["id"], beats[(entry["realm"], entry["level"])] + number,
+                             entry["name"])
+            self.assertNotIn("gargoyle", entry)
+            self.assertNotIn("gargoyleKey", entry)
         by_name = {entry["name"]: entry["id"] for entry in keys}
         self.assertEqual(by_name["Town - Fields - Gargoyle Key 1"], 64)
         self.assertEqual(by_name["Dream - Illusion - Gargoyle Key 2"], 20569)
@@ -143,7 +144,12 @@ class LocationListTests(unittest.TestCase):
             self.assertTrue(required <= entry.keys(), entry["name"])
 
 
+HAS_REALM_DATA = (gen.UNPACKED / "wdata").is_dir()
+NO_REALM_DATA = "unpacked realm data (assets/unpacked/wdata) not installed"
+
+
 class GeneratorTests(unittest.TestCase):
+    @unittest.skipUnless(HAS_REALM_DATA, NO_REALM_DATA)
     def test_randomizable_level_count(self):
         levels = [lv for lv in gen.levels_in_order() if lv[0] not in gen.EXCLUDED_REALMS]
         self.assertEqual(len(levels), gen.EXPECTED_LEVELS)
@@ -199,6 +205,7 @@ class GeneratorTests(unittest.TestCase):
         self.assertEqual(names, list(gen.SHARD_REALMS))
         self.assertEqual(gen.TYPE_SHARD, 8)
 
+    @unittest.skipUnless(HAS_REALM_DATA, NO_REALM_DATA)
     def test_real_realm_data_gives_the_ten_boss_levels(self):
         found = []
         for realm in gen.SHARD_REALM_FILES:

@@ -49,12 +49,13 @@ struct RealG1 {
             client.setOwnSlotForTest(ArchipelagoClient::kTestOwnSlot);
             // Chests are now opt-in: enable chest randomization and list every assigned chest
             // location (ids 1..N) as valid so the assignments below are applied.
-            client.ingestSlotOptionForTest(ArchipelagoClient::kChestRandomizationKey, "1");
+            ArchipelagoClient::ingestSlotOptionForTest(ArchipelagoClient::kChestRandomizationKey,
+                                                       "1");
             std::string validList = "[";
             for (usize i = 0; i < assignments->size(); ++i) {
                 validList += (i == 0 ? "" : ",") + std::to_string(i + 1);
             }
-            validList += "]";
+            validList += ']';
             ArchipelagoClient::ingestValidLocationsForTest(validList);
             for (usize i = 0; i < assignments->size(); ++i) {
                 client.cacheAssignmentForTest(static_cast<int64_t>(i) + 1, (*assignments)[i]);
@@ -410,7 +411,7 @@ TEST_CASE("a listed runestone becomes its assigned pickup",
           "[archipelago][levelworld][runestone]") {
     const auto root = realRoot();
     SECTION("an ordinary item") {
-        RunestoneG1 g1(root, "Apple");
+        const RunestoneG1 g1(root, "Apple");
         CHECK(g1.record() == "APPLE");
         const auto* pickup = g1.pickup();
         REQUIRE(pickup != nullptr);
@@ -418,18 +419,18 @@ TEST_CASE("a listed runestone becomes its assigned pickup",
         CHECK(pickup->subtype == 3);
     }
     SECTION("a rune whose art lives in another realm's archive") {
-        RunestoneG1 g1(root, "Rune B1");
+        const RunestoneG1 g1(root, "Rune B1");
         CHECK(g1.record() == "RUNEB1");
         REQUIRE(g1.pickup() != nullptr);
         CHECK(g1.pickup()->name == "RUNEB1");
     }
     SECTION("a progression item stands in as an Apple") {
-        RunestoneG1 g1(root, "Mirror Shard - Town");
+        const RunestoneG1 g1(root, "Mirror Shard - Town");
         CHECK(g1.record() == "APPLE");
         CHECK(g1.pickup() != nullptr);
     }
     SECTION("a scroll opens at its first page") {
-        RunestoneG1 g1(root, "Scroll");
+        const RunestoneG1 g1(root, "Scroll");
         REQUIRE(g1.pickup() != nullptr);
         CHECK(g1.pickup()->value == 1);
     }
@@ -437,7 +438,7 @@ TEST_CASE("a listed runestone becomes its assigned pickup",
 
 TEST_CASE("a Time Bomb on a runestone becomes a Rotten Apple",
           "[archipelago][levelworld][runestone]") {
-    RunestoneG1 g1(realRoot(), "Time Bomb");
+    const RunestoneG1 g1(realRoot(), "Time Bomb");
     CHECK(g1.record() == "GAPPLE");
     REQUIRE(g1.pickup() != nullptr);
     CHECK(g1.pickup()->name == "GAPPLE");
@@ -445,7 +446,7 @@ TEST_CASE("a Time Bomb on a runestone becomes a Rotten Apple",
 
 TEST_CASE("Death on a runestone leaves the vanilla placed-enemy loader to stand it",
           "[archipelago][levelworld][runestone]") {
-    RunestoneG1 g1(realRoot(), "Death");
+    const RunestoneG1 g1(realRoot(), "Death");
     CHECK(g1.record() == "DEATH");
     const auto& infos = g1.world.layout().itemInfos();
     const auto& instance = g1.world.layout().itemInstances()[RunestoneG1::kInstance];
@@ -458,20 +459,20 @@ TEST_CASE("a runestone stays vanilla when it cannot be replaced",
           "[archipelago][levelworld][runestone]") {
     const auto root = realRoot();
     SECTION("not listed in the seed") {
-        RunestoneG1 g1(root, "Apple", false);
+        const RunestoneG1 g1(root, "Apple", false);
         CHECK(g1.record() == "RUNEC2");
         CHECK(g1.pickup() != nullptr);
     }
     SECTION("another player's item") {
-        RunestoneG1 g1(root, "Apple", true, ArchipelagoClient::kTestOwnSlot + 1);
+        const RunestoneG1 g1(root, "Apple", true, ArchipelagoClient::kTestOwnSlot + 1);
         CHECK(g1.record() == "RUNEC2");
     }
     SECTION("no assignment yet") {
-        RunestoneG1 g1(root, "");
+        const RunestoneG1 g1(root, "");
         CHECK(g1.record() == "RUNEC2");
     }
     SECTION("Archipelago mode off") {
-        RealG1 g1(root, nullptr);
+        const RealG1 g1(root, nullptr);
         const auto& layout = g1.world.layout();
         CHECK(layout.itemInfos()[static_cast<usize>(layout.itemInstances()[466].info)].name ==
               "RUNEC2");
@@ -482,14 +483,14 @@ TEST_CASE("a listed gargoyle key becomes its assigned pickup",
           "[archipelago][levelworld][gargoyle]") {
     const auto root = realRoot();
     SECTION("an ordinary item") {
-        GargoyleKeyG1 g1(root, "Apple");
+        const GargoyleKeyG1 g1(root, "Apple");
         CHECK(g1.record() == "APPLE");
         const auto* pickup = g1.pickup();
         REQUIRE(pickup != nullptr);
         CHECK(pickup->name == "APPLE");
     }
     SECTION("a rune whose art lives in another realm's archive") {
-        GargoyleKeyG1 g1(root, "Rune B1");
+        const GargoyleKeyG1 g1(root, "Rune B1");
         CHECK(g1.record() == "RUNEB1");
         REQUIRE(g1.pickup() != nullptr);
         CHECK(g1.pickup()->name == "RUNEB1");
@@ -498,7 +499,7 @@ TEST_CASE("a listed gargoyle key becomes its assigned pickup",
 
 TEST_CASE("a Time Bomb on a gargoyle key becomes a Rotten Apple",
           "[archipelago][levelworld][gargoyle]") {
-    GargoyleKeyG1 g1(realRoot(), "Time Bomb");
+    const GargoyleKeyG1 g1(realRoot(), "Time Bomb");
     CHECK(g1.record() == "GAPPLE");
     REQUIRE(g1.pickup() != nullptr);
     CHECK(g1.pickup()->name == "GAPPLE");
@@ -511,20 +512,20 @@ TEST_CASE("a gargoyle key stays vanilla when it cannot be replaced",
     REQUIRE(vanilla != "APPLE");
 
     SECTION("randomization toggle off") {
-        GargoyleKeyG1 g1(root, "Apple", true, false);
+        const GargoyleKeyG1 g1(root, "Apple", true, false);
         CHECK(g1.record() == vanilla);
         CHECK(g1.pickup() != nullptr);
     }
     SECTION("not listed in the seed") {
-        GargoyleKeyG1 g1(root, "Apple", false, true);
+        const GargoyleKeyG1 g1(root, "Apple", false, true);
         CHECK(g1.record() == vanilla);
     }
     SECTION("another player's item") {
-        GargoyleKeyG1 g1(root, "Apple", true, true, ArchipelagoClient::kTestOwnSlot + 1);
+        const GargoyleKeyG1 g1(root, "Apple", true, true, ArchipelagoClient::kTestOwnSlot + 1);
         CHECK(g1.record() == vanilla);
     }
     SECTION("no assignment yet") {
-        GargoyleKeyG1 g1(root, "", true, true);
+        const GargoyleKeyG1 g1(root, "", true, true);
         CHECK(g1.record() == vanilla);
     }
 }

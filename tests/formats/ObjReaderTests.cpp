@@ -1,3 +1,4 @@
+#include <array>
 #include <cmath>
 #include <filesystem>
 #include <string>
@@ -90,8 +91,12 @@ TEST_CASE("a mesh with two textures survives the writer and the reader",
           "[formats][obj][obj-reader]") {
     Mesh source;
     source.vertices.resize(6);
-    const Vec3 corners[6] = {{0.0f, 0.0f, 0.0f}, {0.5f, 0.0f, 0.0f}, {0.5f, 0.25f, 0.0f},
-                             {1.0f, 0.0f, 0.0f}, {1.5f, 0.0f, 0.0f}, {1.5f, 0.25f, 0.0f}};
+    const auto corners = std::to_array<Vec3>({{0.0f, 0.0f, 0.0f},
+                                              {0.5f, 0.0f, 0.0f},
+                                              {0.5f, 0.25f, 0.0f},
+                                              {1.0f, 0.0f, 0.0f},
+                                              {1.5f, 0.0f, 0.0f},
+                                              {1.5f, 0.25f, 0.0f}});
     for (usize i = 0; i < 6; ++i) {
         source.vertices[i].position = corners[i];
         source.vertices[i].uv = Vec2{corners[i].x * 0.5f, corners[i].y};
@@ -115,7 +120,7 @@ TEST_CASE("a mesh with two textures survives the writer and the reader",
 }
 
 TEST_CASE("malformed OBJ text is rejected", "[formats][obj][obj-reader]") {
-    const char* bad[] = {
+    const auto bad = std::to_array<const char*>({
         "v 0 0 0\nv 1 0 0\nf 1 2 3\n",                         // index past the vertices
         "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2\n",                  // a face needs three corners
         "v 0 0 0\nv 1 0 nan\nv 0 1 0\nf 1 2 3\n",              // not a finite number
@@ -130,7 +135,7 @@ TEST_CASE("malformed OBJ text is rejected", "[formats][obj][obj-reader]") {
         "v 0 0 0\nv 1 0 0\nv 0 1 0\nusemtl tex1_lm2\nf 1 2 3\n", // lightmaps are not supported
         "v 0 0 0\nv 1 0 0\nv 0 1 0\nusemtl tex99999999999\nf 1 2 3\n", // not a texture index
         "",                                                            // nothing at all
-    };
+    });
     for (const char* text : bad) {
         CAPTURE(text);
         CHECK_THROWS_AS(formats::decodeObj(text, 0), FormatError);

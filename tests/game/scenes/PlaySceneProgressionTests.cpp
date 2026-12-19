@@ -119,7 +119,7 @@ struct ClientGuard {
 
 TEST_CASE("an unlock item received in the tower opens its portal on the next frame",
           "[game][screens][play-scene][archipelago][portals][assets]") {
-    ClientGuard guard;
+    const ClientGuard guard;
     REQUIRE(ArchipelagoClient::ingestSlotOptionForTest(ArchipelagoClient::kLevelUnlockItemsKey,
                                                        "true"));
     TowerFixture tower;
@@ -144,7 +144,7 @@ TEST_CASE("an unlock item received in the tower opens its portal on the next fra
 
 TEST_CASE("an unlock item changes nothing in the tower while the level option is off",
           "[game][screens][play-scene][archipelago][portals][assets]") {
-    ClientGuard guard;
+    const ClientGuard guard;
     REQUIRE(ArchipelagoClient::ingestSlotOptionForTest(ArchipelagoClient::kRealmUnlockItemsKey,
                                                        "true")); // another option only
     TowerFixture tower;
@@ -158,7 +158,7 @@ TEST_CASE("an unlock item changes nothing in the tower while the level option is
 
 TEST_CASE("a shard item received in the tower counts and queues its ceremony",
           "[game][screens][play-scene][archipelago][shards][assets]") {
-    ClientGuard guard;
+    const ClientGuard guard;
     REQUIRE(ArchipelagoClient::ingestSlotOptionForTest(ArchipelagoClient::kShardRandomizationKey,
                                                        "true"));
     TowerFixture tower;
@@ -172,7 +172,7 @@ TEST_CASE("a shard item received in the tower counts and queues its ceremony",
 
 TEST_CASE("a shard item counts and queues its ceremony with the shard option off too",
           "[game][screens][play-scene][archipelago][shards][assets]") {
-    ClientGuard guard;
+    const ClientGuard guard;
     REQUIRE(ArchipelagoClient::ingestSlotOptionForTest(ArchipelagoClient::kLevelUnlockItemsKey,
                                                        "true"));
     TowerFixture tower;
@@ -187,7 +187,7 @@ TEST_CASE("a shard item counts and queues its ceremony with the shard option off
 
 TEST_CASE("a realm item received in the tower opens its crystal door on the next frame",
           "[game][screens][play-scene][archipelago][tower-access][assets]") {
-    ClientGuard guard;
+    const ClientGuard guard;
     REQUIRE(ArchipelagoClient::ingestSlotOptionForTest(ArchipelagoClient::kRealmUnlockItemsKey,
                                                        "true"));
     TowerFixture tower;

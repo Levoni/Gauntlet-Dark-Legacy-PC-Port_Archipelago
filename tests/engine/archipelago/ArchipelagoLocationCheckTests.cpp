@@ -26,7 +26,7 @@ TEST_CASE("checkLocation sends once for a valid location and dedupes", "[archipe
     client.markActive();
     client.setArchipelagoModeSelected(true);
     client.setConnectStateForTest(ArchipelagoClient::ConnectState::Ready);
-    client.ingestValidLocationsForTest(R"([1,2,25508])");
+    ArchipelagoClient::ingestValidLocationsForTest(R"([1,2,25508])");
 
     std::vector<int64_t> sent;
     client.setSendObserverForTest([&](int64_t id) { sent.push_back(id); });
@@ -44,7 +44,7 @@ TEST_CASE("checkLocation does nothing when mode is off", "[archipelago][check]")
     client.markActive();
     client.setArchipelagoModeSelected(false);
     client.setConnectStateForTest(ArchipelagoClient::ConnectState::Ready);
-    client.ingestValidLocationsForTest(R"([1])");
+    ArchipelagoClient::ingestValidLocationsForTest(R"([1])");
     std::vector<int64_t> sent;
     client.setSendObserverForTest([&](int64_t id) { sent.push_back(id); });
     client.checkLocation(1);
@@ -57,7 +57,7 @@ TEST_CASE("checkLocation does nothing when not authenticated", "[archipelago][ch
     client.markActive();
     client.setArchipelagoModeSelected(true);
     client.setConnectStateForTest(ArchipelagoClient::ConnectState::Connecting);
-    client.ingestValidLocationsForTest(R"([1])");
+    ArchipelagoClient::ingestValidLocationsForTest(R"([1])");
     std::vector<int64_t> sent;
     client.setSendObserverForTest([&](int64_t id) { sent.push_back(id); });
     client.checkLocation(1);
@@ -70,7 +70,7 @@ TEST_CASE("checkLocation dedupe persists across a reload of the set", "[archipel
     a.markActive();
     a.setArchipelagoModeSelected(true);
     a.setConnectStateForTest(ArchipelagoClient::ConnectState::Ready);
-    a.ingestValidLocationsForTest(R"([1])");
+    ArchipelagoClient::ingestValidLocationsForTest(R"([1])");
     a.bindCheckedSession("seed-abc", 2);
     std::vector<int64_t> sentA;
     a.setSendObserverForTest([&](int64_t id) { sentA.push_back(id); });
@@ -83,7 +83,7 @@ TEST_CASE("checkLocation dedupe persists across a reload of the set", "[archipel
     b.markActive();
     b.setArchipelagoModeSelected(true);
     b.setConnectStateForTest(ArchipelagoClient::ConnectState::Ready);
-    b.ingestValidLocationsForTest(R"([1])");
+    ArchipelagoClient::ingestValidLocationsForTest(R"([1])");
     b.bindCheckedSession("seed-abc", 2);
     REQUIRE(b.loadCheckedLocations(saved));
     std::vector<int64_t> sentB;
@@ -98,7 +98,7 @@ TEST_CASE("notifyCrystalTypeComplete sends the crystal location", "[archipelago]
     client.markActive();
     client.setArchipelagoModeSelected(true);
     client.setConnectStateForTest(ArchipelagoClient::ConnectState::Ready);
-    client.ingestValidLocationsForTest(R"([25501])"); // gate 2
+    ArchipelagoClient::ingestValidLocationsForTest(R"([25501])"); // gate 2
     std::vector<int64_t> sent;
     client.setSendObserverForTest([&](int64_t id) { sent.push_back(id); });
     ArchipelagoClient::notifyCrystalTypeComplete(2); // crystalLocationId(2) == 25501
@@ -111,7 +111,8 @@ TEST_CASE("notifyLevelBeaten sends the beat-level location", "[archipelago][chec
     client.markActive();
     client.setArchipelagoModeSelected(true);
     client.setConnectStateForTest(ArchipelagoClient::ConnectState::Ready);
-    client.ingestValidLocationsForTest(R"([63])"); // Town - Fields beat-level id (realm 7, index 0)
+    ArchipelagoClient::ingestValidLocationsForTest(
+        R"([63])"); // Town - Fields beat-level id (realm 7, index 0)
     std::vector<int64_t> sent;
     client.setSendObserverForTest([&](int64_t id) { sent.push_back(id); });
     ArchipelagoClient::notifyLevelBeaten(7, 0);
@@ -125,7 +126,7 @@ TEST_CASE("notifyShardEarned sends the mirror-shard location when shard randomiz
     client.markActive();
     client.setArchipelagoModeSelected(true);
     client.setConnectStateForTest(ArchipelagoClient::ConnectState::Ready);
-    client.ingestValidLocationsForTest(R"([25508])"); // order 1 == Town
+    ArchipelagoClient::ingestValidLocationsForTest(R"([25508])"); // order 1 == Town
     ArchipelagoClient::ingestSlotOptionForTest(ArchipelagoClient::kShardRandomizationKey, "true");
     std::vector<int64_t> sent;
     client.setSendObserverForTest([&](int64_t id) { sent.push_back(id); });
@@ -174,7 +175,7 @@ TEST_CASE("notifyShardEarned ignores orders with no mirror shard", "[archipelago
     client.markActive();
     client.setArchipelagoModeSelected(true);
     client.setConnectStateForTest(ArchipelagoClient::ConnectState::Ready);
-    client.ingestValidLocationsForTest(R"([25508])");
+    ArchipelagoClient::ingestValidLocationsForTest(R"([25508])");
     std::vector<int64_t> sent;
     client.setSendObserverForTest([&](int64_t id) { sent.push_back(id); });
     CHECK_FALSE(ArchipelagoClient::notifyShardEarned(0).has_value());  // the tower
@@ -201,7 +202,7 @@ TEST_CASE("checkLevelLocation sends a chest location when chest randomization is
     client.markActive();
     client.setArchipelagoModeSelected(true);
     client.setConnectStateForTest(ArchipelagoClient::ConnectState::Ready);
-    client.ingestValidLocationsForTest(R"([1])"); // Town-Fields Chest 1
+    ArchipelagoClient::ingestValidLocationsForTest(R"([1])"); // Town-Fields Chest 1
     ArchipelagoClient::ingestSlotOptionForTest(ArchipelagoClient::kChestRandomizationKey, "true");
     std::vector<int64_t> sent;
     client.setSendObserverForTest([&](int64_t id) { sent.push_back(id); });
@@ -217,7 +218,7 @@ TEST_CASE("checkLevelLocation does not send a chest location when chest randomiz
     client.markActive();
     client.setArchipelagoModeSelected(true);
     client.setConnectStateForTest(ArchipelagoClient::ConnectState::Ready);
-    client.ingestValidLocationsForTest(R"([1])");
+    ArchipelagoClient::ingestValidLocationsForTest(R"([1])");
     // chest_randomization left OFF
     std::vector<int64_t> sent;
     client.setSendObserverForTest([&](int64_t id) { sent.push_back(id); });

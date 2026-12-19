@@ -64,7 +64,7 @@ TEST_CASE("a crystal gate's location is detected the first time its count is rea
 
 TEST_CASE("the first crystal gate and gates outside the seed detect nothing",
           "[game][screens][pickups][archipelago]") {
-    Detections seen;
+    const Detections seen;
     PartyPickups::noteCrystalGate(1, true, false); // the town's 15: no location
     PartyPickups::noteCrystalGate(4, true, false); // not in this seed
     CHECK(seen.ids.empty());

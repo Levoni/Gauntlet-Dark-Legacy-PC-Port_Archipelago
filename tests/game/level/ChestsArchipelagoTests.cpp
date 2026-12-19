@@ -85,9 +85,9 @@ struct Fixture {
         REQUIRE(chests.chest(0).figure.sequenceCount() == 3);
     }
     void setPlayers(s32 players) { chests.setPlayerCount(players); }
-    bool apply(s32 instance, s32 record, s32 container) {
+    bool apply(s32 instance, s32 item, s32 containerRecord) {
         return chests.applyArchipelagoItem(device, layout, AssetScope(items), nullptr, instance,
-                                           record, container);
+                                           item, containerRecord);
     }
     const Chests::Chest& at(s32 instance) const {
         return chests.chest(static_cast<usize>(instance - 1));
@@ -113,7 +113,7 @@ struct Fixture {
 } // namespace
 TEST_CASE("archipelago item on an empty roster finds nothing", "[archipelago][chests]") {
     test::FakeRenderDevice device;
-    WorldLayout layout;
+    const WorldLayout layout;
     ItemArchive items;
     Chests chests;
     CHECK_FALSE(chests.applyArchipelagoItem(device, layout, AssetScope(items), nullptr, 999, 0, 0));
@@ -355,7 +355,7 @@ TEST_CASE("a chest is found by the dropped item it holds", "[archipelago][chests
 
 TEST_CASE("only a chest with nothing to pick up reports its location when opened",
           "[archipelago][chests][receipts]") {
-    Fixture fixture("chests-ap-report");
+    const Fixture fixture("chests-ap-report");
     Chests::Chest chest = fixture.at(kNormal);
     chest.held = -1;
     CHECK(

@@ -34,7 +34,7 @@ void option(std::string_view key, const std::string& json) {
 } // namespace
 
 TEST_CASE("progression toggles read booleans and 0/1 integers", "[archipelago][progression]") {
-    ModeClient mode;
+    const ModeClient mode;
     CHECK(allOff(ArchipelagoClient::progression()));
     option(ArchipelagoClient::kLevelUnlockItemsKey, "true");
     CHECK(ArchipelagoClient::progression().levelUnlocks);
@@ -49,7 +49,7 @@ TEST_CASE("progression toggles read booleans and 0/1 integers", "[archipelago][p
 }
 
 TEST_CASE("malformed toggle values are treated as off", "[archipelago][progression]") {
-    ModeClient mode;
+    const ModeClient mode;
     for (const char* bad : {"\"yes\"", "not json", "1.5", "[]", "null", ""}) {
         option(ArchipelagoClient::kLevelUnlockItemsKey, "true");
         option(ArchipelagoClient::kLevelUnlockItemsKey, bad);
@@ -80,7 +80,7 @@ TEST_CASE("with no active client everything is off", "[archipelago][progression]
 
 TEST_CASE("received unlock items are owned until the next connection clears them",
           "[archipelago][progression]") {
-    ModeClient mode;
+    const ModeClient mode;
     const auto before = ArchipelagoClient::progression().revision;
     ArchipelagoClient::ingestItemReceivedForTest(1102);   // Town - Fields Unlock
     ArchipelagoClient::ingestItemReceivedForTest(1094);   // Town Realm Unlock
@@ -117,7 +117,7 @@ TEST_CASE("progression items resolve by name but stay out of the chest item tabl
     CHECK(shard->gameItemSubId == 3); // food, like the Apple it stands in for
     CHECK(shard->priority == gdl::archipelago::ItemPriority::Progression);
     CHECK(ArchipelagoClient::getItemMapping("Battlefield - Citadel Unlock")->archipelagoId == 1152);
-    CHECK(ArchipelagoClient::getAllItemMappings().count("Mirror Shard - Town") == 0);
+    CHECK_FALSE(ArchipelagoClient::getAllItemMappings().contains("Mirror Shard - Town"));
     CHECK(ArchipelagoClient::getItemMapping("Apple")->archipelagoId == 1010);
 
     const auto& progression = ArchipelagoClient::getProgressionItemMappings();
@@ -153,7 +153,7 @@ TEST_CASE("location lookup by id finds the new kinds and no test levels",
 
 TEST_CASE("finishing a level is detected when the seed has its location",
           "[archipelago][progression]") {
-    ModeClient mode;
+    const ModeClient mode;
     ArchipelagoClient::ingestValidLocationsForTest("[63]");
     CHECK(ArchipelagoClient::notifyLevelBeaten(7, 0) == 63);
     CHECK(ArchipelagoClient::notifyLevelBeaten(7, 0) == 63);              // repeats are harmless
@@ -182,7 +182,7 @@ TEST_CASE("gargoyle keys are locations that follow their level's beat level",
 }
 
 TEST_CASE("detection works with every item option off", "[archipelago][progression]") {
-    ModeClient mode;
+    const ModeClient mode;
     REQUIRE(allOff(ArchipelagoClient::progression()));
     ArchipelagoClient::ingestValidLocationsForTest("[2001, 25501]");
     CHECK(ArchipelagoClient::notifyLevelBeaten(7, 4) == 2001); // the boss level has no chests
@@ -190,7 +190,7 @@ TEST_CASE("detection works with every item option off", "[archipelago][progressi
 }
 
 TEST_CASE("nothing is detected outside Archipelago mode", "[archipelago][progression]") {
-    ModeClient mode(false);
+    const ModeClient mode(false);
     ArchipelagoClient::ingestValidLocationsForTest("[63, 25501]");
     CHECK_FALSE(ArchipelagoClient::notifyLevelBeaten(7, 0).has_value());
     CHECK_FALSE(ArchipelagoClient::notifyCrystalTypeComplete(2).has_value());
@@ -198,7 +198,7 @@ TEST_CASE("nothing is detected outside Archipelago mode", "[archipelago][progres
 
 TEST_CASE("a crystal type completes its own location, and the first type has none",
           "[archipelago][progression]") {
-    ModeClient mode;
+    const ModeClient mode;
     ArchipelagoClient::ingestValidLocationsForTest("[25501, 25507]");
     CHECK(ArchipelagoClient::notifyCrystalTypeComplete(2) == 25501);
     CHECK(ArchipelagoClient::notifyCrystalTypeComplete(8) == 25507);
@@ -209,7 +209,7 @@ TEST_CASE("a crystal type completes its own location, and the first type has non
 }
 
 TEST_CASE("the gargoyle key toggle reads booleans and 0/1 integers", "[archipelago][gargoyle]") {
-    ModeClient mode;
+    const ModeClient mode;
     CHECK_FALSE(mode.client.gargoyleKeyRandomization()); // default off
     option(ArchipelagoClient::kGargoyleKeyRandomizationKey, "true");
     CHECK(mode.client.gargoyleKeyRandomization());
@@ -220,7 +220,7 @@ TEST_CASE("the gargoyle key toggle reads booleans and 0/1 integers", "[archipela
 }
 
 TEST_CASE("a malformed gargoyle key toggle is treated as off", "[archipelago][gargoyle]") {
-    ModeClient mode;
+    const ModeClient mode;
     option(ArchipelagoClient::kGargoyleKeyRandomizationKey, "true");
     for (const char* bad : {"\"yes\"", "not json", "1.5", "[]", "null", ""}) {
         option(ArchipelagoClient::kGargoyleKeyRandomizationKey, bad);
@@ -230,7 +230,7 @@ TEST_CASE("a malformed gargoyle key toggle is treated as off", "[archipelago][ga
 }
 
 TEST_CASE("a reconnect clears the gargoyle key toggle", "[archipelago][gargoyle]") {
-    ModeClient mode;
+    const ModeClient mode;
     option(ArchipelagoClient::kGargoyleKeyRandomizationKey, "true");
     CHECK(mode.client.gargoyleKeyRandomization());
     ArchipelagoClient::ingestItemClearForTest(); // the start of the next connection
@@ -238,7 +238,7 @@ TEST_CASE("a reconnect clears the gargoyle key toggle", "[archipelago][gargoyle]
 }
 TEST_CASE("gargoyle key locations are scouted only when the toggle is on",
           "[archipelago][gargoyle]") {
-    ModeClient mode;
+    const ModeClient mode;
     ArchipelagoClient::ingestValidLocationsForTest("[1, 64]");
     // Chests are now gated too, so enable chest randomization to use chest 1 as the control.
     option(ArchipelagoClient::kChestRandomizationKey, "true");

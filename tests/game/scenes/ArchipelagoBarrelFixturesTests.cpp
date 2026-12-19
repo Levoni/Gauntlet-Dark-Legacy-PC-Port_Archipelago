@@ -88,7 +88,7 @@ struct Fixture {
 
 TEST_CASE("barrel randomization puts the assigned item in the barrel",
           "[archipelago][barrel][fixtures][assets]") {
-    Fixture f("ap-barrel-apple", "LEVELS/LEVELG1", true, true, true, "Apple");
+    const Fixture f("ap-barrel-apple", "LEVELS/LEVELG1", true, true, true, "Apple");
     const s32 apple = f.world.archipelagoRecord("APPLE");
     REQUIRE(apple >= 0);
     REQUIRE(apple != kVanillaContents); // otherwise the swap would not be observable
@@ -97,18 +97,18 @@ TEST_CASE("barrel randomization puts the assigned item in the barrel",
 
 TEST_CASE("barrel randomization off leaves the barrel vanilla",
           "[archipelago][barrel][fixtures][assets]") {
-    Fixture f("ap-barrel-toggle-off", "LEVELS/LEVELG1", true, false, true, "Apple");
+    const Fixture f("ap-barrel-toggle-off", "LEVELS/LEVELG1", true, false, true, "Apple");
     CHECK(f.barrelContents() == kVanillaContents);
 }
 
 TEST_CASE("a barrel whose location is not in the seed stays vanilla",
           "[archipelago][barrel][fixtures][assets]") {
-    Fixture f("ap-barrel-not-listed", "LEVELS/LEVELG1", true, true, false, "Apple");
+    const Fixture f("ap-barrel-not-listed", "LEVELS/LEVELG1", true, true, false, "Apple");
     CHECK(f.barrelContents() == kVanillaContents);
 }
 
 TEST_CASE("binding without Archipelago mode leaves the barrel vanilla",
           "[archipelago][barrel][fixtures][assets]") {
-    Fixture f("ap-barrel-mode-off", "LEVELS/LEVELG1", false, true, true, "Apple");
+    const Fixture f("ap-barrel-mode-off", "LEVELS/LEVELG1", false, true, true, "Apple");
     CHECK(f.barrelContents() == kVanillaContents);
 }

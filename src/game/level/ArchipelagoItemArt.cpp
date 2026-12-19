@@ -51,6 +51,7 @@ std::string_view archipelagoArtArchive(std::string_view recordName) {
     if (const auto over = overrides().find(recordName); over != overrides().end()) {
         return over->second;
     }
+    // NOLINTNEXTLINE(readability-qualified-auto): an iterator, a pointer only in some libraries.
     const auto found = std::ranges::find(kRuneArt, recordName, &RuneArt::record);
     return found == kRuneArt.end() ? std::string_view{} : found->archive;
 }

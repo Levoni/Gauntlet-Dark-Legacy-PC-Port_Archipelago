@@ -189,13 +189,14 @@ TEST_CASE("data packages are requested at most three games at a time",
                     {"item_name_to_id", json::object()},
                     {"location_name_to_id", json::object()}};
     };
-    json first = {{"cmd", "DataPackage"},
-                  {"data", {{"games", {{"A", game("1")}, {"B", game("2")}, {"C", game("3")}}}}}};
+    const json first = {
+        {"cmd", "DataPackage"},
+        {"data", {{"games", {{"A", game("1")}, {"B", game("2")}, {"C", game("3")}}}}}};
     h.transport->receive(json::array({first}).dump());
     CHECK(h.transport->lastSentJson()["games"] == json::array({"D"}));
     CHECK(h.session->status() == ap::ConnectionStatus::Connected);
 
-    json second = {{"cmd", "DataPackage"}, {"data", {{"games", {{"D", game("4")}}}}}};
+    const json second = {{"cmd", "DataPackage"}, {"data", {{"games", {{"D", game("4")}}}}}};
     h.transport->receive(json::array({second}).dump());
     CHECK(h.transport->lastSentJson()["cmd"] == "Sync");
     CHECK(h.session->status() == ap::ConnectionStatus::Authenticated);

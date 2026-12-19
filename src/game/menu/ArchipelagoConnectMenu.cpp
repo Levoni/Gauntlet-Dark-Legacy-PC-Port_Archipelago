@@ -61,8 +61,19 @@ bool onlyDigits(const std::string& value) {
 /** Whether the title bitmap font (font32) has a glyph for `c`. */
 bool titleFontCanDraw(char c) {
     constexpr std::string_view kPunctuation = "!#$%&'(),./?~ ";
-    return std::isalnum(static_cast<unsigned char>(c)) != 0 ||
-           kPunctuation.find(c) != std::string_view::npos;
+    return std::isalnum(static_cast<unsigned char>(c)) != 0 || kPunctuation.contains(c);
+}
+
+/** The connection value behind menu row `index`; a row past the last reads the address. */
+std::string ArchipelagoConnection::* fieldMember(usize index) {
+    using Field = ArchipelagoConnectMenu::Field;
+    switch (static_cast<Field>(index)) {
+    case Field::Address: break;
+    case Field::Port: return &ArchipelagoConnection::port;
+    case Field::PlayerName: return &ArchipelagoConnection::playerName;
+    case Field::Password: return &ArchipelagoConnection::password;
+    }
+    return &ArchipelagoConnection::address;
 }
 
 } // namespace
@@ -103,7 +114,7 @@ std::optional<std::string> ArchipelagoConnectMenu::validate(const ArchipelagoCon
     if (std::ranges::any_of(address, isSpace)) {
         return "The address cannot contain spaces.";
     }
-    if (address.find(':') != std::string::npos) {
+    if (address.contains(':')) {
         return "Enter only the host name. Put the port in the Port field.";
     }
     if (port.empty() || port.size() > kMaxPort || !onlyDigits(port) || std::stoul(port) == 0 ||
@@ -135,17 +146,11 @@ Rect ArchipelagoConnectMenu::rowArea(usize row) {
 }
 
 std::string& ArchipelagoConnectMenu::field(usize index) {
-    switch (static_cast<Field>(index)) {
-    case Field::Address: return m_values.address;
-    case Field::Port: return m_values.port;
-    case Field::PlayerName: return m_values.playerName;
-    case Field::Password: return m_values.password;
-    }
-    return m_values.address;
+    return m_values.*fieldMember(index);
 }
 
 const std::string& ArchipelagoConnectMenu::field(usize index) const {
-    return const_cast<ArchipelagoConnectMenu*>(this)->field(index);
+    return m_values.*fieldMember(index);
 }
 
 void ArchipelagoConnectMenu::type(const MenuInput& input) {

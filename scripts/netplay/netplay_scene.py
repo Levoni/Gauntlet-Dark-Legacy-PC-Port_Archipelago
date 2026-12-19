@@ -114,8 +114,7 @@ def test_config(source: dict, guest: bool, fps: int, mixed_video: bool = False) 
 
 
 def build(directory: pathlib.Path, jobs: int) -> None:
-    options = ";".join(f"--x-{name}-root={(directory / ('vcpkg-' + name)).as_posix()}"
-                       for name in ("buildtrees", "packages"))
+    options = devenv.vcpkg_scratch_options(directory)
     devenv.run(["cmake", "--preset", devenv.release_preset(), "-B", str(directory),
                 "-DGDL_ENABLE_NETPLAY=ON", "-DGDL_BUILD_TESTS=OFF", "-DVCPKG_MANIFEST_FEATURES=",
                 f"-DVCPKG_INSTALL_OPTIONS={options}"])

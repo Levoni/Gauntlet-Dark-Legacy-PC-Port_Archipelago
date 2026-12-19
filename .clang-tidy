@@ -96,6 +96,15 @@ CheckOptions:
   cppcoreguidelines-special-member-functions.AllowSoleDefaultDtor: true
   cppcoreguidelines-special-member-functions.AllowMissingMoveFunctionsWhenCopyIsDeleted: true
   misc-const-correctness.WarnPointersAsValues: false
+  # LLVM 21 began checking whether pointees could be const; CI's LLVM 18 does not, so a newer
+  # local clang-tidy would report what CI never sees (see scripts/clang-tidy-checks.txt).
+  misc-const-correctness.AnalyzePointers: false
+  # MSVC's standard library can raise these from node-container constructors and moves and from
+  # std::format internals, so on Windows every aggregate holding a std::map and every destructor
+  # that logs would be flagged, and nowhere else. Allocation failure ends the process anyway, and
+  # format_error and bad_cast only arise for runtime format strings and locales, which the engine
+  # does not use (its format strings are checked at compile time).
+  bugprone-exception-escape.IgnoredExceptions: 'bad_alloc,bad_array_new_length,format_error,bad_cast'
   # A prepared restore hands over its parts, not the wrapper that carried them.
   cppcoreguidelines-rvalue-reference-param-not-moved.AllowPartialMove: true
   # C stdio handles are wrapped in unique_ptr; the gsl::owner convention is not used here.

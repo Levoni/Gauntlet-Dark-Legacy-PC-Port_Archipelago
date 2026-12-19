@@ -168,7 +168,7 @@ TEST_CASE("a barrel location is reported once however often its item is taken",
 
 TEST_CASE("with barrel randomization off, absent or invalid a taken barrel item sends nothing",
           "[archipelago][barrel][taken-pickup]") {
-    Session s;
+    const Session s;
     const auto value = GENERATE(as<std::string_view>{}, "", "false", "0", "maybe", "[1]");
     if (!value.empty()) {
         Session::barrelsOn(value);
@@ -181,7 +181,7 @@ TEST_CASE("with barrel randomization off, absent or invalid a taken barrel item 
 
 TEST_CASE("a taken barrel item sends nothing when the location is not in the seed",
           "[archipelago][barrel][taken-pickup]") {
-    Session s;
+    const Session s;
     Session::barrelsOn();
     ArchipelagoClient::ingestValidLocationsForTest("[62]");
     OneBarrel level("taken-unlisted");
@@ -192,7 +192,7 @@ TEST_CASE("a taken barrel item sends nothing when the location is not in the see
 
 TEST_CASE("a taken barrel item sends nothing before the connection is ready",
           "[archipelago][barrel][taken-pickup]") {
-    Session s(/*ready=*/false);
+    const Session s(/*ready=*/false);
     Session::barrelsOn();
     OneBarrel level("taken-offline");
     level.barrels.noteReleased(0, kDroppedItem);
@@ -211,7 +211,7 @@ TEST_CASE("a pickup no barrel dropped still reports the floor location it stands
 }
 
 TEST_CASE("a pickup that is no location sends nothing", "[archipelago][barrel][taken-pickup]") {
-    Session s;
+    const Session s;
     Session::barrelsOn();
     OneBarrel level("taken-none");
     level.barrels.noteReleased(0, kDroppedItem);
@@ -223,7 +223,7 @@ TEST_CASE("a barrel that lets Death out reports its location and leaves the echo
           "[archipelago][barrel][death-release][receipts]") {
     Session s;
     Session::barrelsOn();
-    OneBarrel level("death-reports");
+    const OneBarrel level("death-reports");
     checkBarrelEnemyRelease("LEVELG1", level.barrels, 0);
     CHECK(s.sent == std::vector<int64_t>{kBarrelLocation});
     ArchipelagoClient::ingestItemReceivedForTest(kAppleItem); // the server's echo
@@ -234,7 +234,7 @@ TEST_CASE("a barrel that lets Death out is reported once however often it is ask
           "[archipelago][barrel][death-release]") {
     Session s;
     Session::barrelsOn();
-    OneBarrel level("death-once");
+    const OneBarrel level("death-once");
     checkBarrelEnemyRelease("LEVELG1", level.barrels, 0);
     checkBarrelEnemyRelease("LEVELG1", level.barrels, 0);
     CHECK(s.sent == std::vector<int64_t>{kBarrelLocation});
@@ -242,48 +242,48 @@ TEST_CASE("a barrel that lets Death out is reported once however often it is ask
 
 TEST_CASE("a barrel that lets Death out sends nothing with barrel randomization off or invalid",
           "[archipelago][barrel][death-release]") {
-    Session s;
+    const Session s;
     const auto value = GENERATE(as<std::string_view>{}, "", "false", "0", "maybe", "[1]");
     if (!value.empty()) {
         Session::barrelsOn(value);
     }
-    OneBarrel level("death-off");
+    const OneBarrel level("death-off");
     checkBarrelEnemyRelease("LEVELG1", level.barrels, 0);
     CHECK(s.sent.empty());
 }
 
 TEST_CASE("a barrel that lets Death out sends nothing when the location is not in the seed",
           "[archipelago][barrel][death-release]") {
-    Session s;
+    const Session s;
     Session::barrelsOn();
     ArchipelagoClient::ingestValidLocationsForTest("[62]");
-    OneBarrel level("death-unlisted");
+    const OneBarrel level("death-unlisted");
     checkBarrelEnemyRelease("LEVELG1", level.barrels, 0);
     CHECK(s.sent.empty());
 }
 
 TEST_CASE("a barrel that lets Death out sends nothing before the connection is ready",
           "[archipelago][barrel][death-release]") {
-    Session s(/*ready=*/false);
+    const Session s(/*ready=*/false);
     Session::barrelsOn();
-    OneBarrel level("death-offline");
+    const OneBarrel level("death-offline");
     checkBarrelEnemyRelease("LEVELG1", level.barrels, 0);
     CHECK(s.sent.empty());
 }
 
 TEST_CASE("a barrel that lets Death out and is not a location sends nothing",
           "[archipelago][barrel][death-release]") {
-    Session s;
+    const Session s;
     Session::barrelsOn();
-    OneBarrel level("death-not-a-location");
+    const OneBarrel level("death-not-a-location");
     checkBarrelEnemyRelease("LEVELX9", level.barrels, 0); // no such level in the seed
     CHECK(s.sent.empty());
 }
 
 TEST_CASE("an out-of-range barrel index reports nothing", "[archipelago][barrel][death-release]") {
-    Session s;
+    const Session s;
     Session::barrelsOn();
-    OneBarrel level("death-range");
+    const OneBarrel level("death-range");
     checkBarrelEnemyRelease("LEVELG1", level.barrels, 7);
     CHECK(s.sent.empty());
 }
@@ -310,7 +310,7 @@ TEST_CASE("a taken swapped barrel item logs the seed's item to the taker's box",
 
 TEST_CASE("a barrel that kept its vanilla contents logs nothing; its echo will",
           "[archipelago][barrel][taken-pickup][receipt-log]") {
-    Session s;
+    const Session s;
     Session::barrelsOn();
     OneBarrel level("taken-unswapped-log"); // no applyArchipelagoItem: swapped() stays false
     level.barrels.noteReleased(0, kDroppedItem);
@@ -322,7 +322,7 @@ TEST_CASE("a barrel that kept its vanilla contents logs nothing; its echo will",
 
 TEST_CASE("a taken pickup logs nothing when barrel randomization is off",
           "[archipelago][barrel][taken-pickup][receipt-log]") {
-    Session s;
+    const Session s;
     Session::barrelsOn("false");
     OneBarrel level("taken-toggle-off-log");
     REQUIRE(level.barrels.applyArchipelagoItem(kBarrelInstance, kSomeRecord, 0));
@@ -335,8 +335,8 @@ TEST_CASE("a taken pickup logs nothing when barrel randomization is off",
 
 TEST_CASE("a pickup at a location whose item is not scouted yet logs nothing",
           "[archipelago][barrel][taken-pickup][receipt-log]") {
-    Session s;
-    OneBarrel level("taken-unscouted-log");
+    const Session s;
+    const OneBarrel level("taken-unscouted-log");
     // The floor runestone at instance 466 is a valid location (62) with no cached assignment.
     PartyHud hud;
     logTakenPickupReceipt(hud, 0, "LEVELG1", level.chests, level.barrels, kOtherItem,
@@ -346,10 +346,10 @@ TEST_CASE("a pickup at a location whose item is not scouted yet logs nothing",
 
 TEST_CASE("a pickup that is no location logs nothing, and no client logs nothing",
           "[archipelago][barrel][taken-pickup][receipt-log]") {
-    OneBarrel level("taken-nothing-log"); // Breakables::bind needs no client
+    const OneBarrel level("taken-nothing-log"); // Breakables::bind needs no client
     PartyHud hud;
     {
-        Session s;
+        const Session s;
         Session::barrelsOn();
         logTakenPickupReceipt(hud, 0, "LEVELG1", level.chests, level.barrels, kOtherItem, -1);
         CHECK(hud.receipts().log(0).count == 0); // no chest, no barrel, no floor instance

@@ -1,3 +1,4 @@
+#include <array>
 #include <filesystem>
 #include <string>
 
@@ -71,7 +72,7 @@ TEST_CASE("faces without a tex material use the manifest's first sub-object text
 TEST_CASE("unsafe or unusable model entries leave the set unloaded", "[model][obj-models]") {
     const std::string absolute =
         (std::filesystem::temp_directory_path() / "x.obj").generic_string();
-    const std::string fields[] = {
+    const auto fields = std::to_array<std::string>({
         R"("name":"TRI","file":"../outside.obj")",
         R"("name":"TRI","file":"models/../../outside.obj")",
         R"("name":"TRI","file":")" + absolute + R"(")",
@@ -79,7 +80,7 @@ TEST_CASE("unsafe or unusable model entries leave the set unloaded", "[model][ob
         R"("name":"TRI","file":"models/MISSING.obj")",
         R"("name":"TRI")",            // no file: a stub, as in an inspection export that names none
         R"("file":"models/TRI.obj")", // no name
-    };
+    });
     usize n = 0;
     for (const std::string& field : fields) {
         CAPTURE(field);

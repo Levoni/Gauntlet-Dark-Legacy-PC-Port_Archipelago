@@ -142,7 +142,9 @@ TEST_CASE("choosing Archipelago opens the connection form and connects to nothin
     test::FakeRenderDevice device;
     const Fixture f;
     TitleScene scene;
-    REQUIRE(scene.open(device, titleContext(f)));
+    // Outside the assertion: without the title assets titleContext() skips the test.
+    const auto context = titleContext(f);
+    REQUIRE(scene.open(device, context));
     FakeConnector connector;
     scene.setConnectorForTest(connector.fn());
 
@@ -165,7 +167,9 @@ TEST_CASE("Connect hands the entries to the client and holds on a connecting scr
     test::FakeRenderDevice device;
     const Fixture f;
     TitleScene scene;
-    REQUIRE(scene.open(device, titleContext(f)));
+    // Outside the assertion: without the title assets titleContext() skips the test.
+    const auto context = titleContext(f);
+    REQUIRE(scene.open(device, context));
     FakeConnector connector;
     scene.setConnectorForTest(connector.fn());
     chooseArchipelago(scene);
@@ -191,7 +195,9 @@ TEST_CASE("Connect with an unusable entry stays on the form and does not connect
     test::FakeRenderDevice device;
     const Fixture f;
     TitleScene scene;
-    REQUIRE(scene.open(device, titleContext(f)));
+    // Outside the assertion: without the title assets titleContext() skips the test.
+    const auto context = titleContext(f);
+    REQUIRE(scene.open(device, context));
     FakeConnector connector;
     scene.setConnectorForTest(connector.fn());
     chooseArchipelago(scene);
@@ -213,7 +219,9 @@ TEST_CASE("a client that cannot start leaves the form open with a message",
     test::FakeRenderDevice device;
     const Fixture f;
     TitleScene scene;
-    REQUIRE(scene.open(device, titleContext(f)));
+    // Outside the assertion: without the title assets titleContext() skips the test.
+    const auto context = titleContext(f);
+    REQUIRE(scene.open(device, context));
     FakeConnector connector;
     connector.succeeds = false;
     scene.setConnectorForTest(connector.fn());
@@ -234,7 +242,9 @@ TEST_CASE("after a refusal the next Connect uses the edited entries",
     test::FakeRenderDevice device;
     const Fixture f;
     TitleScene scene;
-    REQUIRE(scene.open(device, titleContext(f)));
+    // Outside the assertion: without the title assets titleContext() skips the test.
+    const auto context = titleContext(f);
+    REQUIRE(scene.open(device, context));
     FakeConnector connector;
     scene.setConnectorForTest(connector.fn());
     chooseArchipelago(scene);
@@ -258,7 +268,9 @@ TEST_CASE("Back on the form returns to the mode choice without connecting",
     test::FakeRenderDevice device;
     const Fixture f;
     TitleScene scene;
-    REQUIRE(scene.open(device, titleContext(f)));
+    // Outside the assertion: without the title assets titleContext() skips the test.
+    const auto context = titleContext(f);
+    REQUIRE(scene.open(device, context));
     FakeConnector connector;
     scene.setConnectorForTest(connector.fn());
     chooseArchipelago(scene);
@@ -280,7 +292,9 @@ TEST_CASE("the loading text is plain unless an Archipelago attempt is under way"
     test::FakeRenderDevice device;
     const Fixture f;
     TitleScene scene;
-    REQUIRE(scene.open(device, titleContext(f)));
+    // Outside the assertion: without the title assets titleContext() skips the test.
+    const auto context = titleContext(f);
+    REQUIRE(scene.open(device, context));
     CHECK(scene.loadingText() == "Loading...");
 }
 

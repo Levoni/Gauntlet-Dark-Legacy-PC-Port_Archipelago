@@ -74,8 +74,7 @@ def wait_invitation(process: subprocess.Popen, path: pathlib.Path, log: pathlib.
 
 
 def build(directory: pathlib.Path, jobs: int = 2) -> None:
-    options = ";".join(f"--x-{name}-root={(directory / ('vcpkg-' + name)).as_posix()}"
-                       for name in ("buildtrees", "packages"))
+    options = devenv.vcpkg_scratch_options(directory)
     devenv.run(["cmake", "--preset", devenv.release_preset(), "-B", str(directory),
                 "-DGDL_ENABLE_NETPLAY=ON", "-DGDL_BUILD_TESTS=ON", "-DVCPKG_MANIFEST_FEATURES=",
                 "-DCMAKE_CXX_SCAN_FOR_MODULES=OFF",

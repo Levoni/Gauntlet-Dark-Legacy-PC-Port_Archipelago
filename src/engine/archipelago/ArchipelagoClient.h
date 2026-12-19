@@ -652,6 +652,7 @@ private:
     // (re)connection (onItemClear), like m_sessionBound.
     std::atomic<bool> m_receiptsBound{false};
     std::function<void(int64_t)> m_sendObserver; // TEST ONLY, game thread only
+    std::function<void()> m_goalObserver;        // TEST ONLY, game thread only
     // One-shot bind-on-connect guard; set on the game thread (pollScouts), reset on the network
     // thread at every (re)connection (onItemClear), like m_scoutsRequested.
     std::atomic<bool> m_sessionBound{false};
