@@ -104,7 +104,7 @@ bool PlayerArsenalCheckpoint::commit(PlayerArsenal& owner, Prepared&& prepared) 
     if (!canCommit(owner, prepared)) {
         return false;
     }
-    auto state = std::move(prepared.m_data);
+    const auto state = std::move(prepared.m_data);
     if (!owner.m_missiles.commitRestore(std::move(*state->missiles))) {
         return false;
     }

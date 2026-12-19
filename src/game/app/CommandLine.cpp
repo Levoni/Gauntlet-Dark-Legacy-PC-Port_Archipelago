@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <charconv>
 #include <format>
+#include <memory>
 #include <system_error>
 #include <utility>
 
@@ -97,8 +98,8 @@ CommandLineResult parseCommandLine(std::span<const std::string_view> args, Appli
             const std::string_view value = args[++i];
             u64 frames = 0;
             const auto [end, error] =
-                std::from_chars(value.data(), value.data() + value.size(), frames);
-            if (error != std::errc{} || end != value.data() + value.size()) {
+                std::from_chars(value.data(), std::to_address(value.end()), frames);
+            if (error != std::errc{} || end != std::to_address(value.end())) {
                 return fail(std::move(desc), std::format("--frames: '{}' is not a number", value));
             }
             desc.maxFrames = frames;

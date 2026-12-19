@@ -90,7 +90,7 @@ TEST_CASE("Native scroll registry resolves every text bank without guessed realm
     CHECK_FALSE(legendsN64StringReference(library, 65535));
     const auto advice = loadLegendsN64Scroll(root / "levels/tower2", program, 1);
     REQUIRE(advice.size() == 1);
-    CHECK(advice.front().find("Garm") != std::string::npos);
+    CHECK(advice.front().contains("Garm"));
     const auto text = decodeLegendsN64Text(readFile(root / "english/scroll_mtn.wad"));
     REQUIRE(text.size() == 11);
     CHECK(loadLegendsN64Scroll(root / "levels/mount1", program, 1) ==

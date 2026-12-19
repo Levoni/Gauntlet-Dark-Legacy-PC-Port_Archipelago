@@ -29,7 +29,7 @@ bool matrix(const Mat4& value) {
     return value[0].w == 0 && value[1].w == 0 && value[2].w == 0 && value[3].w == 1;
 }
 bool nameValid(const std::string& value) {
-    return value.size() <= kMaxName && value.find('\0') == std::string::npos;
+    return value.size() <= kMaxName && !value.contains('\0');
 }
 auto infoValues(const ItemInfo& value) {
     return std::tie(value.type, value.subtype, value.name, value.radius, value.height, value.xSize,
@@ -336,7 +336,7 @@ bool SafeRocksCheckpoint::commitRestore(Prepared&& prepared) {
     if (!canCommit(prepared)) {
         return false;
     }
-    auto data = std::move(prepared.m_data);
+    const auto data = std::move(prepared.m_data);
     for (usize index = 0; index < data->rocks.size(); ++index) {
         *m_owner.m_rocks[index] = std::move(data->rocks[index]);
     }

@@ -193,7 +193,7 @@ TEST_CASE("native voice equality distinguishes admission and logical sound prede
     const auto capture = [&](u64 tick) {
         events.beginTick(tick);
         {
-            auto scope = events.scoped({5, 12, 1, FrameEventEmitter::kNoSeat}, 1);
+            const auto scope = events.scoped({5, 12, 1, FrameEventEmitter::kNoSeat}, 1);
             queue.queue(sequence, 1);
         }
         events.endTick();
@@ -236,7 +236,7 @@ TEST_CASE("recorded voice queues restore their logical predecessor before correc
     const auto capture = [&](u64 tick, u32 cue) {
         events.beginTick(tick);
         {
-            auto scope = events.scoped(kSpeaker, cue);
+            const auto scope = events.scoped(kSpeaker, cue);
             CHECK(queue.queue(sequence, 1) == kNoSound);
         }
         return events.endTick();
@@ -318,7 +318,7 @@ TEST_CASE("recorded voice admission agrees for absent stalled and progressing ou
              {std::pair{&a, &silent}, std::pair{&b, &running}, std::pair{&c, &stalled}}) {
             events->beginTick(tick);
             {
-                auto scope = events->scoped(kEmitter, 1);
+                const auto scope = events->scoped(kEmitter, 1);
                 if (tick % 3 == 0 && queue->room(0.5f)) {
                     queue->queue(sequence, 1);
                 }
@@ -375,7 +375,7 @@ TEST_CASE("drained narration starts a new epoch without its previous logical pre
     const auto capture = [&] {
         events.beginTick(1);
         {
-            auto scope = events.scoped(kEmitter, 1);
+            const auto scope = events.scoped(kEmitter, 1);
             queue.queue(sequence, 1);
         }
         return events.endTick();
@@ -457,7 +457,7 @@ TEST_CASE("voice queue detachment preserves clocks but discards output-only pred
     queue.recordTo(&events);
     events.beginTick(1);
     {
-        auto scope = events.scoped({5, 12, 1, FrameEventEmitter::kNoSeat}, 1);
+        const auto scope = events.scoped({5, 12, 1, FrameEventEmitter::kNoSeat}, 1);
         queue.queue(sequence, 1);
     }
     events.endTick();

@@ -128,7 +128,7 @@ TEST_CASE("Rejected imported loads do not replace a working imported world",
           "[legends][imported-level]") {
     test::FakeRenderDevice device;
     LevelWorld world;
-    auto imported = std::make_shared<ImportedPresentation>();
+    const auto imported = std::make_shared<ImportedPresentation>();
     REQUIRE(world.loadImported(device, {}, importedRef(), importedLayout(), importedCollision(),
                                imported));
     CHECK_FALSE(world.loadImported(device, {}, LevelRef::tower(), importedLayout(),

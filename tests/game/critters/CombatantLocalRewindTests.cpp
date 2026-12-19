@@ -163,7 +163,7 @@ TEST_CASE("native combatant families replay corrected one to eight tick historie
 
 TEST_CASE("local combatant rewind retains boss child addresses across clear and kind reuse",
           "[local-rewind][combatant-local-rewind][native-equality][assets]") {
-    auto encounter = std::make_unique<Encounter>("CHIMERA");
+    const auto encounter = std::make_unique<Encounter>("CHIMERA");
     auto& actor = encounter->predicted;
     REQUIRE(actor.childCount() == 3);
     std::array<const Combatant*, 3> children{};
@@ -197,7 +197,7 @@ TEST_CASE("local combatant rewind retains boss child addresses across clear and 
 
 TEST_CASE("local combatant snapshots fence owners assets and borrowed per-tick contacts",
           "[local-rewind][combatant-local-rewind][native-equality][assets]") {
-    auto encounter = std::make_unique<Encounter>("GOLEM");
+    const auto encounter = std::make_unique<Encounter>("GOLEM");
     auto& actor = encounter->predicted;
     Combatant::LocalSnapshot saved;
     Combatant::LocalSnapshot empty;
@@ -264,7 +264,7 @@ TEST_CASE("local combatant model replacements use retained resources after corre
 
 TEST_CASE("local combatant rewind has no portable-packet scalar admission limits",
           "[local-rewind][combatant-local-rewind][native-equality][assets]") {
-    auto encounter = std::make_unique<Encounter>("GOLEM");
+    const auto encounter = std::make_unique<Encounter>("GOLEM");
     auto& actor = encounter->predicted;
     EnemyHit hit;
     hit.player = 2;
@@ -337,7 +337,7 @@ TEST_CASE("native combatant equality observes hidden inactive values",
 
 TEST_CASE("native combatant equality retains a cleared slot's next incarnation",
           "[local-rewind][combatant-local-rewind][native-equality][assets]") {
-    auto encounter = std::make_unique<Encounter>("GENERAL");
+    const auto encounter = std::make_unique<Encounter>("GENERAL");
     auto& actor = encounter->predicted;
     actor.clear();
     Combatant::LocalSnapshot before;

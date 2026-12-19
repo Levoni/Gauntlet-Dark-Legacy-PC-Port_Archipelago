@@ -3,6 +3,7 @@
 #include <charconv>
 #include <format>
 #include <map>
+#include <memory>
 #include <optional>
 #include <string>
 #include <vector>
@@ -35,8 +36,8 @@ std::vector<std::string_view> splitWords(std::string_view line) {
 
 f32 parseFloat(std::string_view text, usize lineNumber) {
     f32 value = 0.0f;
-    const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), value);
-    if (error != std::errc{} || end != text.data() + text.size()) {
+    const auto [end, error] = std::from_chars(text.data(), std::to_address(text.end()), value);
+    if (error != std::errc{} || end != std::to_address(text.end())) {
         throw FormatError(std::format("OBJ line {}: '{}' is not a number", lineNumber, text));
     }
     return value;
@@ -48,8 +49,8 @@ s64 parseIndex(std::string_view text, usize count, usize lineNumber) {
         return -1;
     }
     s64 value = 0;
-    const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), value);
-    if (error != std::errc{} || end != text.data() + text.size() || value == 0) {
+    const auto [end, error] = std::from_chars(text.data(), std::to_address(text.end()), value);
+    if (error != std::errc{} || end != std::to_address(text.end()) || value == 0) {
         throw FormatError(std::format("OBJ line {}: bad index '{}'", lineNumber, text));
     }
     const s64 zeroBased = value > 0 ? value - 1 : static_cast<s64>(count) + value;
@@ -71,8 +72,8 @@ struct Corner {
 /** The number a material name carries after `tex` or `_lm`, or nothing when it is not one. */
 std::optional<u32> materialIndex(std::string_view digits) {
     u32 value = 0;
-    const auto [end, error] = std::from_chars(digits.data(), digits.data() + digits.size(), value);
-    if (error != std::errc{} || end != digits.data() + digits.size()) {
+    const auto [end, error] = std::from_chars(digits.data(), std::to_address(digits.end()), value);
+    if (error != std::errc{} || end != std::to_address(digits.end())) {
         return std::nullopt;
     }
     return value;

@@ -24,7 +24,7 @@ void LegendsSceneAdapter::bindN64Generator(
         return;
     }
     AssetScope scope;
-    for (auto& archive : m_archives) {
+    for (const auto& archive : m_archives) {
         scope.add(*archive);
     }
     // An unsupported damage state must not turn a live generator invisible.

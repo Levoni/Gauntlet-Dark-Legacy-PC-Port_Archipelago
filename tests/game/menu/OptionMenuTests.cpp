@@ -873,7 +873,8 @@ TEST_CASE("releasing the backdrop keeps the text fading without it", "[game][men
 
 TEST_CASE("a two-choice row highlights only its active part and renders one checkmark",
           "[game][menu][settings]") {
-    auto font = BitmapFont::fromGlyphs(10, 4, {{'A', 8, 0, 0}, {'B', 8, 8, 0}, {'~', 8, 16, 0}});
+    const auto font =
+        BitmapFont::fromGlyphs(10, 4, {{'A', 8, 0, 0}, {'B', 8, 8, 0}, {'~', 8, 16, 0}});
     test::FakeTexture sheet{32, 32};
     test::FakeTexture glow{32, 32};
     TextPainter painter;
@@ -922,9 +923,9 @@ TEST_CASE("rows and a title wider than the width a menu is given shrink to fit i
     Fixture f;
     // Every letter is eight pixels wide: a forty-letter row is 320 wide at scale one, wider
     // than the dialog's parchment less its margins.
-    auto dialog = MenuDefinition::confirmation("A TITLE THAT IS FAR TOO LONG FOR THE SCROLL",
-                                               "RETURN TO THE MAIN MENU OF THE WHOLE GAME",
-                                               "QUIT TO THE DESKTOP");
+    const auto dialog = MenuDefinition::confirmation("A TITLE THAT IS FAR TOO LONG FOR THE SCROLL",
+                                                     "RETURN TO THE MAIN MENU OF THE WHOLE GAME",
+                                                     "QUIT TO THE DESKTOP");
     CHECK(dialog.fitWidth == 320);
     f.menu.open(dialog, f.painter, MenuScreen{});
     const auto& fitted = f.menu.definition();
@@ -1026,7 +1027,7 @@ TEST_CASE("a dialog's rows stand evenly on its parchment, under its title, with 
           "[game][menu][fit]") {
     Fixture f;
     // Without a title the rows sit in the middle of the parchment (64 to 284), ten apart.
-    auto dialog = MenuDefinition::confirmation({}, "MAIN", "QUIT");
+    const auto dialog = MenuDefinition::confirmation({}, "MAIN", "QUIT");
     CHECK(dialog.rowGap == OptionMenu::kDialogRowGap);
     CHECK(dialog.centreOnBackdrop);
     f.menu.open(dialog, f.painter, MenuScreen{});

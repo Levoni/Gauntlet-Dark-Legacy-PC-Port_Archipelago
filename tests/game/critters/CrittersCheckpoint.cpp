@@ -202,7 +202,7 @@ bool CrittersCheckpoint::commitRestore(Prepared&& value) {
     if (!canCommit(value)) {
         return false;
     }
-    auto prepared = std::move(value.m_data);
+    const auto prepared = std::move(value.m_data);
     for (usize i = 0; i < m_actors.size(); ++i) {
         if (!m_actors[i]->commitRestore(std::move(prepared->actors[i]))) {
             std::terminate();

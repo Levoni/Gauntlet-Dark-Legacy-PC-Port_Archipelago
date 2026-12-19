@@ -321,10 +321,10 @@ void Critters::collect(Combatant& actor) {
     for (const auto& event : actor.takePushes()) {
         m_sim.pushes.push_back(event);
     }
-    for (auto& event : actor.takeGrabs()) {
+    for (const auto& event : actor.takeGrabs()) {
         m_sim.grabs.push_back(event);
     }
-    for (auto& event : actor.takeBlows()) {
+    for (const auto& event : actor.takeBlows()) {
         m_sim.blows.push_back(event);
     }
     for (auto& event : actor.takeLosses()) {
@@ -333,10 +333,10 @@ void Critters::collect(Combatant& actor) {
     for (auto& event : actor.takeCues()) {
         m_sim.cues.push_back(std::move(event));
     }
-    for (auto& event : actor.takeSpews()) {
+    for (const auto& event : actor.takeSpews()) {
         m_sim.spews.push_back(event);
     }
-    for (auto& event : actor.takeShots()) {
+    for (const auto& event : actor.takeShots()) {
         m_sim.shots.push_back(event);
     }
     for (const CombatantRam& ram : actor.takeRams()) {

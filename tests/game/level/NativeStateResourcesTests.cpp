@@ -349,7 +349,7 @@ TEST_CASE("generated native tree identities include construction not just name o
     NativeStateResources registry;
     REQUIRE(registry.registerArchive(fixture.archive, "realm/G/items"));
     const auto base = generatedTree();
-    const auto duplicate = base;
+    const auto& duplicate = base;
     REQUIRE(registry.registerGeneratedTree(base, fixture.archive, "generator/1/state/0"));
     REQUIRE(registry.registerGeneratedTree(duplicate, fixture.archive, "generator/1/state/0"));
     REQUIRE(resourceHash(registry, &base));
@@ -455,7 +455,7 @@ TEST_CASE("native image bindings observe cached pixels without decoding or uploa
     const Image unknown = left;
     CHECK_FALSE(resourceHash(a, &unknown));
     REQUIRE(a.registerImage(unknown, "test/scroll"));
-    const Image equal = unknown;
+    const Image& equal = unknown;
     REQUIRE(b.registerImage(equal, "test/scroll"));
     CHECK(resourceHash(a, &unknown) == resourceHash(b, &equal));
     Image different = unknown;

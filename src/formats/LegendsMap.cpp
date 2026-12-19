@@ -6,6 +6,7 @@
 #include <cmath>
 #include <limits>
 #include <map>
+#include <span>
 #include <string_view>
 #include <utility>
 
@@ -56,7 +57,8 @@ public:
         range(bytes, directory, count * 12);
         for (usize i = 0; i < count; ++i) {
             const usize at = directory + i * 12;
-            const std::string tag(std::bit_cast<const char*>(bytes.data() + at), 4);
+            const std::string tag(std::bit_cast<const char*>(std::span(bytes).subspan(at).data()),
+                                  4);
             const usize offset = readU32BE(bytes, at + 4);
             const usize size = readU32BE(bytes, at + 8);
             require(offset >= 8 && offset <= directory, "invalid WAD section offset");
@@ -94,7 +96,7 @@ public:
             ++end;
         }
         require(end != section.offset + section.count, "unterminated name");
-        return {std::bit_cast<const char*>(m_bytes.data() + begin), end - begin};
+        return {std::bit_cast<const char*>(std::span(m_bytes).subspan(begin).data()), end - begin};
     }
 
 private:

@@ -180,7 +180,7 @@ void Combatant::chooseFamilyTargets(std::span<const EnemyView> players) {
         }
     };
     count(m_sim.actor);
-    for (auto& child : children()) {
+    for (const auto& child : children()) {
         child->m_sim.actor.position = m_sim.actor.position;
         child->m_sim.actor.yaw = m_sim.actor.yaw;
         chooseTarget(child->m_sim.actor, players);
@@ -202,7 +202,7 @@ void Combatant::chooseFamilyTargets(std::span<const EnemyView> players) {
         while (assigned > limit) {
             Actor* weakest = nullptr;
             f32 worst = 0;
-            for (auto& child : children()) {
+            for (const auto& child : children()) {
                 Actor& actor = child->m_sim.actor;
                 if (actor.pattern >= 0) {
                     continue;

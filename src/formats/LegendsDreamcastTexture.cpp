@@ -1,6 +1,7 @@
 #include "formats/LegendsDreamcastTexture.h"
 
 #include <bit>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -178,7 +179,8 @@ std::vector<LegendsMapTexture> decodeLegendsDreamcastTextures(std::span<const u8
             ++length;
         }
         if (result[slot].name.empty()) {
-            result[slot].name.assign(std::bit_cast<const char*>(models.data() + at), length);
+            result[slot].name.assign(
+                std::bit_cast<const char*>(std::span(models).subspan(at).data()), length);
         }
     }
     return result;

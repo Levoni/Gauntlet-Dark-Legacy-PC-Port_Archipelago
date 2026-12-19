@@ -98,7 +98,7 @@ void Combatant::updateChildren(s32 ticks, f32 seconds, std::span<const EnemyView
     bool busy = false;
     bool intact = true;
     bool anyAlive = false;
-    for (auto& part : children()) {
+    for (const auto& part : children()) {
         Actor& actor = part->m_sim.actor;
         actor.position = position();
         actor.yaw = yaw();
@@ -144,7 +144,8 @@ void Combatant::updateChildren(s32 ticks, f32 seconds, std::span<const EnemyView
         } else {
             actor.age += seconds;
             part->synchronizeChild();
-            part->aimGaze(actor, seconds, players); // its head still turns (CritterLookAtPlayer)
+            gdl::game::Combatant::aimGaze(actor, seconds,
+                                          players); // its head still turns (CritterLookAtPlayer)
         }
         intact &= part->alive();
         anyAlive |= part->alive();
@@ -166,7 +167,7 @@ void Combatant::updateChildren(s32 ticks, f32 seconds, std::span<const EnemyView
     if (independent && busy && moveType() != kSync && m_sim.actor.pattern < 0) {
         if (const auto sync = data()->moveOfType(kSync)) {
             startMove(m_sim.actor, *sync);
-            for (auto& part : children()) {
+            for (const auto& part : children()) {
                 part->inheritBodyPose();
             }
         }

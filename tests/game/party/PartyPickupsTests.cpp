@@ -691,7 +691,7 @@ TEST_CASE("collecting the last orange crystal congratulates a new character only
     }
     REQUIRE(scene.scroll().active());
     CHECK(std::ranges::any_of(scene.scroll().lines(), [](const std::string& line) {
-        return line.find("Congratulations") != std::string::npos;
+        return line.contains("Congratulations");
     }));
     const SoundHandle voice = scene.voice();
     REQUIRE(voice != kNoSound);
@@ -1073,7 +1073,7 @@ TEST_CASE("native food selection and logical barks agree without an audio device
     test::FakeRenderDevice device;
     LevelCatalog levels;
     REQUIRE(levels.load(root));
-    auto world = std::make_unique<LevelWorld>();
+    const auto world = std::make_unique<LevelWorld>();
     REQUIRE(world->load(device, root, *levels.byName("G1")));
     const auto& records = world->layout().itemInfos();
     const auto record = std::ranges::find_if(records, [](const ItemInfo& info) {
@@ -1163,7 +1163,7 @@ TEST_CASE("native food selection and logical barks agree without an audio device
     }
     CHECK(heardEating);
     CHECK(heardSpoken);
-    for (auto& collector : collectors) {
+    for (const auto& collector : collectors) {
         collector->audio.close();
     }
 }

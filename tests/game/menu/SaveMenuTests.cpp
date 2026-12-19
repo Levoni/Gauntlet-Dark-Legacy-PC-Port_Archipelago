@@ -172,6 +172,6 @@ TEST_CASE("a save from the other mode is hidden while saving and dead while load
         std::ranges::find_if(loading.items, [](const MenuItem& item) { return item.code == 3; });
     REQUIRE(dead != loading.items.end());
     CHECK_FALSE(dead->enabled);
-    CHECK(dead->text.find("archipelago") != std::string::npos);
+    CHECK(dead->text.contains("archipelago"));
 }
 } // namespace

@@ -484,7 +484,7 @@ bool OpponentCombatCheckpoint::commitRestore(Prepared&& prepared) {
     if (!canCommit(prepared)) {
         return false;
     }
-    auto data = std::move(prepared.m_data);
+    const auto data = std::move(prepared.m_data);
     if (!m_owner.m_statues.commitRestore(std::move(*data->statues)) ||
         !data->critterOwner->commitRestore(std::move(*data->critters)) ||
         !data->projectileOwner->commitRestore(std::move(*data->projectiles))) {

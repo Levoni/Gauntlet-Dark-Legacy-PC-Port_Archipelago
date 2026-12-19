@@ -9,6 +9,7 @@
 #include <format>
 #include <initializer_list>
 #include <map>
+#include <memory>
 #include <set>
 #include <system_error>
 #include <utility>
@@ -119,16 +120,16 @@ std::string upper(std::string_view text) {
 
 std::optional<s32> integer(std::string_view text) {
     s32 value = 0;
-    const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), value);
-    return error == std::errc{} && end == text.data() + text.size() ? std::optional{value}
-                                                                    : std::nullopt;
+    const auto [end, error] = std::from_chars(text.data(), std::to_address(text.end()), value);
+    return error == std::errc{} && end == std::to_address(text.end()) ? std::optional{value}
+                                                                      : std::nullopt;
 }
 
 std::optional<f32> number(std::string_view text) {
     f32 value = 0.0f;
-    const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), value);
-    return error == std::errc{} && end == text.data() + text.size() ? std::optional{value}
-                                                                    : std::nullopt;
+    const auto [end, error] = std::from_chars(text.data(), std::to_address(text.end()), value);
+    return error == std::errc{} && end == std::to_address(text.end()) ? std::optional{value}
+                                                                      : std::nullopt;
 }
 
 std::optional<Vec3> point(ConsoleCommands::Arguments arguments) {

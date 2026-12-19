@@ -206,7 +206,7 @@ bool DestructibleWallsCheckpoint::commitRestore(Prepared&& prepared) {
     if (!canCommit(prepared)) {
         return false;
     }
-    auto data = std::move(prepared.m_data);
+    const auto data = std::move(prepared.m_data);
     for (usize index = 0; index < data->state.walls.size(); ++index) {
         const auto& saved = data->state.walls[index];
         auto& live = m_owner.m_walls[index];

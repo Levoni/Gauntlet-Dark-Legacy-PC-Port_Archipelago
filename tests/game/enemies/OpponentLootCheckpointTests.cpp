@@ -192,8 +192,8 @@ TEST_CASE("loot checkpoint restores native carried death bag flight landing and 
     const f32 seconds = GENERATE(1.0f / 30, 1.0f / 60);
     const bool carried = GENERATE(true, false);
     CAPTURE(seconds, carried);
-    auto host = std::make_unique<Fixture>("opponent-loot-host", carried);
-    auto guest = std::make_unique<Fixture>("opponent-loot-guest", carried);
+    const auto host = std::make_unique<Fixture>("opponent-loot-host", carried);
+    const auto guest = std::make_unique<Fixture>("opponent-loot-guest", carried);
     host->defeat(seconds);
     const auto pending = host->capture();
     REQUIRE_FALSE(pending->adapter.critters.events.losses.empty());
@@ -271,10 +271,10 @@ TEST_CASE("loot checkpoint restores native carried death bag flight landing and 
 
 TEST_CASE("loot checkpoint retains expired bag handles until native cleanup",
           "[opponent-loot-checkpoint][assets]") {
-    auto fixture = std::make_unique<Fixture>("opponent-loot-expired");
+    const auto fixture = std::make_unique<Fixture>("opponent-loot-expired");
     fixture->defeat(1.0f / 60);
     fixture->settle();
-    auto born = fixture->capture();
+    const auto born = fixture->capture();
     REQUIRE(born->adapter.bags.size() == 1);
     fixture->effects.stop(born->adapter.bags.front().effect);
     const auto expired = fixture->capture();
@@ -293,7 +293,7 @@ TEST_CASE("loot checkpoint retains expired bag handles until native cleanup",
 
 TEST_CASE("missing native bag artwork releases the reward without losing undo state",
           "[opponent-loot-checkpoint][assets]") {
-    auto fixture = std::make_unique<Fixture>("opponent-loot-no-art", true, false);
+    const auto fixture = std::make_unique<Fixture>("opponent-loot-no-art", true, false);
     fixture->defeat(1.0f / 30);
     const auto before = fixture->capture();
     fixture->settle();
@@ -309,7 +309,7 @@ TEST_CASE("missing native bag artwork releases the reward without losing undo st
 
 TEST_CASE("loot checkpoint rejects malformed references before any native owner changes",
           "[opponent-loot-checkpoint][assets]") {
-    auto fixture = std::make_unique<Fixture>("opponent-loot-invalid");
+    const auto fixture = std::make_unique<Fixture>("opponent-loot-invalid");
     fixture->defeat(1.0f / 30);
     fixture->settle();
     const auto baseline = fixture->capture();

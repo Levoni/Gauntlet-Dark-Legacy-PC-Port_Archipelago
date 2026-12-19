@@ -113,7 +113,7 @@ TEST_CASE("N64 switches preserve unsupported modes without enabling guessed beha
     REQUIRE(result.switches.size() == 1);
     CHECK_FALSE(result.switches[0].supported);
     REQUIRE(result.warnings.size() == 1);
-    CHECK(result.warnings.front().find("ELEV1") != std::string::npos);
+    CHECK(result.warnings.front().contains("ELEV1"));
 }
 
 TEST_CASE("N64 switch parser rejects invalid bounded records", "[legends][switches][formats]") {

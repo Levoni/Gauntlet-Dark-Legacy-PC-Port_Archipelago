@@ -48,7 +48,7 @@ TEST_CASE("Imported opponent counterparts retain audible hit death and generator
           "[legends][audio][imported-opponent-sounds][assets]") {
     const auto root =
         test::assetOrSkip("MONSTERS/GRU/objects.ngc").parent_path().parent_path().parent_path();
-    auto imported = std::make_shared<ImportedRoster>();
+    const auto imported = std::make_shared<ImportedRoster>();
     // Every native species currently admitted by legendsN64Generator. These
     // are GDL counterparts, so use their actual WDATA voice roster and banks.
     constexpr std::array<s32, 14> kKinds{0, 1, 2, 3, 4, 5, 12, 13, 14, 15, 16, 17, 18, 19};

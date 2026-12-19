@@ -347,7 +347,7 @@ LevelTriggers::prepareRestore(const Checkpoint& state) const {
         if (!tree || &resources.archive->trees.tree(*tree) != resources.tree) {
             return std::nullopt;
         }
-        auto figure = source->restored(*value);
+        const auto figure = source->restored(*value);
         if (!figure) {
             return std::nullopt;
         }
@@ -390,7 +390,7 @@ bool LevelTriggers::commitRestore(Prepared&& prepared) {
     if (!canCommit(prepared)) {
         return false;
     }
-    auto data = std::move(prepared.m_data);
+    const auto data = std::move(prepared.m_data);
     auto& state = data->state;
     m_sim.triggers.swap(state.triggers);
     m_sim.targets.swap(state.targets);

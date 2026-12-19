@@ -109,7 +109,7 @@ struct Room {
     }
 
     void deliver(u8 source) {
-        auto sent = std::move(wires[source].sent);
+        const auto sent = std::move(wires[source].sent);
         wires[source].sent.clear();
         for (const auto& message : sent) {
             REQUIRE(message.delivery == PacketTransport::Delivery::Reliable);

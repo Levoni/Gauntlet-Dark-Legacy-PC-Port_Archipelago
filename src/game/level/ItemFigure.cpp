@@ -306,7 +306,7 @@ std::unique_ptr<ItemFigure> ItemFigure::restored(const Checkpoint& state) const 
 }
 
 bool ItemFigure::restore(const Checkpoint& state) {
-    auto staged = restored(state);
+    const auto staged = restored(state);
     if (!staged) {
         return false;
     }

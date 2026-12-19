@@ -17,6 +17,10 @@ concurrency:
 
 env:
   VCPKG_DISABLE_METRICS: 1
+  # clang-tidy for every lint job, from apt.llvm.org (scripts/checks/install-llvm.sh). Raise it
+  # with scripts/clang-tidy-checks.txt regenerated under the new release
+  # (python scripts/lint.py --write-check-baseline).
+  LLVM_VERSION: "23"
 
 jobs:
   # A change to documents alone (README, docs/, licences) builds, tests and lints nothing.
@@ -137,7 +141,9 @@ jobs:
           CARGO_TARGET_DIR: ${{ github.workspace }}/build/netplay/src/engine/net/cargo
       - name: Networking lint tools
         if: runner.os == 'Linux'
-        run: python scripts/setup.py --yes --tooling --no-build
+        run: |
+          python scripts/setup.py --yes --tooling --no-build
+          bash scripts/checks/install-llvm.sh "$LLVM_VERSION"
       - name: Networking lint
         if: runner.os == 'Linux'
         run: python scripts/lint.py src/engine/net src/game/netplay/HostedRoom.cpp tools/netplaycheck
@@ -173,7 +179,9 @@ jobs:
           key: vcpkg-${{ runner.os }}-${{ hashFiles('vcpkg.json') }}
           restore-keys: vcpkg-${{ runner.os }}-
       - name: Tools
-        run: python3 scripts/setup.py --yes --tooling --no-build
+        run: |
+          python3 scripts/setup.py --yes --tooling --no-build
+          bash scripts/checks/install-llvm.sh "$LLVM_VERSION"
       # clang-tidy parses source; only vcpkg's headers and the compilation database
       # are needed. No C++ modules are used: disable scanning here to avoid references
       # to build-only module maps. Shaders are loaded at runtime, not included in C++.

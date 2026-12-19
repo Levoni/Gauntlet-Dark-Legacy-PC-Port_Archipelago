@@ -144,7 +144,7 @@ TEST_CASE("Tower2 animates only its authored scrolling and borrowed fire texture
     }
     auto map = nativeMap(directory, LegendsPlatform::N64);
     test::FakeRenderDevice device;
-    auto scene = LegendsSceneAdapter::load(device, LegendsPlatform::N64, directory, map);
+    const auto scene = LegendsSceneAdapter::load(device, LegendsPlatform::N64, directory, map);
     // The script's locked realm doors carry their own blocking volumes. Walking
     // toward one does not unlock it or push the player backwards.
     const Vec3 beforeDoor{42, 2, -10};
@@ -176,6 +176,7 @@ TEST_CASE("Tower2 animates only its authored scrolling and borrowed fire texture
     const std::array scrolling{slot("LAVAFLOW"), slot("SNOWFALL"), slot("SWAMPGAS")};
     const std::array fire{slot("FIRE"), slot("TORCHA"), slot("TORCHB"), slot("TORCHC")};
     std::vector<LegendsSceneAdapter::TextureView> before;
+    before.reserve(map.textures.size());
     for (u32 i = 0; i < map.textures.size(); ++i) {
         before.push_back(scene->texture(i));
     }
@@ -214,7 +215,7 @@ TEST_CASE("Native Legends pickup collection removes its figure once and returns 
         }
         auto map = nativeMap(directory, platform);
         test::FakeRenderDevice device;
-        auto scene = LegendsSceneAdapter::load(device, platform, directory, map);
+        const auto scene = LegendsSceneAdapter::load(device, platform, directory, map);
         const auto pickups = scene->pickups();
         INFO(directory.string());
         INFO("Pickups: " << pickups.size());
@@ -283,7 +284,7 @@ TEST_CASE("Native visible activation plates emit their authored sound once on co
     const auto feet = motion.platePosition(plate->nativeIndex);
     REQUIRE(feet);
     test::FakeRenderDevice device;
-    auto scene = LegendsSceneAdapter::load(device, LegendsPlatform::N64, directory, map);
+    const auto scene = LegendsSceneAdapter::load(device, LegendsPlatform::N64, directory, map);
     scene->takeSounds(); // Discard any independent initially active mechanisms.
     const std::array visitors{LegendsPortalVisitor{0, *feet, true, .1f, 3}};
     scene->touchSwitches(visitors);

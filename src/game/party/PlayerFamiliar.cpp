@@ -89,7 +89,7 @@ bool PlayerFamiliar::bindTree(RenderDevice& device, ItemArchive& archive, std::s
 }
 bool PlayerFamiliar::Checkpoint::valid() const {
     if (tier < 0 || tier > 2 || tree.size() > TreePose::Checkpoint::kMaxName ||
-        tree.find('\0') != std::string::npos || !animation.valid() || !textures.valid() ||
+        tree.contains('\0') || !animation.valid() || !textures.valid() ||
         (pose && !pose->valid()) || (previousPose && !previousPose->valid()) ||
         !std::isfinite(previousFrame) || previousFrame < 0 ||
         previousFrame > AnimationPlayer::kCheckpointFrames ||

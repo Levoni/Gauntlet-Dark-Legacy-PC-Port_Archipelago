@@ -863,7 +863,7 @@ bool CombatantCheckpoint::commitRestore(Prepared&& value) {
     if (!canCommit(value)) {
         return false;
     }
-    auto prepared = std::move(value.m_data);
+    const auto prepared = std::move(value.m_data);
     install(m_owner, *prepared->staged);
     m_owner.m_checkpointBinding = std::move(prepared->successor);
     return true;

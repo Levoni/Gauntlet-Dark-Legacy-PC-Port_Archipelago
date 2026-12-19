@@ -154,7 +154,7 @@ TEST_CASE("rollback agreement includes all native coordinator control fields",
 
 TEST_CASE("a scene rebuilt from the confirmed journal stands where the live one stands",
           "[native-rollback-driver][journal][assets]") {
-    auto live = std::make_unique<Fixture>(MatchOwners{1, 2, 0, 0});
+    const auto live = std::make_unique<Fixture>(MatchOwners{1, 2, 0, 0});
     REQUIRE(live->driver.bind(live->scene, live->match, 1));
     SessionInputs::Frame walking;
     walking[0].move = {{0, 1}, 1};
@@ -173,7 +173,7 @@ TEST_CASE("a scene rebuilt from the confirmed journal stands where the live one 
     CHECK(journal.frame(25)->at(0).magnitude == 1);
     CHECK(journal.frame(40)->at(1).held(CommandHeld::Attack));
 
-    auto rebuilt = std::make_unique<Fixture>(MatchOwners{1, 2, 0, 0});
+    const auto rebuilt = std::make_unique<Fixture>(MatchOwners{1, 2, 0, 0});
     REQUIRE(rebuilt->driver.bind(rebuilt->scene, rebuilt->match, 1));
     CHECK_FALSE(rebuilt->driver.finishRebuild());
     std::vector<InputCommand> commands;
@@ -216,8 +216,8 @@ TEST_CASE("late host admitted console input rewinds all peers and survives journ
     const u8 peers = GENERATE(u8{2}, u8{4});
     const MatchOwners owners = peers == 2 ? MatchOwners{1, 2, 0, 0} : MatchOwners{1, 2, 3, 4};
     const auto target = static_cast<u8>(peers - 1);
-    auto reference = std::make_unique<Fixture>(owners);
-    auto delayed = std::make_unique<Fixture>(owners);
+    const auto reference = std::make_unique<Fixture>(owners);
+    const auto delayed = std::make_unique<Fixture>(owners);
     for (auto* fixture : {reference.get(), delayed.get()}) {
         REQUIRE(fixture->driver.bind(fixture->scene, fixture->match, 2));
         // A guest may not attach a mutation directly to its locally owned input.
@@ -288,7 +288,7 @@ TEST_CASE("late host admitted console input rewinds all peers and survives journ
 
     // The reliable resync payload must retain the command, but rebuilding an
     // already confirmed tick must not print the command's reply a second time.
-    auto rebuilt = std::make_unique<Fixture>(owners);
+    const auto rebuilt = std::make_unique<Fixture>(owners);
     REQUIRE(rebuilt->driver.bind(rebuilt->scene, rebuilt->match, 2));
     const auto chunks = JournalPacket::chunks(delayed->driver.journal(), 1, kThrough, true);
     REQUIRE_FALSE(chunks.empty());
@@ -318,8 +318,8 @@ TEST_CASE("late host admitted console input rewinds all peers and survives journ
 TEST_CASE("borrowed console births survive late input correction and a fresh audio journal rebuild",
           "[native-rollback-driver][online-console][journal][native-console-spawn][assets]") {
     test::assetOrSkip("LEVELS/LEVELE1/WORLDS.PS2");
-    auto reference = std::make_unique<Fixture>(MatchOwners{1, 2, 0, 0}, true, "G1", true);
-    auto delayed = std::make_unique<Fixture>(MatchOwners{1, 2, 0, 0}, true, "G1", true);
+    const auto reference = std::make_unique<Fixture>(MatchOwners{1, 2, 0, 0}, true, "G1", true);
+    const auto delayed = std::make_unique<Fixture>(MatchOwners{1, 2, 0, 0}, true, "G1", true);
     const auto source = reference->levels.byName("E1");
     REQUIRE(source);
     WorldLayout borrowedLayout;
@@ -393,7 +393,7 @@ TEST_CASE("borrowed console births survive late input correction and a fresh aud
 
     // A new process has none of the abandoned prediction's retained archives or
     // banks. The input journal must recreate the same logical roster and sounds.
-    auto rebuilt = std::make_unique<Fixture>(MatchOwners{1, 2, 0, 0}, true, "G1", true);
+    const auto rebuilt = std::make_unique<Fixture>(MatchOwners{1, 2, 0, 0}, true, "G1", true);
     REQUIRE(rebuilt->scene.beginRecordedAudio(kEpoch));
     REQUIRE(rebuilt->driver.bind(rebuilt->scene, rebuilt->match, 2,
                                  NativeRollbackDriver::AudioMode::Required));
@@ -421,8 +421,8 @@ TEST_CASE("borrowed console births survive late input correction and a fresh aud
 TEST_CASE("rollback hashes the corrected saved frame only after every seat confirms it",
           "[native-rollback-driver][native-rollback-digest][assets]") {
     const bool mismatched = GENERATE(false, true);
-    auto reference = std::make_unique<Fixture>(MatchOwners{1, 2, 3, 4});
-    auto delayed = std::make_unique<Fixture>(MatchOwners{1, 2, 3, 4});
+    const auto reference = std::make_unique<Fixture>(MatchOwners{1, 2, 3, 4});
+    const auto delayed = std::make_unique<Fixture>(MatchOwners{1, 2, 3, 4});
     REQUIRE(reference->driver.bind(reference->scene, reference->match, 1));
     REQUIRE(delayed->driver.bind(delayed->scene, delayed->match, 1));
     std::optional<NativeRollbackDriver::ConfirmedDigest> expected;
@@ -481,7 +481,7 @@ TEST_CASE("confirmed rollback hashes distinguish pending non-unanimous arrival v
     std::array<std::optional<SimulationObservation::Digest>, 2> scenes;
     std::array<std::optional<NativeRollbackDriver::ConfirmedDigest>, 2> agreements;
     for (usize voted = 0; voted < 2; ++voted) {
-        auto fixture = std::make_unique<Fixture>(MatchOwners{1, 2, 0, 0}, false, "G5");
+        const auto fixture = std::make_unique<Fixture>(MatchOwners{1, 2, 0, 0}, false, "G5");
         for (u64 tick = 1;
              tick <= 100 && fixture->scene.startCamera().ticksLeft() > StartCamera::kSkipBelow;
              ++tick) {
@@ -516,7 +516,7 @@ TEST_CASE("confirmed rollback hashes distinguish pending non-unanimous arrival v
 
 TEST_CASE("native rollback binds a frozen loaded scene and refuses stale resource lifetimes",
           "[native-rollback-driver][assets]") {
-    auto fixture = std::make_unique<Fixture>(MatchOwners{1, 0, 2, 0}, false);
+    const auto fixture = std::make_unique<Fixture>(MatchOwners{1, 0, 2, 0}, false);
     auto& driver = fixture->driver;
     auto wrong = fixture->match;
     wrong.inputLead = RollbackInputs::kMaxDelay + 1;
@@ -555,7 +555,7 @@ TEST_CASE("native rollback binds a frozen loaded scene and refuses stale resourc
 
 TEST_CASE("native rollback holds beyond its window and preserves unsampled taps exactly once",
           "[native-rollback-driver][assets]") {
-    auto fixture = std::make_unique<Fixture>();
+    const auto fixture = std::make_unique<Fixture>();
     auto& driver = fixture->driver;
     REQUIRE(driver.bind(fixture->scene, fixture->match, 1));
     fixture->predict(RollbackInputs::kPredictionTicks);
@@ -607,7 +607,7 @@ TEST_CASE("native rollback holds beyond its window and preserves unsampled taps 
 
 TEST_CASE("native rollback clear retains epoch admission across healthy scene bindings",
           "[native-rollback-driver][native-rollback-rebind][assets]") {
-    auto fixture = std::make_unique<Fixture>(MatchOwners{1, 2, 0, 0}, false);
+    const auto fixture = std::make_unique<Fixture>(MatchOwners{1, 2, 0, 0}, false);
     auto& driver = fixture->driver;
     auto next = fixture->match;
     REQUIRE(driver.bind(fixture->scene, next, 1));
@@ -631,7 +631,7 @@ TEST_CASE("native rollback clear retains epoch admission across healthy scene bi
 TEST_CASE("shipping-order sampling admits the captured tick immediately after correction",
           "[native-rollback-driver][native-rollback-pending][assets]") {
     const u8 delay = GENERATE(u8{0}, u8{1}, u8{2});
-    auto fixture = std::make_unique<Fixture>(MatchOwners{1, 2, 0, 0}, true, "G1", true);
+    const auto fixture = std::make_unique<Fixture>(MatchOwners{1, 2, 0, 0}, true, "G1", true);
     auto& driver = fixture->driver;
     fixture->match.inputLead = delay;
     REQUIRE(fixture->scene.beginRecordedAudio(kEpoch));
@@ -704,7 +704,7 @@ TEST_CASE("local pause clears only its seat's unsampled controls without rewriti
     NativeRollbackDriver unbound;
     CHECK_FALSE(unbound.clearPendingInput(0));
     CHECK(unbound.failure() == NativeRollbackDriver::Failure::None);
-    auto fixture = std::make_unique<Fixture>(MatchOwners{1, 2, 1, 0}, true, "G1", true);
+    const auto fixture = std::make_unique<Fixture>(MatchOwners{1, 2, 1, 0}, true, "G1", true);
     auto& driver = fixture->driver;
     REQUIRE(fixture->scene.beginRecordedAudio(kEpoch));
     REQUIRE(
@@ -787,7 +787,7 @@ TEST_CASE("local pause clears only its seat's unsampled controls without rewriti
 TEST_CASE("native rollback replaces an earlier terminal without fabricating post-terminal ticks",
           "[native-rollback-driver][native-rollback-terminal][assets]") {
     const bool audio = GENERATE(false, true);
-    auto fixture = std::make_unique<Fixture>(MatchOwners{1, 2, 3, 4}, true, "G1", audio);
+    const auto fixture = std::make_unique<Fixture>(MatchOwners{1, 2, 3, 4}, true, "G1", audio);
     auto& scene = fixture->scene;
     auto& driver = fixture->driver;
     usize physicalAudio = 0;
@@ -964,7 +964,7 @@ TEST_CASE("native rollback replaces an earlier terminal without fabricating post
 TEST_CASE("terminal agreement hashes the exact confirmed final frame on and off cadence",
           "[native-rollback-driver][native-rollback-terminal][native-rollback-digest][assets]") {
     const u64 terminalTick = GENERATE(u64{3}, u64{30});
-    auto fixture = std::make_unique<Fixture>(MatchOwners{1, 2, 3, 4});
+    const auto fixture = std::make_unique<Fixture>(MatchOwners{1, 2, 3, 4});
     auto& scene = fixture->scene;
     auto& driver = fixture->driver;
     // NOLINTNEXTLINE(cppcoreguidelines-pro-type-const-cast): mutable test fixture
@@ -1022,7 +1022,7 @@ TEST_CASE("terminal agreement hashes the exact confirmed final frame on and off 
 
 TEST_CASE("native rollback requires a matching audio boundary and fails closed if it is detached",
           "[native-rollback-driver][native-rollback-audio][assets]") {
-    auto fixture = std::make_unique<Fixture>(MatchOwners{1, 2, 0, 0}, true, "G1", true);
+    const auto fixture = std::make_unique<Fixture>(MatchOwners{1, 2, 0, 0}, true, "G1", true);
     auto& scene = fixture->scene;
     auto& driver = fixture->driver;
     using Mode = NativeRollbackDriver::AudioMode;
@@ -1089,7 +1089,7 @@ TEST_CASE("native rollback requires a matching audio boundary and fails closed i
 
 TEST_CASE("native rollback restores accumulated all-seat arrival skip votes with the scene",
           "[native-rollback-driver][native-rollback-votes][assets]") {
-    auto fixture = std::make_unique<Fixture>(MatchOwners{1, 2, 3, 4}, false, "G5");
+    const auto fixture = std::make_unique<Fixture>(MatchOwners{1, 2, 3, 4}, false, "G5");
     auto& scene = fixture->scene;
     REQUIRE(scene.startCamera().mode() == StartCamera::Mode::Legacy);
     for (u64 tick = 1; tick <= 100 && scene.startCamera().ticksLeft() > StartCamera::kSkipBelow;
@@ -1148,7 +1148,8 @@ TEST_CASE("active native rollback measures warm eight frame corrections with rec
     const auto inputAt = [&](u64 tick) {
         SessionInputs::Frame inputs;
         constexpr std::array<Vec2, 4> kDirections{Vec2{0, 1}, Vec2{1, 0}, Vec2{0, -1}, Vec2{-1, 0}};
-        for (u8 seat = 0; seat < seats; ++seat) {
+        for (std::size_t seatIndex = 0; seatIndex < seats; ++seatIndex) {
+            const auto seat = static_cast<u8>(seatIndex);
             if (tick <= 360) {
                 continue;
             }
@@ -1194,7 +1195,8 @@ TEST_CASE("active native rollback measures warm eight frame corrections with rec
     };
     for (u64 tick = 1; tick <= 648; ++tick) {
         const auto frame = inputAt(tick);
-        for (u8 peer = 2; peer <= seats; ++peer) {
+        for (std::size_t peerIndex = 2; peerIndex <= seats; ++peerIndex) {
+            const auto peer = static_cast<u8>(peerIndex);
             fixture->remote(peer, tick, frame);
         }
         fixture->progress(tick);
@@ -1269,7 +1271,8 @@ TEST_CASE("active native rollback measures warm eight frame corrections with rec
             REQUIRE(predicted.frames.front().input.predictedSeats != 0);
             publish(predicted, 1);
         }
-        for (u8 peer = 2; peer <= seats; ++peer) {
+        for (std::size_t peerIndex = 2; peerIndex <= seats; ++peerIndex) {
+            const auto peer = static_cast<u8>(peerIndex);
             for (u64 tick = first; tick < first + 8; ++tick) {
                 fixture->remote(peer, tick, inputAt(tick));
             }

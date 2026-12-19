@@ -215,7 +215,7 @@ TEST_CASE("adapter cached capture matches fresh owners across clocks catalogs an
 
 TEST_CASE("adapter local capture keeps public child and supplied effect validation complete",
           "[opponent-combat-checkpoint][checkpoint-capture-validation]") {
-    auto fixture = std::make_unique<AdapterFixture>();
+    const auto fixture = std::make_unique<AdapterFixture>();
     const auto baseline = fixture->state();
     const auto effects = fixture->visual();
     REQUIRE(baseline.valid());
@@ -586,8 +586,8 @@ TEST_CASE("opponent adapter preserves defeated critters and their pending reward
 
 TEST_CASE("native opponent owner replays wrong branches through pools queues and rewards",
           "[level-opponents-local-rewind][native-equality]") {
-    auto reference = std::make_unique<AdapterFixture>();
-    auto predicted = std::make_unique<AdapterFixture>();
+    const auto reference = std::make_unique<AdapterFixture>();
+    const auto predicted = std::make_unique<AdapterFixture>();
     const auto prepare = [](AdapterFixture& f) {
         const auto enemy = f.opponents.enemies().spawn(
             EnemySpawn{.kind = kGruntKind, .tier = 1, .generator = 0, .placed = true}, {});
@@ -601,9 +601,9 @@ TEST_CASE("native opponent owner replays wrong branches through pools queues and
     prepare(*predicted);
     REQUIRE_FALSE(predicted->state().lessons.empty());
     REQUIRE_FALSE(predicted->state().generatorRewards.empty());
-    auto saved = std::make_unique<LevelOpponents::LocalSnapshot>();
+    const auto saved = std::make_unique<LevelOpponents::LocalSnapshot>();
     std::vector<LevelOpponents::LocalSnapshot> expected(8);
-    auto actual = std::make_unique<LevelOpponents::LocalSnapshot>();
+    const auto actual = std::make_unique<LevelOpponents::LocalSnapshot>();
     EffectTrees::LocalSnapshot effects;
     usize callbacks = 0;
     LevelOpponents::Events events;
@@ -694,9 +694,9 @@ TEST_CASE("native opponent owner replays wrong branches through pools queues and
 
 TEST_CASE("native opponent aggregate preflights every child before mutation",
           "[level-opponents-local-rewind][native-equality]") {
-    auto fixture = std::make_unique<AdapterFixture>();
-    auto foreign = std::make_unique<AdapterFixture>();
-    auto saved = std::make_unique<LevelOpponents::LocalSnapshot>();
+    const auto fixture = std::make_unique<AdapterFixture>();
+    const auto foreign = std::make_unique<AdapterFixture>();
+    const auto saved = std::make_unique<LevelOpponents::LocalSnapshot>();
     CHECK_FALSE(fixture->opponents.equalLocal(*saved, *saved));
     CHECK_FALSE(fixture->opponents.restoreLocal(*saved));
     REQUIRE(fixture->opponents.saveLocal(*saved));
@@ -729,14 +729,14 @@ TEST_CASE("native opponent aggregate preflights every child before mutation",
 
 TEST_CASE("native opponent equality includes undispatched coordinator rewards",
           "[level-opponents-local-rewind][native-equality]") {
-    auto fixture = std::make_unique<AdapterFixture>();
+    const auto fixture = std::make_unique<AdapterFixture>();
     fixture->opponents.strikeGenerator(0, 1, 2, fixture->players);
     REQUIRE_FALSE(fixture->state().generatorRewards.empty());
-    auto before = std::make_unique<LevelOpponents::LocalSnapshot>();
-    auto after = std::make_unique<LevelOpponents::LocalSnapshot>();
+    const auto before = std::make_unique<LevelOpponents::LocalSnapshot>();
+    const auto after = std::make_unique<LevelOpponents::LocalSnapshot>();
     REQUIRE(fixture->opponents.saveLocal(*before));
-    auto enemiesBefore = std::make_unique<Enemies::LocalSnapshot>();
-    auto enemiesAfter = std::make_unique<Enemies::LocalSnapshot>();
+    const auto enemiesBefore = std::make_unique<Enemies::LocalSnapshot>();
+    const auto enemiesAfter = std::make_unique<Enemies::LocalSnapshot>();
     Generators::LocalSnapshot generatorsBefore;
     Generators::LocalSnapshot generatorsAfter;
     REQUIRE(fixture->opponents.enemies().saveLocal(*enemiesBefore));

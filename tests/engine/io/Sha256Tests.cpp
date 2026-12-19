@@ -18,7 +18,7 @@ TEST_CASE("SHA256 streaming matches published short and multiblock vectors", "[s
     CHECK(hash.hex() == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
     hash = Sha256{backend};
     const std::string multi = "abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq";
-    for (auto c : multi) {
+    for (const auto c : multi) {
         hash.update(std::array<u8, 1>{static_cast<u8>(c)});
     }
     CHECK(hash.hex() == "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1");
@@ -62,7 +62,7 @@ TEST_CASE("SHA256 preserves padding boundaries and unaligned streaming", "[sha25
             }
             CHECK(hash.hex() == expected);
             CHECK(hash.hex() == expected); // finish is non-destructive
-            auto fork = hash;
+            const auto fork = hash;
             hash.update(std::array<u8, 1>{1});
             CHECK(fork.hex() == expected);
             CHECK(hash.hex() != expected);

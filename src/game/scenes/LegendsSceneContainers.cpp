@@ -102,7 +102,7 @@ void LegendsSceneAdapter::selectFloorOutcome(usize index) {
 }
 
 void LegendsSceneAdapter::updateContainerSelectors(f32 seconds) {
-    for (auto& binding : m_floorSelectors) {
+    for (const auto& binding : m_floorSelectors) {
         if (m_pickups[binding.pickup].collected) {
             m_lootSelectors.disable(binding.slot);
         }
@@ -117,7 +117,7 @@ void LegendsSceneAdapter::updateContainerSelectors(f32 seconds) {
 
 void LegendsSceneAdapter::prepareSelectorPickup(usize pickup) {
     for (usize i = 0; i < m_floorSelectors.size(); ++i) {
-        auto& binding = m_floorSelectors[i];
+        const auto& binding = m_floorSelectors[i];
         if (binding.pickup != pickup || m_pickups[pickup].collected) {
             continue;
         }
@@ -140,7 +140,7 @@ void LegendsSceneAdapter::bindN64Container(RenderDevice& device,
     };
     warn(definition.diagnostic);
     AssetScope scope;
-    for (auto& archive : m_archives) {
+    for (const auto& archive : m_archives) {
         scope.add(*archive);
     }
     const auto tree = [&](std::string_view name) {
@@ -327,7 +327,7 @@ std::vector<Obstacle> LegendsSceneAdapter::containerObstacles() const {
         }
     }
     for (const auto& container : m_containers) {
-        if (auto box = container.state.obstacle(); box.solid) {
+        if (const auto box = container.state.obstacle(); box.solid) {
             result.push_back(box);
         }
     }
@@ -452,7 +452,7 @@ void LegendsSceneAdapter::updateContainers() {
             continue;
         }
         if (container.state.state() == LegendsContainer::State::Opening) {
-            auto& figure = m_fixtures[container.openingFigure];
+            const auto& figure = m_fixtures[container.openingFigure];
             if (container.pickup && m_pickupFigures[*container.pickup] != container.openingFigure &&
                 definition.kind == LegendsContainerDefinition::Kind::Chest) {
                 // e006cab8 raises and scales chest contents with the native

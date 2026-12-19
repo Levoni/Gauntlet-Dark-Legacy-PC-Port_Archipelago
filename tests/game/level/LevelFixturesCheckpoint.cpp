@@ -255,7 +255,7 @@ bool LevelFixturesCheckpoint::commitRestore(Prepared&& prepared) {
     if (!canCommit(prepared)) {
         return false;
     }
-    auto data = std::move(prepared.m_data);
+    const auto data = std::move(prepared.m_data);
     // No callbacks, rebinds or allocations may interleave joint preflight and
     // commit. A child refusing here is an ownership-contract violation.
     if (!m_resources->chests.commitRestore(std::move(*data->chests)) ||

@@ -188,8 +188,8 @@ void checkSuffixes(Fixture& fixture, bool still = false) {
 TEST_CASE("native scene hashes agree across independent loads and different draw cadence",
           "[play-scene-native-digest][native-state-digest][assets]") {
     const s32 seats = GENERATE(2, 4);
-    auto first = std::make_unique<Fixture>("G2", seats);
-    auto second = std::make_unique<Fixture>("G2", seats);
+    const auto first = std::make_unique<Fixture>("G2", seats);
+    const auto second = std::make_unique<Fixture>("G2", seats);
     for (const u32 anchor : {32U, 648U}) {
         CAPTURE(seats, anchor);
         first->advanceTo(anchor);
@@ -218,7 +218,7 @@ TEST_CASE("native scene saved hashes survive all one through eight tick wrong br
     const std::string_view stage = domain == 2 ? "F2" : "G2";
     const s32 seats = domain == 0 ? 2 : 4;
     CAPTURE(stage, seats);
-    auto fixture = std::make_unique<Fixture>(stage, seats);
+    const auto fixture = std::make_unique<Fixture>(stage, seats);
     fixture->advanceTo(648);
     checkSuffixes(*fixture);
 }
@@ -233,7 +233,7 @@ TEST_CASE("native scene saved hashes retain tower ceremony and costume replaceme
     if (!promotion) {
         save.progress().relics.addShard(8);
     }
-    auto fixture = std::make_unique<Fixture>("L1", 2, save);
+    const auto fixture = std::make_unique<Fixture>("L1", 2, save);
     REQUIRE(fixture->scene.promotion().active() == promotion);
     REQUIRE(fixture->scene.towerRelics().active() == !promotion);
     for (u32 guard = 0; guard < 500 && fixture->entering(); ++guard) {
@@ -294,7 +294,7 @@ TEST_CASE("native scene hash detects hidden player projectile world and fixture 
     fixture->world.setAmbientOffset(-0.125f);
     changed();
     // NOLINTNEXTLINE(cppcoreguidelines-pro-type-const-cast): mutable test fixture
-    auto& chests = const_cast<LevelFixtures&>(fixture->scene.fixtures()).chests();
+    const auto& chests = const_cast<LevelFixtures&>(fixture->scene.fixtures()).chests();
     REQUIRE(chests.size() > 0);
     // NOLINTNEXTLINE(cppcoreguidelines-pro-type-const-cast): mutable test fixture
     const_cast<Chests::Chest&>(chests.chest(0)).refusalLeft += 0.375f;
@@ -303,8 +303,8 @@ TEST_CASE("native scene hash detects hidden player projectile world and fixture 
 
 TEST_CASE("native scene saved hashes reject empty foreign stale and unknown resource states",
           "[play-scene-native-digest][native-state-digest][local-rewind][assets]") {
-    auto fixture = std::make_unique<Fixture>("G2");
-    auto foreign = std::make_unique<Fixture>("G2");
+    const auto fixture = std::make_unique<Fixture>("G2");
+    const auto foreign = std::make_unique<Fixture>("G2");
     const PlayScene::LocalSnapshot empty;
     CHECK_FALSE(fixture->scene.nativeLocalDigest(empty));
     PlayScene::LocalSnapshot saved;

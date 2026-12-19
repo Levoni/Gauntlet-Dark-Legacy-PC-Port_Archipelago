@@ -236,7 +236,7 @@ TEST_CASE("options omit generic instructions but retain actionable notices", "[s
     for (s32 c = 'A'; c <= 'Z'; ++c) {
         glyphs.push_back({c, 16, 0, 0});
     }
-    auto font = BitmapFont::fromGlyphs(32, 16, std::move(glyphs));
+    const auto font = BitmapFont::fromGlyphs(32, 16, std::move(glyphs));
     f.painter.setFont(&font, &f.texture);
     const auto footerDrawn = [&] {
         test::FakeRenderDevice device;
@@ -1110,7 +1110,7 @@ TEST_CASE("controls capture waits for release and binds the chosen player's mous
     Fixture f;
     Input physical;
     const auto step = [&] {
-        auto input = readMenuInput(physical, f.config.menu);
+        const auto input = readMenuInput(physical, f.config.menu);
         f.menu.update(input, 1);
     };
     const auto& root = f.menu.menu().definition().items;

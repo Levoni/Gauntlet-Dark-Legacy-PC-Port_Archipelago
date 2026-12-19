@@ -42,7 +42,7 @@ formats::LegendsMap nativeMap(const std::filesystem::path& directory) {
     return map;
 }
 
-void capture(LegendsSceneAdapter& scene, test::FakeRenderDevice& device) {
+void capture(const LegendsSceneAdapter& scene, test::FakeRenderDevice& device) {
     device.draws.clear();
     const auto camera = CameraFrame::of(WorldCamera{});
     scene.draw(device, Mat4{1}, camera, TreeModel::Pass::Opaque);
@@ -95,7 +95,7 @@ TEST_CASE("Native Tower realm barriers use only the attending N64 obelisk union"
     const auto directory = root / "levels/tower2";
     auto map = nativeMap(directory);
     test::FakeRenderDevice device;
-    auto scene = LegendsSceneAdapter::load(device, LegendsPlatform::N64, directory, map, 2);
+    const auto scene = LegendsSceneAdapter::load(device, LegendsPlatform::N64, directory, map, 2);
     CharacterSave first;
     CharacterSave second;
     first.progress().relics.runes = 0x1fff;
@@ -163,7 +163,7 @@ TEST_CASE("Installed N64 Tower runes and shards draw from their native relic arc
     REQUIRE(beam != map.objects.end());
     const usize beamIndex = static_cast<usize>(beam - map.objects.begin());
     test::FakeRenderDevice device;
-    auto scene = LegendsSceneAdapter::load(device, LegendsPlatform::N64, directory, map);
+    const auto scene = LegendsSceneAdapter::load(device, LegendsPlatform::N64, directory, map);
     CharacterSave save;
     const std::array<const CharacterSave*, 1> party{&save};
     save.progress().relics.runes = 0x1fff;
@@ -240,7 +240,7 @@ TEST_CASE("Native obelisk grants are shared and a spent obelisk remains a visibl
         REQUIRE(readyImages[i] != spentImages[i]);
     }
     test::FakeRenderDevice device;
-    auto scene = LegendsSceneAdapter::load(device, LegendsPlatform::N64, directory, map, 2);
+    const auto scene = LegendsSceneAdapter::load(device, LegendsPlatform::N64, directory, map, 2);
     const auto pickups = scene->pickups();
     const auto found = std::ranges::find_if(pickups, [](const auto& pickup) {
         return pickup.award && pickup.award->kind == LegendsRelic::Obelisk;
@@ -288,7 +288,7 @@ TEST_CASE("Native obelisk grants are shared and a spent obelisk remains a visibl
     capture(*scene, device);
     CHECK(relicVertices(device, readyImages).empty());
     CHECK_FALSE(relicVertices(device, spentImages).empty());
-    auto loaded = LegendsSceneAdapter::load(device, LegendsPlatform::N64, directory, map, 2);
+    const auto loaded = LegendsSceneAdapter::load(device, LegendsPlatform::N64, directory, map, 2);
     // Only the second player's ownership is enough on native level admission.
     actor.save().progress().legendsProgress(LegendsPlatform::N64).obelisks = 0;
     loaded->synchronizeProgress(view);
@@ -384,7 +384,7 @@ TEST_CASE("Native Tower completion portals require the whole party and retain th
     const auto directory = root / "levels/tower2";
     auto map = nativeMap(directory);
     test::FakeRenderDevice device;
-    auto scene = LegendsSceneAdapter::load(device, LegendsPlatform::N64, directory, map, 2);
+    const auto scene = LegendsSceneAdapter::load(device, LegendsPlatform::N64, directory, map, 2);
     CharacterSave save;
     const std::array<const CharacterSave*, 1> party{&save};
     Vec3 centre{0};

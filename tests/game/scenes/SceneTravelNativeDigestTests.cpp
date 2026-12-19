@@ -376,8 +376,8 @@ TEST_CASE("hint menu and cursor digests retain hidden progression and typed nati
         }
         return BitmapFont::fromGlyphs(10, 4, std::move(glyphs));
     };
-    auto firstFont = makeFont();
-    auto secondFont = makeFont();
+    const auto firstFont = makeFont();
+    const auto secondFont = makeFont();
     test::FakeTexture firstSheet{64, 64};
     test::FakeTexture secondSheet{64, 64};
     TextPainter firstPainter;

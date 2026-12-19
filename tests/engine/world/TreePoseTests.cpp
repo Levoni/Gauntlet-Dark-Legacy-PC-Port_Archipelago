@@ -247,7 +247,7 @@ TEST_CASE("Legends yaw-pitch-roll is a separate order with continuous native Eul
     native.flags &= static_cast<u16>(~TrackInfo::kLinearAngles);
     CHECK(TreePose::sample(native, 0.5f).rotation.x == 0.0f);
 
-    auto tree = sampleTree();
+    const auto tree = sampleTree();
     TreePose held;
     held.rest(tree);
     held.setNodePose(0, pose);

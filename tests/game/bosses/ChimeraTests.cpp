@@ -345,7 +345,7 @@ TEST_CASE("Chimera scimitar removes the lion only on impact, without subtracting
 
 TEST_CASE("Chimera's heads turn to the party from their necks", "[game][chimera][assets]") {
     ChimeraFixture fixture;
-    auto& body = fixture.fight.actor;
+    const auto& body = fixture.fight.actor;
     REQUIRE(body.child(1)->data()->looks()[0].node == "BODY1_ESTEVE");
     REQUIRE(body.child(2)->data()->looks()[0].node == "BODY1_LSTEVE");
     REQUIRE(body.child(3)->data()->looks()[0].node == "BODY1_SHEAD");

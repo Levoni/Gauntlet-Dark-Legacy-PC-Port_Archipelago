@@ -909,7 +909,7 @@ bool WorldStateCheckpoint::commitRestore(Prepared&& prepared) {
     if (!canCommit(prepared)) {
         return false;
     }
-    auto data = std::move(prepared.m_data);
+    const auto data = std::move(prepared.m_data);
     for (usize i = 0; i < data->placements.size(); ++i) {
         auto& local = m_scene.m_placements[i];
         const auto& saved = data->placements[i];

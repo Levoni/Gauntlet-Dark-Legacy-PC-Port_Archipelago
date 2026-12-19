@@ -51,7 +51,7 @@ bool sameShape(const Obstacle& a, const Obstacle& b) {
                              a.enemyItem->radius == b.enemyItem->radius));
 }
 bool name(const std::string& value) {
-    return value.size() <= 64 && value.find('\0') == std::string::npos;
+    return value.size() <= 64 && !value.contains('\0');
 }
 auto scalars(const TrapsCheckpoint::Trap& v) {
     return std::tie(v.instance, v.damage, v.offTime, v.subtype, v.properties, v.action, v.ticksLeft,
@@ -190,7 +190,7 @@ bool TrapsCheckpoint::bindResources(RenderDevice& device) {
     }
     for (usize i = 0; i < m_owner.size(); ++i) {
         const auto& source = m_owner.m_sim.traps[i];
-        auto& prototype = prototypes.m_sim.traps[i];
+        const auto& prototype = prototypes.m_sim.traps[i];
         if (source.instance != prototype.instance || source.instance < 0 ||
             static_cast<usize>(source.instance) >= resources->layout->itemInstances().size()) {
             return false;
@@ -301,7 +301,7 @@ std::optional<TrapsCheckpoint::Prepared> TrapsCheckpoint::prepareRestore(const S
         if (static_cast<usize>(saved.action) >= std::max<usize>(prototype->sequenceCount(), 3)) {
             return std::nullopt;
         }
-        auto figure = ItemFigureCheckpoint::prepare(*prototype, saved.figure);
+        const auto figure = ItemFigureCheckpoint::prepare(*prototype, saved.figure);
         if (!figure) {
             return std::nullopt;
         }
@@ -351,7 +351,7 @@ bool TrapsCheckpoint::commitRestore(Prepared&& prepared) {
     if (!canCommit(prepared)) {
         return false;
     }
-    auto data = std::move(prepared.m_data);
+    const auto data = std::move(prepared.m_data);
     for (usize i = 0; i < data->traps.size(); ++i) {
         m_owner.m_sim.traps[i] = std::move(data->traps[i]);
     }

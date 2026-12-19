@@ -442,7 +442,7 @@ TEST_CASE("native setup owns a stable independent zero campaign timer",
     CHECK(timer != &second->stopTimeTotal());
     const auto initialDigest = first->digest();
     *timer = 9.0f;
-    auto retained = std::move(first);
+    const auto retained = std::move(first);
     CHECK(&retained->stopTimeTotal() == timer);
     CHECK(&retained->config() == config);
     CHECK(retained->stopTimeTotal() == 9.0f);

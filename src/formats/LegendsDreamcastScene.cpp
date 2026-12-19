@@ -4,6 +4,7 @@
 #include <bit>
 #include <cmath>
 #include <map>
+#include <span>
 #include <utility>
 
 #include "engine/core/Error.h"
@@ -50,7 +51,7 @@ std::string text(std::span<const u8> bytes, usize at, usize length) {
     while (count < length && bytes[at + count] != 0) {
         ++count;
     }
-    return {std::bit_cast<const char*>(bytes.data() + at), count};
+    return {std::bit_cast<const char*>(std::span(bytes).subspan(at).data()), count};
 }
 
 } // namespace

@@ -2,6 +2,7 @@
 #include <bit>
 #include <cmath>
 #include <map>
+#include <span>
 #include <string_view>
 #include <utility>
 
@@ -51,7 +52,7 @@ std::string name(std::span<const u8> bytes, usize offset) {
     while (length < 16 && bytes[offset + length] != 0) {
         ++length;
     }
-    return {std::bit_cast<const char*>(bytes.data() + offset), length};
+    return {std::bit_cast<const char*>(std::span(bytes).subspan(offset).data()), length};
 }
 
 Mesh geometry(std::span<const u8> bytes, usize model, usize bitmapCount, usize bitmapRecords,

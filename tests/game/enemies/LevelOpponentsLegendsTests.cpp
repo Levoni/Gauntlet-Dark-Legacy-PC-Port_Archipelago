@@ -78,7 +78,7 @@ TEST_CASE("Native N64 authored actors activate through the common opponent owner
     });
     REQUIRE(found != decoded.actors.end());
     const ImportedActor descriptor = *found;
-    auto native = std::make_shared<NativeActors>();
+    const auto native = std::make_shared<NativeActors>();
     native->roster.push_back(descriptor); // isolate one real authored placement, never move it
     LegendsTraversal traversal;
     traversal.open(map, 0, CharacterSave{});
@@ -210,7 +210,8 @@ TEST_CASE("Native It stays visible through the real imported level and common ta
                                              readFile(directory / "ipr.rom"));
     test::FakeRenderDevice device;
     auto adapter = LegendsSceneAdapter::load(device, LegendsPlatform::N64, directory, map, 3);
-    auto native = std::make_shared<LegendsLevel>(device, map, std::move(adapter), directory, root);
+    const auto native =
+        std::make_shared<LegendsLevel>(device, map, std::move(adapter), directory, root);
     auto* archive = native->importedActorArchive(kItKind);
     REQUIRE(archive);
     const auto found = std::ranges::find_if(

@@ -15,7 +15,7 @@
 namespace {
 using namespace gdl;
 using namespace gdl::game;
-std::vector<Vec3> nearbyGeometry(LegendsSceneAdapter& scene, test::FakeRenderDevice& device,
+std::vector<Vec3> nearbyGeometry(const LegendsSceneAdapter& scene, test::FakeRenderDevice& device,
                                  const Vec3& position) {
     device.draws.clear();
     const auto frame = CameraFrame::of(WorldCamera{});
@@ -71,9 +71,10 @@ TEST_CASE("Native Castle runestone art and pickup contact ride their actual movi
     test::FakeRenderDevice movingDevice;
     test::FakeRenderDevice stillDevice;
     auto movingMap = map;
-    auto moving =
+    const auto moving =
         LegendsSceneAdapter::load(movingDevice, LegendsPlatform::N64, directory, movingMap, 4);
-    auto still = LegendsSceneAdapter::load(stillDevice, LegendsPlatform::N64, directory, map, 4);
+    const auto still =
+        LegendsSceneAdapter::load(stillDevice, LegendsPlatform::N64, directory, map, 4);
     const auto runestone = std::ranges::find_if(moving->pickups(), [](const auto& pickup) {
         return pickup.nativeIndex == 41 && pickup.award &&
                pickup.award->kind == LegendsRelic::Runestone && pickup.award->index == 2;

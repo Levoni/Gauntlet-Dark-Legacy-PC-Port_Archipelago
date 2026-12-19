@@ -78,7 +78,7 @@ public:
             number(std::bit_cast<u64>(value));
         } else if constexpr (sizeof(T) == 8) {
             static_assert(std::is_integral_v<T>);
-            auto bits = static_cast<u64>(
+            const auto bits = static_cast<u64>(
                 value); // NOLINT(misc-const-correctness): the archive reads it back
             word(static_cast<u32>(bits));
             word(static_cast<u32>(bits >> 32));
@@ -107,7 +107,7 @@ public:
             number(decoded);
             value = static_cast<T>(decoded);
         } else if constexpr (std::is_same_v<T, bool>) {
-            auto bits =
+            const auto bits =
                 m_reader.readU32(); // NOLINT(misc-const-correctness): the archive reads it back
             if (bits > 1) {
                 throw FormatError("noncanonical combat checkpoint boolean");

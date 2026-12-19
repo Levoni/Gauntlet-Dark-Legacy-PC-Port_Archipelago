@@ -513,7 +513,7 @@ bool LevelTransportersCheckpoint::commitRestore(Prepared&& prepared) {
     if (!canCommit(prepared)) {
         return false;
     }
-    auto data = std::move(prepared.m_data);
+    const auto data = std::move(prepared.m_data);
     for (usize index = 0; index < data->pads.size(); ++index) {
         m_owner.m_pads[index] = std::move(data->pads[index]);
     }

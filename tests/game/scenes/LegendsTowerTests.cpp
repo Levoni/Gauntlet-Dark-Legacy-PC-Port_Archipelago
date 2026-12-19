@@ -283,9 +283,9 @@ TEST_CASE("Native N64 Tower residents animate geometry while locked doors retain
     REQUIRE(adapter != nullptr);
     for (const auto& warning : adapter->warnings()) {
         INFO(warning);
-        REQUIRE(warning.find("Unbound fixture: WIZMOVES:") == std::string::npos);
-        REQUIRE(warning.find("Unbound fixture: PODIUM:") == std::string::npos);
-        REQUIRE(warning.find("Tower scripted idle artwork is incomplete") == std::string::npos);
+        REQUIRE_FALSE(warning.contains("Unbound fixture: WIZMOVES:"));
+        REQUIRE_FALSE(warning.contains("Unbound fixture: PODIUM:"));
+        REQUIRE_FALSE(warning.contains("Tower scripted idle artwork is incomplete"));
     }
     REQUIRE(adapter->cameraConfig());
     LegendsCamera camera;

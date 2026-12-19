@@ -149,7 +149,7 @@ bool EffectTrees::Checkpoint::valid() const {
         return finite(value.x) && finite(value.y) && finite(value.z);
     };
     const auto text = [](const std::string& value) {
-        return value.size() <= 256 && value.find('\0') == std::string::npos;
+        return value.size() <= 256 && !value.contains('\0');
     };
     const auto& s = setting;
     if (!text(name) || !text(s.then) || continuity == 0 || continuity > 1'000'000 ||
@@ -234,7 +234,7 @@ bool EffectTrees::restore(u32 id, const Checkpoint& state) {
     if (!state.valid()) {
         return false;
     }
-    for (auto& effect : m_effects) {
+    for (const auto& effect : m_effects) {
         if (effect->id != id) {
             continue;
         }
@@ -761,7 +761,7 @@ std::optional<f32> EffectTrees::remaining(u32 id) const {
 }
 
 void EffectTrees::shortenLifetime(u32 id, f32 secondsLost, f32 maximum) {
-    for (auto& effect : m_effects) {
+    for (const auto& effect : m_effects) {
         if (effect->id != id) {
             continue;
         }

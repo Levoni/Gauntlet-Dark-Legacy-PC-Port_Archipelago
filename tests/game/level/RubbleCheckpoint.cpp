@@ -25,7 +25,7 @@ bool RubbleCheckpoint::State::valid() const {
     for (usize i = 0; i < resources.size(); ++i) {
         const auto& resource = resources[i];
         if (resource.archive >= 16 || resource.object.empty() || resource.object.size() > 64 ||
-            resource.object.find('\0') != std::string::npos) {
+            resource.object.contains('\0')) {
             return false;
         }
         for (usize j = 0; j < i; ++j) {
@@ -62,7 +62,7 @@ bool RubbleCheckpoint::bindResources(RenderDevice& device,
     std::vector<std::unique_ptr<Rubble::Piece>> prototypes;
     Rubble prepared;
     for (const auto name : names) {
-        if (name.empty() || name.size() > 64 || name.find('\0') != std::string_view::npos ||
+        if (name.empty() || name.size() > 64 || name.contains('\0') ||
             std::ranges::any_of(resources, [&](const auto& row) { return row.object == name; })) {
             return false;
         }
@@ -137,7 +137,7 @@ bool RubbleCheckpoint::commitRestore(Prepared&& prepared) {
     if (!canCommit(prepared)) {
         return false;
     }
-    auto data = std::move(prepared.m_data);
+    const auto data = std::move(prepared.m_data);
     m_owner.m_pieces.swap(data->pieces);
     ++m_owner.m_checkpointGeneration;
     return true;

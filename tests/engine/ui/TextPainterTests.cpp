@@ -22,7 +22,7 @@ BitmapFont sampleFont() {
 TEST_CASE("painter identity follows layout content while excluding renderer bindings",
           "[ui][text][native-text-digest]") {
     auto font = sampleFont();
-    auto independentFont = sampleFont();
+    const auto independentFont = sampleFont();
     const test::FakeTexture firstSheet{32, 16};
     const test::FakeTexture secondSheet{64, 32};
     test::FakeRenderDevice device;

@@ -243,7 +243,7 @@ TEST_CASE("native attack rewind preserves turbo contact ledgers and enemy harm a
     Enemies::LocalSnapshot enemies;
     constexpr f32 kSeconds = 1.0f / 60;
     const auto step = [&](test::AttackCheckpointFixture& fixture, s32 tick) {
-        auto& player = fixture.players[0];
+        const auto& player = fixture.players[0];
         player.figure->animate(0, 1, kSeconds,
                                tick == 0
                                    ? (flying ? PlayerDeed::TurboFull : PlayerDeed::TurboStrong)

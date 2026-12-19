@@ -4,6 +4,7 @@
 #include <cmath>
 #include <format>
 #include <map>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -37,8 +38,8 @@ std::vector<std::string_view> splitWords(std::string_view line) {
 
 f32 parseFloat(std::string_view text, usize lineNumber) {
     f32 value = 0.0f;
-    const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), value);
-    if (error != std::errc{} || end != text.data() + text.size() || !std::isfinite(value)) {
+    const auto [end, error] = std::from_chars(text.data(), std::to_address(text.end()), value);
+    if (error != std::errc{} || end != std::to_address(text.end()) || !std::isfinite(value)) {
         throw FormatError(
             std::format("OBJ line {}: '{}' is not a finite number", lineNumber, text));
     }
@@ -51,8 +52,8 @@ s64 parseIndex(std::string_view text, usize count, usize lineNumber) {
         return -1;
     }
     s64 value = 0;
-    const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), value);
-    if (error != std::errc{} || end != text.data() + text.size() || value == 0) {
+    const auto [end, error] = std::from_chars(text.data(), std::to_address(text.end()), value);
+    if (error != std::errc{} || end != std::to_address(text.end()) || value == 0) {
         throw FormatError(std::format("OBJ line {}: bad index '{}'", lineNumber, text));
     }
     const s64 zeroBased = value > 0 ? value - 1 : static_cast<s64>(count) + value;
@@ -70,8 +71,8 @@ u32 materialTexture(std::string_view name, u32 fallback, usize lineNumber) {
     }
     const std::string_view digits = name.substr(3);
     u32 value = 0;
-    const auto [end, error] = std::from_chars(digits.data(), digits.data() + digits.size(), value);
-    if (digits.empty() || error != std::errc{} || end != digits.data() + digits.size()) {
+    const auto [end, error] = std::from_chars(digits.data(), std::to_address(digits.end()), value);
+    if (digits.empty() || error != std::errc{} || end != std::to_address(digits.end())) {
         throw FormatError(std::format("OBJ line {}: material '{}' is not tex<N> (lightmap "
                                       "materials are not supported)",
                                       lineNumber, name));

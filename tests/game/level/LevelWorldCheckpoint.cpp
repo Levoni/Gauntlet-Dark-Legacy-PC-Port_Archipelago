@@ -13,7 +13,7 @@ namespace {
 using fixture_checkpoint::scalar;
 using fixture_checkpoint::vector;
 bool text(const std::string& value, usize limit) {
-    return value.size() <= limit && value.find('\0') == std::string::npos;
+    return value.size() <= limit && !value.contains('\0');
 }
 } // namespace
 
@@ -228,6 +228,7 @@ LevelWorldCheckpoint::capture(State* reusable, CaptureTimings* timings, bool obs
             return operation();
         }
         const auto begin = Clock::now();
+        // NOLINTNEXTLINE(misc-const-correctness): non-bool results must move out on return
         auto result = operation();
         (*timings)[static_cast<usize>(owner)] = elapsed(begin);
         return result;
@@ -391,7 +392,7 @@ bool LevelWorldCheckpoint::commitRestore(Prepared&& prepared) {
     if (!canCommit(prepared)) {
         return false;
     }
-    auto data = std::move(prepared.m_data);
+    const auto data = std::move(prepared.m_data);
     // Native updates may intervene before this preflight (an undo), but no callback,
     // rebind or foreign restore may interleave these disjoint prepared commits.
     if (!m_resources->core.commitRestore(std::move(*data->core)) ||

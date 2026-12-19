@@ -156,7 +156,7 @@ bool PlacedEnemiesCheckpoint::commitRestore(PlacedEnemies& owner, Prepared&& pre
     if (!canCommit(owner, prepared)) {
         return false;
     }
-    auto data = std::move(prepared.m_data);
+    const auto data = std::move(prepared.m_data);
     owner.m_sim = std::move(data->target.m_values);
     ++owner.m_localEpoch; // Diagnostic state replacement invalidates native history.
     return true;

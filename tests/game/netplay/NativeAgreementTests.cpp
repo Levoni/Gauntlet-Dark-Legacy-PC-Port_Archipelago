@@ -91,7 +91,7 @@ struct Room {
     static PacketTransport::Connection connection(u8 peer) { return 100 + peer; }
     bool present(u8 peer) const { return std::ranges::find(owners, peer) != owners.end(); }
     void deliver(u8 source) {
-        auto sent = std::move(wires[source].sent);
+        const auto sent = std::move(wires[source].sent);
         wires[source].sent.clear();
         for (const auto& message : sent) {
             CHECK(message.delivery == PacketTransport::Delivery::Reliable);

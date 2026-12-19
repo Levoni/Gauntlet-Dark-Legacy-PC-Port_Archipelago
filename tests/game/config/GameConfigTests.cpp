@@ -239,7 +239,7 @@ TEST_CASE("the renderer is Vulkan unless the settings say OpenGL, and nothing el
           "[game][config][graphics][renderer]") {
     GameConfig config;
     CHECK(config.display.renderer == GraphicsApi::Vulkan);
-    CHECK(config.toJson().find("\"renderer\"") != std::string::npos);
+    CHECK(config.toJson().contains("\"renderer\""));
     config.mergeJson(R"({"display": {"renderer": "opengl"}})");
     CHECK(config.display.renderer == GraphicsApi::OpenGl);
     GameConfig restored;

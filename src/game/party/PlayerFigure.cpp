@@ -772,7 +772,7 @@ void PlayerFigure::drawPose(RenderDevice& device, const Mat4& clip, const Mat4& 
 bool PlayerFigure::bindArmEquipment(RenderDevice& device, ItemArchive& powerups,
                                     ItemArchive& weapons) {
     for (usize i = 0; i < m_replicaArms.size(); ++i) {
-        auto& archive = i == 0 ? powerups : weapons;
+        const auto& archive = i == 0 ? powerups : weapons;
         if (!archive.loaded() || !archive.models.find(kArmModels[i])) {
             return false;
         }
@@ -1042,7 +1042,7 @@ bool PlayerFigure::restoreLocal(const LocalSnapshot& state) {
 
 bool PlayerFigure::GameplayCheckpoint::valid() const {
     const auto text = [](const std::string& value) {
-        return value.size() <= 256 && value.find('\0') == std::string::npos;
+        return value.size() <= 256 && !value.contains('\0');
     };
     const auto objects = [&](const std::vector<std::string>& values) {
         return values.size() <= kMaxNodes && std::ranges::all_of(values, text);

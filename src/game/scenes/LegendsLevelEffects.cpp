@@ -20,7 +20,7 @@ void LegendsLevel::affectArea(const ImportedAreaDamage& apply) {
     // New blasts are authored by fixture strikes, including chains caused by a
     // prior blast. Their clocks/hit lists remain native; health is always GDL's.
     const auto admit = [&] {
-        for (auto& event : m_world.adapter()->takeFixtureEvents()) {
+        for (const auto& event : m_world.adapter()->takeFixtureEvents()) {
             m_blasts.emplace_back(event, m_trapDamageScale);
         }
     };
@@ -105,7 +105,7 @@ void LegendsLevel::playSounds(SoundPlayer& output, const Vec3& listener) {
         if (volume <= 0) {
             continue;
         }
-        auto active = std::ranges::find(m_motionSounds, desired.id, &MotionSound::id);
+        const auto active = std::ranges::find(m_motionSounds, desired.id, &MotionSound::id);
         if (active == m_motionSounds.end()) {
             const auto handle = m_sounds.play(output, desired.token, volume, true);
             if (handle != kNoSound) {

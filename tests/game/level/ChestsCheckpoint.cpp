@@ -106,10 +106,9 @@ bool ChestsCheckpoint::State::valid() const {
     }
     usize choices = 0;
     for (const auto& info : infos) {
-        if (info.name.size() > kMaxName || info.name.find('\0') != std::string::npos ||
-            !scalar(info.radius) || !scalar(info.height) || !scalar(info.xSize) ||
-            !scalar(info.zSize) || !vector(info.collisionOffset) ||
-            info.choices.size() > kMaxChoices - choices) {
+        if (info.name.size() > kMaxName || info.name.contains('\0') || !scalar(info.radius) ||
+            !scalar(info.height) || !scalar(info.xSize) || !scalar(info.zSize) ||
+            !vector(info.collisionOffset) || info.choices.size() > kMaxChoices - choices) {
             return false;
         }
         choices += info.choices.size();
@@ -120,7 +119,7 @@ bool ChestsCheckpoint::State::valid() const {
         const auto& chest = chests[index];
         const auto& placement = placements[index];
         if (placement.info != chest.info || placement.minPlayers != chest.minPlayers ||
-            placement.name.size() > kMaxName || placement.name.find('\0') != std::string::npos ||
+            placement.name.size() > kMaxName || placement.name.contains('\0') ||
             !vector(placement.position) || !vector(placement.rotation) ||
             placement.collision.size() > kMaxCollisionTriangles - triangles) {
             return false;
@@ -271,8 +270,8 @@ ChestsCheckpoint::prepareRestore(const State& state) const {
                            m_owner.m_layout->itemInstances()[static_cast<usize>(saved.instance)])) {
             return std::nullopt;
         }
-        auto figure = ItemFigureCheckpoint::prepare(source.figure, saved.figure);
-        auto preview = ItemFigureCheckpoint::prepare(source.preview, saved.preview);
+        const auto figure = ItemFigureCheckpoint::prepare(source.figure, saved.figure);
+        const auto preview = ItemFigureCheckpoint::prepare(source.preview, saved.preview);
         if (!figure || !preview) {
             return std::nullopt;
         }
@@ -354,7 +353,7 @@ bool ChestsCheckpoint::commitRestore(Prepared&& prepared) {
     if (!canCommit(prepared)) {
         return false;
     }
-    auto data = std::move(prepared.m_data);
+    const auto data = std::move(prepared.m_data);
     m_owner.m_sim.chests.swap(data->chests);
     m_owner.m_sim.seed = data->seed;
     m_owner.m_sim.seedRemainder = data->seedRemainder;
