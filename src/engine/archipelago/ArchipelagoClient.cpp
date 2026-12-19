@@ -327,7 +327,7 @@ bool ArchipelagoClient::init(const std::string& gameName, const std::string& ser
         ap::Callbacks callbacks;
         callbacks.onItemsCleared = [] { ArchipelagoClient::onItemClear(); };
         callbacks.onItemReceived = [](const ap::ItemTransfer& transfer, bool notify) {
-            ArchipelagoClient::onItemReceived(transfer.itemId, notify);
+            ArchipelagoClient::onItemReceived(transfer.itemId, notify, transfer.sender.slot);
         };
         callbacks.onLocationChecked = [](int64_t locationId) {
             ArchipelagoClient::onLocationChecked(locationId);
@@ -516,6 +516,13 @@ std::optional<ap::SessionSnapshot> ArchipelagoClient::serverData() const {
         return std::nullopt;
     }
     return m_session->snapshot();
+}
+
+std::map<int, ap::Player> ArchipelagoClient::playerList() const {
+    if (!m_session) {
+        return {};
+    }
+    return m_session->snapshot().players;
 }
 
 std::vector<ap::ItemTransfer> ArchipelagoClient::itemTransfers() const {
@@ -909,14 +916,14 @@ void ArchipelagoClient::storeAssignments(const std::vector<ap::ScoutedLocation>&
     const std::lock_guard<std::mutex> lock(m_assignmentsMutex);
     for (const auto& item : items) {
         m_locationAssignments[item.locationId] =
-            LocationAssignment{item.itemName, item.receiver.slot};
+            LocationAssignment{item.itemName, item.receiver.slot, item.flags};
     }
 }
 
 void ArchipelagoClient::cacheAssignmentForTest(int64_t locationId, const std::string& itemName,
-                                               int player) {
+                                               int player, int flags) {
     const std::lock_guard<std::mutex> lock(m_assignmentsMutex);
-    m_locationAssignments[locationId] = LocationAssignment{itemName, player};
+    m_locationAssignments[locationId] = LocationAssignment{itemName, player, flags};
 }
 
 void ArchipelagoClient::ingestLocationInfoForTest(const std::vector<ap::ScoutedLocation>& items) {
@@ -1016,14 +1023,14 @@ void ArchipelagoClient::onItemClear() {
     self->m_chestRandomization.store(false);
 }
 
-void ArchipelagoClient::onItemReceived(int64_t itemId, bool notifyPlayer) {
+void ArchipelagoClient::onItemReceived(int64_t itemId, bool notifyPlayer, int senderSlot) {
     ArchipelagoClient* const self = globals().instance.load();
     if (self == nullptr) {
         return;
     }
     {
         const std::scoped_lock lock(self->m_inboxMutex);
-        self->m_inbox.push_back({itemId, ++self->m_receiptCount});
+        self->m_inbox.push_back({itemId, ++self->m_receiptCount, senderSlot});
     }
     if (self->m_progression.addItem(itemId)) {
         log::info("Archipelago: Item received - ItemID: {}, Notify: {} (progression item owned)",
@@ -1187,8 +1194,8 @@ bool ArchipelagoClient::ingestSlotOptionForTest(std::string_view key, const std:
     return true;
 }
 
-void ArchipelagoClient::ingestItemReceivedForTest(int64_t itemId) {
-    onItemReceived(itemId, false);
+void ArchipelagoClient::ingestItemReceivedForTest(int64_t itemId, int senderSlot) {
+    onItemReceived(itemId, false, senderSlot);
 }
 
 void ArchipelagoClient::onLocationInfo(const std::vector<ap::ScoutedLocation>& items) {

@@ -67,6 +67,7 @@ void PartyHud::clear() {
     m_sim.helpPosition.reset();
     m_sim.pickups.clear();
     m_receipts.clear();
+    m_messages.clear();
     m_hourglass.clear();
     m_sim.localStopTimeTotal = 0;
     m_sharedStopTimeTotal = nullptr;
@@ -127,11 +128,7 @@ void PartyHud::drawStatus(Canvas& canvas, std::span<const PlayerRuntime> players
 }
 
 void PartyHud::drawReceipts(Canvas& canvas, const TextPainter& text, f32 width) const {
-    for (s32 player = 0; player < kPlayerCount; ++player) {
-        if (m_receipts.anyVisible(player)) {
-            m_receipts.draw(canvas, player, width, text);
-        }
-    }
+    m_messages.draw(canvas, width, text);
 }
 bool PartyHud::postHelp(s32 id, usize index, std::span<PlayerRuntime> players,
                         LevelSoundscape& audio, s32 number, std::optional<Vec3> position) {

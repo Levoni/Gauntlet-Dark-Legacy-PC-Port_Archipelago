@@ -4,6 +4,7 @@
 #include <string_view>
 #include <vector>
 
+#include "engine/archipelago/ItemPriority.h"
 #include "engine/archipelago/ReceivedLedger.h"
 #include "engine/core/Types.h"
 
@@ -35,6 +36,8 @@ struct ReceivedApplication {
      * not know.
      */
     std::string_view name;
+    /** The item's priority from the item table; Filler for an id the table does not know. */
+    archipelago::ItemPriority priority = archipelago::ItemPriority::Filler;
     /** Indices into `recipients` of everyone the item actually reached, in order: the fallen
      * they skip and the ones who could not take it are not here. A flag-only item reaches
      * everyone. */
