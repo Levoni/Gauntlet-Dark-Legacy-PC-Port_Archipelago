@@ -42,7 +42,8 @@ void checkBarrelEnemyRelease(std::string_view levelName, const Breakables& barre
                              usize barrelIndex);
 
 /** Records what a taken pickup handed the player into the HUD's receipt log: the Archipelago
- * name of the item at the location the pickup stands for, in `player`'s box. Records nothing
+ * name of the item at the location the pickup stands for, in `player`'s box, and the shared
+ * message panel's "{Gauntlet player} sent {item} to {its owner}" line. Records nothing
  * when the pickup stands for no location, when its type's randomization is off, when the barrel
  * kept its vanilla contents or otherwise handed over nothing (the seed's item still arrives by
  * echo, and that path logs it), when the item has not been scouted yet, or when there is no

@@ -11,6 +11,8 @@ namespace gdl::archipelago {
 struct Receipt {
     int64_t itemId = 0;
     int64_t position = 0;
+    /** The slot that owns the location the item was found at; -1 when not known. */
+    int senderSlot = -1;
 };
 
 /** A receipt that passed the ledger and waits to be applied to the party. */
@@ -19,6 +21,8 @@ struct PendingItem {
     /** A shard, realm unlock or level unlock: the flag is already set elsewhere, so only the
      * pickup card is left to show. */
     bool flagOnly = false;
+    /** As Receipt::senderSlot. Kept (and saved) so the item's message can name the sender. */
+    int senderSlot = -1;
     bool operator==(const PendingItem&) const = default;
 };
 
@@ -48,6 +52,8 @@ public:
     std::vector<PendingItem> takePending();
 
     int64_t processed() const { return m_processed; }
+    /** The slot the ledger is bound to; -1 before bindSession. */
+    int slot() const { return m_slot; }
     int echoCount(int64_t itemId) const;
 
     /** Serializes the session identity, position, expected echoes and queue to JSON text. */
