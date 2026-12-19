@@ -1,6 +1,7 @@
 #include "engine/io/Sha256.h"
 
 #include <algorithm>
+#include <array>
 #include <bit>
 
 #if (defined(_M_X64) || defined(__x86_64__)) && !defined(_M_ARM64EC)
@@ -9,6 +10,9 @@
 #if defined(_MSC_VER)
 #include <intrin.h>
 #else
+#include <iterator>
+#include <span>
+
 #include <cpuid.h>
 #endif
 #else
@@ -21,12 +25,12 @@ namespace {
 // NOLINTBEGIN(portability-simd-intrinsics): the SHA-NI path is x86-only by design
 bool hasSha256Instructions() {
 #if defined(_MSC_VER)
-    int features[4]{};
-    __cpuid(features, 0);
+    std::array<int, 4> features{};
+    __cpuid(features.data(), 0);
     if (features[0] < 7) {
         return false;
     }
-    __cpuidex(features, 7, 0);
+    __cpuidex(features.data(), 7, 0);
     return (static_cast<u32>(features[1]) & (1U << 29)) != 0;
 #else
     unsigned int a = 0;
@@ -56,11 +60,14 @@ void compressAccelerated(std::array<u32, 8>& state, const std::array<u32, 64>& w
     // CPUID-checked SHA instructions are used; no AVX/SSSE3/SSE4 dependency.
     // Instruction semantics: Intel SHA Extensions, SHA256RNDS2 input/output table.
     for (usize i = 0; i < words.size(); i += 4) {
+        const auto* const wordBlock = std::span(words).subspan(i).data();
+        const auto* const constantBlock = std::span(constants).subspan(i).data();
+        // Byte views of trivially copyable buffers, for the unaligned SIMD loads.
         const auto message = _mm_add_epi32(
-            // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): byte view of a trivially copyable buffer
-            _mm_loadu_si128(reinterpret_cast<const __m128i*>(words.data() + i)),
-            // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): byte view of a trivially copyable buffer
-            _mm_loadu_si128(reinterpret_cast<const __m128i*>(constants.data() + i)));
+            // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
+            _mm_loadu_si128(reinterpret_cast<const __m128i*>(wordBlock)),
+            // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
+            _mm_loadu_si128(reinterpret_cast<const __m128i*>(constantBlock)));
         cdgh = _mm_sha256rnds2_epu32(cdgh, abef, message);
         abef = _mm_sha256rnds2_epu32(abef, cdgh, _mm_shuffle_epi32(message, 0x0E));
     }
@@ -154,7 +161,8 @@ void Sha256::update(std::span<const u8> bytes) {
     m_size += bytes.size();
     if (m_used != 0) {
         const auto count = std::min(bytes.size(), m_buffer.size() - m_used);
-        std::copy_n(bytes.begin(), count, m_buffer.begin() + m_used);
+        std::copy_n(bytes.begin(), count,
+                    std::next(m_buffer.begin(), static_cast<std::ptrdiff_t>(m_used)));
         m_used += count;
         bytes = bytes.subspan(count);
         if (m_used != m_buffer.size()) {

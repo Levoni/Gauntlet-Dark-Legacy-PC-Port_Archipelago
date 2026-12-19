@@ -393,7 +393,7 @@ TEST_CASE("prepared enemy correction rejects a new owner reusing the same addres
     test::FakeRenderDevice device;
     const auto root =
         test::assetOrSkip("MONSTERS/GRU/ANIM.PS2").parent_path().parent_path().parent_path();
-    auto storage = std::make_unique<std::optional<Enemies>>(std::in_place);
+    const auto storage = std::make_unique<std::optional<Enemies>>(std::in_place);
     auto& first = **storage;
     first.open(device, root, nullptr, Enemies::kMost, {}, 125);
     REQUIRE(first.loadKind(kGruntKind));
@@ -556,7 +556,7 @@ TEST_CASE("local enemy rewind retains lazy artwork but rewinds its active roster
 TEST_CASE("local enemy snapshots reject closed foreign and replacement lifetimes",
           "[local-rewind][enemies][native-equality]") {
     test::FakeRenderDevice device;
-    auto storage = std::make_unique<std::optional<Enemies>>(std::in_place);
+    const auto storage = std::make_unique<std::optional<Enemies>>(std::in_place);
     auto& pool = **storage;
     Enemies foreign;
     Enemies::LocalSnapshot saved;
@@ -655,7 +655,7 @@ TEST_CASE("local rewind of the native bodiless enemy runs without private game a
         REQUIRE(observed);
         state = *observed;
     }
-    auto moved = std::move(saved);
+    const auto moved = std::move(saved);
     // NOLINTNEXTLINE(bugprone-use-after-move): the moved-from value is deliberately exercised
     CHECK_FALSE(pool.restoreLocal(saved));
     REQUIRE(pool.restoreLocal(moved));

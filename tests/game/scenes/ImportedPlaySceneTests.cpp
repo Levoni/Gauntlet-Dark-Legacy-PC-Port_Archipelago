@@ -109,7 +109,7 @@ TEST_CASE("Imported maps retain ordinary gameplay while supplying native camera 
     REQUIRE(strings.load(test::dataDirectory() / "text", config.text.language));
     test::FakeRenderDevice device;
     LevelWorld world;
-    auto imported = std::make_shared<ImportedGameplay>();
+    const auto imported = std::make_shared<ImportedGameplay>();
     LevelRef ref;
     ref.realm = "Legends";
     ref.name = "n64:test";

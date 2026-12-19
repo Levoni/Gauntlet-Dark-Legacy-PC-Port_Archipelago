@@ -139,7 +139,7 @@ TEST_CASE("Native N64 music follows SoundPlayer music volume and lifetime",
     if (!std::filesystem::exists(root)) {
         SKIP("Native N64 music extraction is not installed");
     }
-    auto source = std::make_shared<N64LegendsStream>();
+    const auto source = std::make_shared<N64LegendsStream>();
     REQUIRE(source->open(root, 0));
     AudioMixer mixer(48000);
     SoundPlayer player(mixer);

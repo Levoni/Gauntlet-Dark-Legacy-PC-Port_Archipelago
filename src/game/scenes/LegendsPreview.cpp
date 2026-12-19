@@ -265,7 +265,7 @@ void LegendsPreview::updatePlayable(const Input& input, f32 seconds, bool consol
         const PlayerActor before = m_traversal->actor();
         m_traversal->step(move, cameraYaw, static_cast<f32>(kTickSeconds), aim, freeMove);
         if (m_adapter) {
-            auto& actor = m_traversal->actor();
+            const auto& actor = m_traversal->actor();
             const auto resolved = m_adapter->resolveMovement(m_previousPosition, actor.position(),
                                                              actor.radius(), actor.height());
             if (resolved != actor.position()) {

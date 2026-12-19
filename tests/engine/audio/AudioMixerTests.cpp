@@ -16,7 +16,7 @@ constexpr f64 kEpsilon = 1e-5;
 
 TEST_CASE("mono folds both stereo channels without changing the output format", "[audio][mixer]") {
     AudioMixer mixer(48000);
-    auto stream = mixer.createStream({48000, 2});
+    const auto stream = mixer.createStream({48000, 2});
     stream->push(std::array<f32, 4>{0.25f, 0.75f, -0.5f, 0.5f});
     mixer.setStereo(false);
     std::array<f32, 4> out{};
@@ -36,8 +36,8 @@ TEST_CASE("mono folds both stereo channels without changing the output format", 
 TEST_CASE("streams are summed into a zeroed buffer", "[audio][mixer]") {
     AudioMixer mixer(48000);
     REQUIRE(mixer.outputRate() == 48000);
-    auto a = mixer.createStream(AudioStreamDesc{48000, 1});
-    auto b = mixer.createStream(AudioStreamDesc{48000, 1});
+    const auto a = mixer.createStream(AudioStreamDesc{48000, 1});
+    const auto b = mixer.createStream(AudioStreamDesc{48000, 1});
     REQUIRE(mixer.streamCount() == 2);
     const std::array<f32, 2> kA{0.25f, 0.25f};
     const std::array<f32, 2> kB{0.5f, 0.5f};
@@ -52,7 +52,7 @@ TEST_CASE("streams are summed into a zeroed buffer", "[audio][mixer]") {
 
 TEST_CASE("finished streams are dropped after they drain", "[audio][mixer]") {
     AudioMixer mixer(48000);
-    auto stream = mixer.createStream(AudioStreamDesc{48000, 1});
+    const auto stream = mixer.createStream(AudioStreamDesc{48000, 1});
     const std::array<f32, 1> kInput{1.0f};
     stream->push(kInput);
     stream->finish();
@@ -64,8 +64,8 @@ TEST_CASE("finished streams are dropped after they drain", "[audio][mixer]") {
 
 TEST_CASE("the mix is held under full scale and let back up over the release", "[audio][mixer]") {
     AudioMixer mixer(48000);
-    auto a = mixer.createStream(AudioStreamDesc{48000, 1});
-    auto b = mixer.createStream(AudioStreamDesc{48000, 1});
+    const auto a = mixer.createStream(AudioStreamDesc{48000, 1});
+    const auto b = mixer.createStream(AudioStreamDesc{48000, 1});
     const std::vector<f32> kLoud(10, 0.9f);
     a->push(kLoud);
     b->push(kLoud);

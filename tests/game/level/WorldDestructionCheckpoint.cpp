@@ -36,10 +36,9 @@ bool WorldDestructionCheckpoint::State::valid() const {
         return value == -1 || (value >= 0 && static_cast<usize>(value) < objects.size());
     };
     for (const auto& object : objects) {
-        if (object.name.size() > 256 || object.name.find('\0') != std::string::npos ||
-            !finite(object.position) || !std::isfinite(object.radius) || object.radius < 0 ||
-            object.radius > 1'000'000 || !index(object.next) || !index(object.child) ||
-            !index(object.parent)) {
+        if (object.name.size() > 256 || object.name.contains('\0') || !finite(object.position) ||
+            !std::isfinite(object.radius) || object.radius < 0 || object.radius > 1'000'000 ||
+            !index(object.next) || !index(object.child) || !index(object.parent)) {
             return false;
         }
     }
@@ -113,7 +112,7 @@ bool WorldDestructionCheckpoint::commitRestore(Prepared&& prepared) {
     if (!canCommit(prepared)) {
         return false;
     }
-    auto data = std::move(prepared.m_data);
+    const auto data = std::move(prepared.m_data);
     m_owner.m_sim.destroyed.swap(data->state.destroyed);
     m_owner.m_sim.explosions.swap(data->state.explosions);
     ++m_owner.m_checkpointGeneration;

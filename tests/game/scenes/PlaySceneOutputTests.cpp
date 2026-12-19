@@ -107,7 +107,7 @@ TEST_CASE("recorded native output rejects invalid frame labels before advancing"
 
 TEST_CASE("native scene audio capture and correction never mutate playback inside replay",
           "[play-scene-audio][play-scene-output][assets]") {
-    auto f = std::make_unique<Fixture>("G1", false, true);
+    const auto f = std::make_unique<Fixture>("G1", false, true);
     // The spawn used here has no ambient emitter in range. Exercise an actual
     // persistent scene loop explicitly, alongside the attack one-shots.
     f->player().save().progress().inventory.addPowerup(powerup::kSpecial, powerup::kStopTime, 0,
@@ -179,7 +179,7 @@ TEST_CASE("native scene audio capture and correction never mutate playback insid
 
 TEST_CASE("recorded scene audio refuses legacy player loops before changing its epoch",
           "[play-scene-audio][assets]") {
-    auto f = std::make_unique<Fixture>("G1");
+    const auto f = std::make_unique<Fixture>("G1");
     // A nonzero legacy handle is enough to refuse attachment. No backend polling
     // or stop operation may be needed to determine simulation eligibility.
     // NOLINTNEXTLINE(cppcoreguidelines-pro-type-const-cast): native binding fixture
@@ -201,7 +201,7 @@ TEST_CASE("recorded scene audio refuses legacy player loops before changing its 
 
 TEST_CASE("confirmed challenge suspension ends audio history before external travel cues",
           "[play-scene-audio][play-scene-output][assets]") {
-    auto f = std::make_unique<Fixture>("B2", false, true);
+    const auto f = std::make_unique<Fixture>("B2", false, true);
     REQUIRE(f->scene.beginRecordedAudio(kEpoch));
     REQUIRE(f->scene.recordedAudioEpoch() == kEpoch);
     PlayScene::LocalSnapshot before;
@@ -245,7 +245,7 @@ TEST_CASE("confirmed challenge suspension ends audio history before external tra
 
 TEST_CASE("native Thunder Hammer outputs replay without vibrating twice",
           "[play-scene-output][play-scene-output-rumble][assets]") {
-    auto f = std::make_unique<Fixture>("G1", true);
+    const auto f = std::make_unique<Fixture>("G1", true);
     const auto beforeInvalid = f->scene.nativeAgreementDigest();
     REQUIRE(beforeInvalid);
     REQUIRE_THROWS_AS(f->scene.recordStep(0, 1, kStep, {}), std::invalid_argument);
@@ -327,7 +327,7 @@ TEST_CASE("native Thunder Hammer outputs replay without vibrating twice",
 
 TEST_CASE("authored trap damage emits a value cue instead of calling the controller",
           "[play-scene-output][play-scene-output-damage][assets]") {
-    auto f = std::make_unique<Fixture>("G1");
+    const auto f = std::make_unique<Fixture>("G1");
     const auto& traps = f->scene.traps();
     usize spike = traps.size();
     for (usize index = 0; index < traps.size(); ++index) {
@@ -364,7 +364,7 @@ TEST_CASE("authored trap damage emits a value cue instead of calling the control
 
 TEST_CASE("native secret reward rewinds without persisting until its output is confirmed",
           "[play-scene-output][play-scene-output-unlock][assets]") {
-    auto f = std::make_unique<Fixture>("S4");
+    const auto f = std::make_unique<Fixture>("S4");
     std::vector<usize> coins;
     for (usize index = 0; index < f->world.placedItems().size(); ++index) {
         const auto& item = f->world.placedItems().item(index);

@@ -447,7 +447,7 @@ bool ParticleEmitter::Checkpoint::valid() const {
         d.fadeFrames > kMaxFrames || d.particleLife == 0 || d.particleLife > kMaxFrames ||
         d.particleFade > kMaxFrames || d.maxParticles > kMaxParticles ||
         d.maxDirections > kMaxParticles || d.maxPositions > kMaxParticles ||
-        d.texture.size() > 256 || d.texture.find('\0') != std::string::npos || !finite(d.angle) ||
+        d.texture.size() > 256 || d.texture.contains('\0') || !finite(d.angle) ||
         !vector(d.direction) || !vector(d.volume) || !finite(d.rateRandom) || d.rateRandom < 0 ||
         d.rateRandom > 1 || !finite(d.gravity) || !finite(d.drag) || !finite(d.speed) ||
         !envelope(d.red) || !envelope(d.green) || !envelope(d.blue) || !envelope(d.alpha) ||

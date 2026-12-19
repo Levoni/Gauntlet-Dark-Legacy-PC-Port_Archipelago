@@ -3552,7 +3552,7 @@ TEST_CASE("Ghost Town native generators and player contacts preserve zombie floo
         world.update(kStep);
         opponents.watch(overhead, players[0].actor.position());
         opponents.update(2, kStep, players, fixtures.obstacles(), events);
-        auto& enemies = opponents.enemies();
+        const auto& enemies = opponents.enemies();
         for (s32 id = 0; id < Enemies::kMost; ++id) {
             if (!enemies.alive(id) || enemies.kindOf(id) != 13) {
                 continue;

@@ -100,8 +100,8 @@ TEST_CASE("files under a name beyond the system code page read, write and report
         FAIL("a missing file must throw");
     } catch (const FileError& error) {
         const std::string_view what{error.what()};
-        CHECK(what.find("s\xC3\xA4v\xC3\xA9") != std::string_view::npos);
-        CHECK(what.find("missing.bin") != std::string_view::npos);
+        CHECK(what.contains("s\xC3\xA4v\xC3\xA9"));
+        CHECK(what.contains("missing.bin"));
     }
 }
 

@@ -31,7 +31,7 @@ bool matrix(const Mat4& value) {
     return value[0].w == 0 && value[1].w == 0 && value[2].w == 0 && value[3].w == 1;
 }
 bool name(const std::string& value) {
-    return value.size() <= 64 && value.find('\0') == std::string::npos;
+    return value.size() <= 64 && !value.contains('\0');
 }
 auto infoValues(const ItemInfo& value) {
     return std::tie(value.type, value.subtype, value.name, value.radius, value.height, value.xSize,
@@ -423,7 +423,7 @@ bool PlacedItemsCheckpoint::bindResources(RenderDevice& device) {
             (void)node;
             const auto& descriptor = scratch.m_sim.bursts.emitter(field).descriptor();
             const auto* texture = scratch.m_sim.bursts.textureOf(field);
-            auto found = std::ranges::find_if(catalog->emitters, [&](const auto& candidate) {
+            const auto found = std::ranges::find_if(catalog->emitters, [&](const auto& candidate) {
                 return candidate.descriptor == descriptor && candidate.texture == texture;
             });
             if (found == catalog->emitters.end()) {
@@ -911,7 +911,7 @@ bool PlacedItemsCheckpoint::commitRestore(Prepared&& prepared) {
     if (!canCommit(prepared)) {
         return false;
     }
-    auto data = std::move(prepared.m_data);
+    const auto data = std::move(prepared.m_data);
     m_owner.m_sim.items.swap(data->items);
     m_owner.m_presentedPoses.swap(data->presentedPoses);
     m_owner.m_sim.effects.swap(data->effects);

@@ -191,7 +191,7 @@ TEST_CASE("swarm feedback preparation requires the exact archive and ordered len
     REQUIRE(other.bind(fixture.device, std::span{banks}.subspan(1)));
     CHECK_FALSE(emission.prepare(other.resources().sharedEffects, lenders));
 
-    auto missing = resources.resources().sharedEffects;
+    const auto missing = resources.resources().sharedEffects;
     std::vector<EffectTrees::PoolResource> nonEmitting;
     for (const auto& resource : missing) {
         if (resource.prototype == nullptr || !resource.prototype->emitParticles) {

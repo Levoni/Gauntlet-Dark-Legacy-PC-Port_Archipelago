@@ -343,7 +343,7 @@ TEST_CASE("pad magic distinguishes a tap, hold and double tap without spending t
     SECTION("hold throws once, with no initial radial cast") {
         f.bindings.magicHoldSeconds = 0.4f;
         REQUIRE_FALSE(f.step(true, 0.3f).throwPotion);
-        auto buttons = f.step(true, 0.11f);
+        const auto buttons = f.step(true, 0.11f);
         REQUIRE(buttons.throwPotion);
         REQUIRE_FALSE(buttons.usePotion);
         REQUIRE(f.step(true, 1.0f).throwPotion); // animator's hold latch prevents repeated spending
@@ -352,7 +352,7 @@ TEST_CASE("pad magic distinguishes a tap, hold and double tap without spending t
     }
     SECTION("second press requests a shield, not two casts") {
         REQUIRE_FALSE(f.step(false).usePotion);
-        auto buttons = f.step(true);
+        const auto buttons = f.step(true);
         REQUIRE(buttons.shieldPotion);
         REQUIRE_FALSE(buttons.usePotion);
         REQUIRE(f.step(true, 1.0f).shieldPotion);

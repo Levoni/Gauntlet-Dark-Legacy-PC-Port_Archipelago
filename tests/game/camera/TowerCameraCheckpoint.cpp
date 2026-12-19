@@ -21,7 +21,7 @@ auto cameraValues(const WorldCamera& camera) {
     return std::tie(camera.position, camera.pitch, camera.yaw, camera.roll);
 }
 bool text(const std::string& value, usize limit) {
-    return value.size() <= limit && value.find('\0') == std::string::npos;
+    return value.size() <= limit && !value.contains('\0');
 }
 bool rangeValid(const CameraRange& range) {
     return scalar(range.radiusMin) && range.radiusMin >= 0 && scalar(range.radiusMax) &&

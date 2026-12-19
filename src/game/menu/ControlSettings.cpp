@@ -167,7 +167,7 @@ void ControlSettings::define(MenuDefinition& definition, const TextPainter& pain
         } else if (assigned.keyboard) {
             for (const auto key : action.keyboard(profile)) {
                 if (!value.empty()) {
-                    value += "/";
+                    value += '/';
                 }
                 value += keyName(key);
             }
@@ -183,7 +183,7 @@ void ControlSettings::define(MenuDefinition& definition, const TextPainter& pain
         } else {
             for (const auto button : action.controller(profile)) {
                 if (!value.empty()) {
-                    value += "/";
+                    value += '/';
                 }
                 value += buttonLabel(button);
             }

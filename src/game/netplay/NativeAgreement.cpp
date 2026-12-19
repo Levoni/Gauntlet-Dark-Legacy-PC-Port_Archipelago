@@ -1,6 +1,7 @@
 #include "game/netplay/NativeAgreement.h"
 
 #include <algorithm>
+#include <iterator>
 #include <limits>
 #include <set>
 
@@ -28,7 +29,7 @@ Bytes encode(Kind kind, u64 epoch, u64 tick, const Digest& digest, Failure failu
         bytes[8 + i] = static_cast<u8>(epoch >> (i * 8));
         bytes[16 + i] = static_cast<u8>(tick >> (i * 8));
     }
-    std::ranges::copy(digest, bytes.begin() + 24);
+    std::ranges::copy(digest, std::next(bytes.begin(), 24));
     return bytes;
 }
 struct Message {

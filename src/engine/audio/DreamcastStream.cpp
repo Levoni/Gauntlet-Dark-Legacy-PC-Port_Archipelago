@@ -4,6 +4,7 @@
 #include <bit>
 #include <cstring>
 #include <exception>
+#include <span>
 
 #include "engine/core/Error.h"
 #include "engine/core/Log.h"
@@ -35,9 +36,10 @@ bool DreamcastStream::open(const std::filesystem::path& path) {
         const u32 bytes = readU32LE(header, 20);
         const u32 channels = readU32LE(header, 24);
         const u64 capacity = static_cast<u64>(blocks) * channels * interleave;
-        if (!m_file || std::memcmp(header.data() + 0xd5, "Sega Stream", 11) != 0 || tracks != 1 ||
-            channels == 0 || channels > 2 || codec != 4 || rate < 8000 || rate > 192000 ||
-            interleave == 0 || interleave > 65536 || interleave % 0x800 != 0 ||
+        if (!m_file ||
+            std::memcmp(std::span(header).subspan(0xd5).data(), "Sega Stream", 11) != 0 ||
+            tracks != 1 || channels == 0 || channels > 2 || codec != 4 || rate < 8000 ||
+            rate > 192000 || interleave == 0 || interleave > 65536 || interleave % 0x800 != 0 ||
             capacity != static_cast<u64>(length) - header.size() || bytes == 0 ||
             bytes > capacity || (static_cast<u64>(bytes) * 2) % channels != 0) {
             throw FormatError("unsupported or malformed Sega STR header");

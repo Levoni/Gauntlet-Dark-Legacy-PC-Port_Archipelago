@@ -445,8 +445,8 @@ void PlayerMissiles::update(f32 seconds, const WorldCollision* collision,
                         !player.body.touches(missile.position, radius)) {
                         continue;
                     }
-                    auto contact = std::ranges::find(missile.playerContacts, player.player,
-                                                     &Missile::PlayerContact::player);
+                    const auto contact = std::ranges::find(missile.playerContacts, player.player,
+                                                           &Missile::PlayerContact::player);
                     if (player.reflective) {
                         ++missile.continuity;
                         missile.presentationCaptured = false;

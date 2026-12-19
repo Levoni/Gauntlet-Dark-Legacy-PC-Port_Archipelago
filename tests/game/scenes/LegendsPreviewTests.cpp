@@ -33,7 +33,7 @@ formats::LegendsMap triangleMap() {
     return map;
 }
 
-void render(LegendsPreview& preview, test::FakeRenderDevice& device) {
+void render(const LegendsPreview& preview, test::FakeRenderDevice& device) {
     preview.render(device, Mat4{1}, 640, 448, kPi / 2);
 }
 
@@ -59,7 +59,7 @@ TEST_CASE("Legends map preview uses native placement and keeps the game-independ
     test::FakeRenderDevice device;
     LegendsPreview preview;
     CHECK_FALSE(preview.isOpen());
-    auto map = triangleMap();
+    const auto map = triangleMap();
     preview.open(device, map);
     CHECK(preview.isOpen());
     CHECK(preview.triangleCount() == 1);

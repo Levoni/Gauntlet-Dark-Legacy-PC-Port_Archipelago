@@ -77,7 +77,7 @@ bool bounded(const Vec3& value) {
     return bounded(value.x) && bounded(value.y) && bounded(value.z);
 }
 bool validName(const std::string& value) {
-    return value.size() <= 256 && value.find('\0') == std::string::npos;
+    return value.size() <= 256 && !value.contains('\0');
 }
 bool validPlacement(const CritterStatues::Placement& p) {
     const bool death = p.enemy && p.enemy->kind == kDeathKind;
@@ -342,7 +342,7 @@ CritterStatues::prepareRestore(const Checkpoint& state) const {
         if (body.ticksLeft > fullTicks) {
             return std::nullopt;
         }
-        auto figure = found->figure->restored(body.figure);
+        const auto figure = found->figure->restored(body.figure);
         if (!figure) {
             return std::nullopt;
         }
@@ -375,7 +375,7 @@ bool CritterStatues::commitRestore(Prepared&& state) {
     if (!canCommit(state)) {
         return false;
     }
-    auto data = std::move(state.m_data);
+    const auto data = std::move(state.m_data);
     m_sim.statues = std::move(data->statues);
     m_sim.risen = std::move(data->risen);
     m_sim.contactGridOrigin = data->contactGridOrigin;

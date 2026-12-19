@@ -64,7 +64,8 @@ TEST_CASE("native boss rewards are prebound hidden and released once without GPU
         const auto directory = root / "levels" / name;
         auto map = mapAt(directory);
         test::FakeRenderDevice device;
-        auto scene = LegendsSceneAdapter::load(device, LegendsPlatform::N64, directory, map, 2);
+        const auto scene =
+            LegendsSceneAdapter::load(device, LegendsPlatform::N64, directory, map, 2);
         for (const auto& warning : scene->warnings()) {
             UNSCOPED_INFO(warning);
         }
@@ -125,7 +126,7 @@ TEST_CASE("native boss drops use ordinary physical collection and share shards o
         CAPTURE(name);
         auto map = mapAt(root / "levels" / name);
         test::FakeRenderDevice device;
-        auto scene =
+        const auto scene =
             LegendsSceneAdapter::load(device, LegendsPlatform::N64, root / "levels" / name, map, 2);
         const auto indices = rewards(*scene);
         REQUIRE_FALSE(indices.empty());

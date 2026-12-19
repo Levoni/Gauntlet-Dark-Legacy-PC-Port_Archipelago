@@ -187,7 +187,7 @@ TEST_CASE("N64 dynamic sequences use the native stream without rebinding their B
     const auto missing = decodeLegendsN64Sequences(fixture.bytes, fixture.models, fixture.program);
     CHECK(missing.animation.trees.empty());
     REQUIRE(missing.warnings.size() == 1);
-    CHECK(missing.warnings[0].find("externally streamed") != std::string::npos);
+    CHECK(missing.warnings[0].contains("externally streamed"));
     const auto decoded =
         decodeLegendsN64Sequences(fixture.bytes, fixture.models, fixture.program, dynamic);
     REQUIRE(decoded.warnings.empty());
@@ -258,7 +258,7 @@ TEST_CASE("native Sumner sequences retain their stream transforms and native clo
         INFO(warning);
         const auto prefix = warning.substr(0, warning.find(": "));
         CHECK(unusedThrowingMoves.contains(prefix));
-        CHECK(warning.find("27 native animation tracks") != std::string::npos);
+        CHECK(warning.contains("27 native animation tracks"));
     }
     for (const std::string_view name : {"INIT", "LKDN", "READ", "PAGE", "CNJ1", "CNJ2", "CNJ3"}) {
         CAPTURE(name);

@@ -25,7 +25,7 @@ std::filesystem::path executableDirectory() {
     return std::filesystem::path(std::wstring_view(buffer.data(), length)).parent_path();
 #else
     std::error_code ec;
-    auto exe = std::filesystem::read_symlink("/proc/self/exe", ec);
+    const auto exe = std::filesystem::read_symlink("/proc/self/exe", ec);
     if (ec) {
         return std::filesystem::current_path();
     }

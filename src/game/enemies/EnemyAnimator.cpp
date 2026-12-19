@@ -51,7 +51,7 @@ bool EnemyAnimator::equalLocal(const EnemyAnimator& other) const {
 }
 
 bool EnemyAnimator::Checkpoint::valid() const {
-    if (tree.size() > TreePose::Checkpoint::kMaxName || tree.find('\0') != std::string::npos ||
+    if (tree.size() > TreePose::Checkpoint::kMaxName || tree.contains('\0') ||
         index(current) >= kEnemyActionCount || index(requested) >= kEnemyActionCount ||
         !player.valid() || !player.playing || !std::isfinite(idleSeconds) || idleSeconds < 0 ||
         idleSeconds > AnimationPlayer::kCheckpointSeconds || !std::isfinite(throwInterval) ||

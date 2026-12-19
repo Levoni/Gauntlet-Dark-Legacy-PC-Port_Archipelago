@@ -531,7 +531,7 @@ bool VulkanRenderDevice::preparePostProcess() {
 void VulkanRenderDevice::updateTexture(Texture& texture, std::span<const u8> rgba8Pixels) {
     GDL_VERIFY(m_frameOpen && !m_frameHasContent,
                "updateTexture must be called after beginFrame and before the frame's first draw");
-    auto& vulkanTexture = dynamic_cast<VulkanTexture&>(texture);
+    const auto& vulkanTexture = dynamic_cast<VulkanTexture&>(texture);
     GDL_VERIFY(vulkanTexture.mipLevels() == 1 || m_context->canBlitTextureMips(),
                "Updating a mipmapped texture requires linear blit support");
     const VkDeviceSize bytes = VkDeviceSize{vulkanTexture.width()} * vulkanTexture.height() * 4;

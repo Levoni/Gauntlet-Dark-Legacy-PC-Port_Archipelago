@@ -913,9 +913,8 @@ TEST_CASE("the other mode's file is hidden from the save list and dead in the lo
     // A local game is never offered the Archipelago file, so it cannot overwrite it (FR-022).
     const auto& saveItems = f.lane.menu().definition().items;
     REQUIRE(saveItems.size() == 2);
-    CHECK(std::ranges::none_of(saveItems, [&](const MenuItem& item) {
-        return item.text.find(foreign.name) != std::string::npos;
-    }));
+    CHECK(std::ranges::none_of(
+        saveItems, [&](const MenuItem& item) { return item.text.contains(foreign.name); }));
 
     // Loading still lists it, labelled and inert, so the player can see why the slot is dead.
     SelectLane other;
@@ -925,12 +924,11 @@ TEST_CASE("the other mode's file is hidden from the save list and dead in the lo
     REQUIRE(other.state() == SelectLane::State::LoadPick);
     const auto& loadItems = other.menu().definition().items;
     REQUIRE(loadItems.size() == 3);
-    const auto dead = std::ranges::find_if(loadItems, [&](const MenuItem& item) {
-        return item.text.find(foreign.name) != std::string::npos;
-    });
+    const auto dead = std::ranges::find_if(
+        loadItems, [&](const MenuItem& item) { return item.text.contains(foreign.name); });
     REQUIRE(dead != loadItems.end());
     CHECK_FALSE(dead->enabled);
-    CHECK(dead->text.find("archipelago") != std::string::npos);
+    CHECK(dead->text.contains("archipelago"));
 }
 
 TEST_CASE("new characters in every lane use shared unlocks without loading their owner",

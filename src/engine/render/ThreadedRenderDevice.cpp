@@ -211,7 +211,7 @@ void ThreadedRenderDevice::endFrame() {
         throw std::logic_error("No recorded frame to submit");
     }
     impl.recording = false;
-    auto packet = std::make_shared<Impl::Packet>();
+    const auto packet = std::make_shared<Impl::Packet>();
     packet->commands.swap(impl.frame);
     packet->uploads.swap(impl.uploads);
     packet->extent = impl.extent;
@@ -225,7 +225,7 @@ void ThreadedRenderDevice::endFrame() {
                 upload(worker);
             }
             worker.pendingUploads.clear();
-            for (auto& command : packet->commands) {
+            for (const auto& command : packet->commands) {
                 command(worker);
             }
             worker.backend->endFrame();

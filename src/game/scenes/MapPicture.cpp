@@ -165,6 +165,7 @@ std::optional<MapPicture::Join> MapPicture::joinCost(const Image& sheet, const T
     u64 overlap = 0;
     u32 overlapped = 0;
     const s32 reach = kMostSlide + 1;
+    // NOLINTNEXTLINE(readability-suspicious-call-argument): MSVC's std::min parameter names
     for (s32 v = 0; v < std::min(height, reach); ++v) {
         for (s32 u = margin; u + margin < width; ++u) {
             if (covered(sheet, px + u, py + v)) {

@@ -220,7 +220,7 @@ TEST_CASE("enemy births initialize the authored strategy before any temporary fa
         initializeEnemyMind(memory, way, 19);
         CHECK(memory.effectiveWay == way);
         CHECK(memory.fuse == 9);
-        auto sense = senseAhead(24);
+        const auto sense = senseAhead(24);
         const auto& mind = enemyMindOf(way);
         CHECK_FALSE(mind.think(memory, sense).throwing);
         CHECK(memory.fuse == 7);

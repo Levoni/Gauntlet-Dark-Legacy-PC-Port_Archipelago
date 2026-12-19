@@ -5,6 +5,7 @@
 #include <initializer_list>
 #include <string>
 #include <string_view>
+#include <tuple>
 #include <vector>
 
 #include "engine/assets/AssetScope.h"
@@ -139,7 +140,8 @@ bool ExitPortals::restoreLocal(const LocalSnapshot& saved) {
 
 std::string ExitPortals::tagOf(const ItemInstance& instance) {
     std::string tag;
-    for (usize i = kTagAt; i < kTagAt + 2 && i < instance.params.size(); ++i) {
+    static_assert(kTagAt + 2 <= std::tuple_size_v<decltype(ItemInstance::params)>);
+    for (usize i = kTagAt; i < kTagAt + 2; ++i) {
         if (instance.params[i] != 0) {
             tag.push_back(static_cast<char>(instance.params[i]));
         }

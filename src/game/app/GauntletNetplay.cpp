@@ -246,7 +246,8 @@ void Gauntlet::updateNetplay(f64 deltaSeconds) {
         if (ui.view.page == Page::Finished) {
             leaveNetplay();
             return;
-        } else if (ui.view.page == Page::Pause) {
+        }
+        if (ui.view.page == Page::Pause) {
             if (m_online) {
                 m_online->resume();
             }

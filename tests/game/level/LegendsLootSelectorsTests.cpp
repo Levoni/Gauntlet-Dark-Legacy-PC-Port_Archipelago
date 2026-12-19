@@ -186,6 +186,7 @@ TEST_CASE("Native nested selectors retain absent-key fallback and reject malform
     }
     SECTION("prebinding multiplication has a shared outcome budget") {
         std::vector<LegendsN64Fixture> crowded;
+        crowded.reserve(3000);
         for (u32 i = 0; i < 3000; ++i) {
             crowded.push_back(Tables::container(i));
         }

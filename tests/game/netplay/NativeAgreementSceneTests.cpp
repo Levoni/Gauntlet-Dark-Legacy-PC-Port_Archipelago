@@ -73,7 +73,7 @@ struct Fixture {
 
 TEST_CASE("native watchdog observes boss generators without a restore-domain certificate",
           "[native-agreement-scene][assets]") {
-    auto fixture = std::make_unique<Fixture>();
+    const auto fixture = std::make_unique<Fixture>();
     const auto before = fixture->digest();
     auto& generators = fixture->scene.generators();
     const auto index = static_cast<s32>(generators.count());
@@ -98,7 +98,7 @@ TEST_CASE("native watchdog observes boss generators without a restore-domain cer
 
 TEST_CASE("native watchdog covers stored player cooldowns and inactive saved classes",
           "[native-agreement-scene][native-state-digest][assets]") {
-    auto fixture = std::make_unique<Fixture>();
+    const auto fixture = std::make_unique<Fixture>();
     // NOLINTNEXTLINE(cppcoreguidelines-pro-type-const-cast): mutable test fixture
     auto& player = const_cast<PlayerRuntime&>(fixture->scene.participants().front());
     const PlayerSimulation saved = player.simulation();
@@ -115,7 +115,7 @@ TEST_CASE("native watchdog covers stored player cooldowns and inactive saved cla
 
 TEST_CASE("native watchdog rejects unknown missile resources instead of omitting them",
           "[native-agreement-scene][assets]") {
-    auto fixture = std::make_unique<Fixture>();
+    const auto fixture = std::make_unique<Fixture>();
     // NOLINTNEXTLINE(cppcoreguidelines-pro-type-const-cast): mutable test fixture
     auto& missiles = const_cast<EnemyMissiles&>(fixture->scene.enemyMissiles());
     const TreeModel firstArt;
@@ -142,7 +142,7 @@ TEST_CASE("native watchdog rejects unknown missile resources instead of omitting
 
 TEST_CASE("native watchdog compares full blast parameters with unchanged flight and burst counts",
           "[native-agreement-scene][native-state-digest][assets]") {
-    auto fixture = std::make_unique<Fixture>();
+    const auto fixture = std::make_unique<Fixture>();
     // NOLINTNEXTLINE(cppcoreguidelines-pro-type-const-cast): mutable test fixture
     auto& missiles = const_cast<EnemyMissiles&>(fixture->scene.enemyMissiles());
     EnemyMissiles::LocalSnapshot empty;
@@ -158,7 +158,7 @@ TEST_CASE("native watchdog compares full blast parameters with unchanged flight 
 
 TEST_CASE("native watchdog includes trigger inputs waiting for their next native update",
           "[native-agreement-scene][native-state-digest][assets]") {
-    auto fixture = std::make_unique<Fixture>();
+    const auto fixture = std::make_unique<Fixture>();
     const auto before = fixture->digest();
     REQUIRE(fixture->world.triggers().size() > 0);
     // Change only the queued contact bit, not any public geometry/camera result.
@@ -170,7 +170,7 @@ TEST_CASE("native watchdog includes trigger inputs waiting for their next native
 
 TEST_CASE("native coordinator digest matches its saved values and rewinds pending rewards",
           "[native-agreement-scene][native-state-digest][local-rewind][assets]") {
-    auto fixture = std::make_unique<Fixture>();
+    const auto fixture = std::make_unique<Fixture>();
     // NOLINTNEXTLINE(cppcoreguidelines-pro-type-const-cast): mutable test fixture
     auto& opponents = const_cast<LevelOpponents&>(fixture->scene.opponents());
     LevelOpponents::LocalSnapshot saved;
@@ -189,7 +189,7 @@ TEST_CASE("native coordinator digest matches its saved values and rewinds pendin
     NativeStateDigest restored;
     REQUIRE(opponents.appendNativeFollowupDigest(restored));
     CHECK(initial.checkedFinish() == restored.checkedFinish());
-    auto other = std::make_unique<Fixture>();
+    const auto other = std::make_unique<Fixture>();
     NativeStateDigest foreign;
     CHECK_FALSE(other->scene.opponents().appendLocalFollowupDigest(foreign, saved));
     CHECK_FALSE(foreign.checkedFinish());
@@ -197,7 +197,7 @@ TEST_CASE("native coordinator digest matches its saved values and rewinds pendin
 
 TEST_CASE("native watchdog walks the entire pending placement roster beyond wire limits",
           "[native-agreement-scene][assets]") {
-    auto fixture = std::make_unique<Fixture>();
+    const auto fixture = std::make_unique<Fixture>();
     // NOLINTNEXTLINE(cppcoreguidelines-pro-type-const-cast): mutable test fixture
     auto& placements = const_cast<PlacedEnemies&>(fixture->scene.placedEnemies());
     PlacedEnemies::Placement placement;
@@ -224,7 +224,7 @@ TEST_CASE("native watchdog walks the entire pending placement roster beyond wire
 
 TEST_CASE("native watchdog includes a real boss encounter without claiming full boss state",
           "[native-agreement-scene][assets]") {
-    auto fixture = std::make_unique<Fixture>("G5");
+    const auto fixture = std::make_unique<Fixture>("G5");
     REQUIRE(fixture->scene.bosses().present());
     REQUIRE_FALSE(fixture->scene.bosses().view().awake);
     const auto sleeping = fixture->digest();
@@ -244,7 +244,7 @@ TEST_CASE("first native watchdog after promotion registers the original retained
     save.character = 7;
     save.progress().experience = levelExperience(30);
     save.progress().promotedLevel = 29;
-    auto fixture = std::make_unique<Fixture>("L1", 1, save);
+    const auto fixture = std::make_unique<Fixture>("L1", 1, save);
     auto& scene = fixture->scene;
     REQUIRE(scene.promotion().active());
     auto* original = scene.participants().front().figure.get();
@@ -301,7 +301,7 @@ TEST_CASE("first native watchdog after promotion registers the original retained
 
 TEST_CASE("native watchdog profiling retains the exact unprofiled state digest",
           "[native-agreement-scene][native-digest-profile][assets]") {
-    auto fixture = std::make_unique<Fixture>();
+    const auto fixture = std::make_unique<Fixture>();
     const auto expected = fixture->scene.nativeAgreementDigest();
     REQUIRE(expected);
     PlayScene::NativeDigestProfile profile;
@@ -318,7 +318,7 @@ TEST_CASE("native watchdog profiling retains the exact unprofiled state digest",
 
 TEST_CASE("native watchdog measures warm registry and actual state hashing in a loaded stage",
           "[.][native-digest-benchmark][assets]") {
-    auto fixture = std::make_unique<Fixture>("G2", 4);
+    const auto fixture = std::make_unique<Fixture>("G2", 4);
     for (usize tick = 0; tick < 648; ++tick) {
         REQUIRE(fixture->scene.update(1.0 / 60.0, {}) == PlayOutcome::Running);
     }

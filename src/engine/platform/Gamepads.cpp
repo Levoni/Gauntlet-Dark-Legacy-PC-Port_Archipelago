@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <format>
+#include <iterator>
 #include <span>
 
 #include <SDL3/SDL_gamepad.h>
@@ -57,7 +58,7 @@ std::string Gamepads::configurationGuid(const std::array<u8, 16>& guid, std::str
         bytes[1] = bytes[12] = bytes[13] = 0;
     }
     if (!hasIds || (!windows && bytes[12] == 0 && bytes[13] == 0)) {
-        std::fill(bytes.begin() + 4, bytes.end(), 0);
+        std::fill(std::next(bytes.begin(), 4), bytes.end(), 0);
         for (usize i = 0; i < std::min(name.size(), usize{11}); ++i) {
             bytes[i + 4] = static_cast<u8>(name[i]);
         }

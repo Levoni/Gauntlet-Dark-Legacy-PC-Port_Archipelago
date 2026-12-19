@@ -50,7 +50,7 @@ bool StreamPlaylist::read(std::vector<f32>& out, usize frames) {
 }
 
 void StreamPlaylist::rewind() {
-    for (auto& part : m_parts) {
+    for (const auto& part : m_parts) {
         part->rewind();
     }
     m_current = 0;

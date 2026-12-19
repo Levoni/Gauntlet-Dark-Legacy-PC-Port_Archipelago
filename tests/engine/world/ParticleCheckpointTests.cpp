@@ -52,7 +52,7 @@ TEST_CASE("particle checkpoints resume all random branches and emission phases e
     native.start(descriptor, Mat4{1}, seed);
     restored.start(descriptor, Mat4{1}, seed + 2);
     std::minstd_rand expected{seed};
-    auto initial = native.checkpoint();
+    const auto initial = native.checkpoint();
     REQUIRE(initial.valid());
     std::minstd_rand fromCheckpoint{initial.random};
     CHECK(fromCheckpoint() == expected());

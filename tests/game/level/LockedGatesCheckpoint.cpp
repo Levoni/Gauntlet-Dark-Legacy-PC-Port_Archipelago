@@ -96,13 +96,13 @@ bool LockedGatesCheckpoint::State::valid() const {
         const auto& info = gate.definition;
         const auto& placement = gate.placement;
         if (gate.instance <= previous || gate.instance > 65535 || info.type != ItemInfo::kGate ||
-            info.subtype != gate.subtype || info.name.size() > 64 ||
-            info.name.find('\0') != std::string::npos || !scalar(info.radius) ||
-            !scalar(info.height) || !scalar(info.xSize) || !scalar(info.zSize) ||
-            !vector(info.collisionOffset) || !info.choices.empty() || placement.info < 0 ||
-            placement.info > 65535 || placement.minPlayers != gate.minPlayers ||
-            placement.name.size() > 64 || placement.name.find('\0') != std::string::npos ||
-            !vector(placement.position) || !vector(placement.rotation) ||
+            info.subtype != gate.subtype || info.name.size() > 64 || info.name.contains('\0') ||
+            !scalar(info.radius) || !scalar(info.height) || !scalar(info.xSize) ||
+            !scalar(info.zSize) || !vector(info.collisionOffset) || !info.choices.empty() ||
+            placement.info < 0 || placement.info > 65535 ||
+            placement.minPlayers != gate.minPlayers || placement.name.size() > 64 ||
+            placement.name.contains('\0') || !vector(placement.position) ||
+            !vector(placement.rotation) ||
             placement.collision.size() > kMaxCollisionTriangles - triangles ||
             gate.state < LockedGates::kShut || gate.state > LockedGates::kOpen ||
             gate.openingTicks < 0 || gate.openingTicks > static_cast<s32>(kMagnitude) ||
@@ -213,7 +213,7 @@ LockedGatesCheckpoint::prepareRestore(const State& state) const {
             source.minPlayers != saved.minPlayers || source.blocksPassage != saved.blocksPassage) {
             return std::nullopt;
         }
-        auto figure = ItemFigureCheckpoint::prepare(source.figure, saved.figure);
+        const auto figure = ItemFigureCheckpoint::prepare(source.figure, saved.figure);
         if (!figure) {
             return std::nullopt;
         }
@@ -276,7 +276,7 @@ bool LockedGatesCheckpoint::commitRestore(Prepared&& prepared) {
     if (!canCommit(prepared)) {
         return false;
     }
-    auto data = std::move(prepared.m_data);
+    const auto data = std::move(prepared.m_data);
     m_owner.m_sim.gates.swap(data->gates);
     ++m_owner.m_checkpointGeneration;
     return true;

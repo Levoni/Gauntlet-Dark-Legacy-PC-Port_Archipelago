@@ -356,8 +356,8 @@ TEST_CASE("combatant sound phases and linked SFXX rows retain their own identiti
     std::vector<std::tuple<u64, CombatantProjectiles::SoundPhase, s32, std::string>> cues;
     const auto play = [&](const CombatantProjectiles::SoundCue& cue) {
         cues.emplace_back(cue.instance, cue.phase, cue.effect, cue.name);
-        auto scope = sounds.scoped({23, static_cast<u64>(cue.effect) + 1, cue.instance},
-                                   static_cast<u32>(cue.phase));
+        const auto scope = sounds.scoped({23, static_cast<u64>(cue.effect) + 1, cue.instance},
+                                         static_cast<u32>(cue.phase));
         sounds.emit(sequence);
     };
     fixture.native.launch(shot, fixture.stock.archive, fixture.device, fixture.effects, play);
@@ -416,7 +416,7 @@ TEST_CASE("corrected combatant impacts do not steal another flight's already pre
         fixture.effects.update(1.0f / 60);
         fixture.native.update(1.0f / 60, nullptr, views, fixture.device, fixture.effects,
                               [&](const CombatantProjectiles::SoundCue& cue) {
-                                  auto scope = sounds.scoped(
+                                  const auto scope = sounds.scoped(
                                       {23, static_cast<u64>(cue.effect) + 1, cue.instance},
                                       static_cast<u32>(cue.phase));
                                   sounds.emit(sequence);

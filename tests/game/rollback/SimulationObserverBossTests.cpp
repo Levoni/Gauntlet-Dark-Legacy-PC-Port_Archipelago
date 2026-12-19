@@ -101,7 +101,7 @@ TEST_CASE("native boss combat keeps the represented diagnostic observations avai
                                      Boundary{"G5", 627}, Boundary{"H4", 354}, Boundary{"J5", 609},
                                      Boundary{"K5", 439}};
     const u32 boundary = std::ranges::find(kBoundaries, name, &Boundary::name)->tick;
-    auto fixture = std::make_unique<Fixture>(name);
+    const auto fixture = std::make_unique<Fixture>(name);
     PlayScene::LocalSnapshot before;
     std::vector<SimulationObservation> uninterrupted;
     for (u32 tick = 1; tick <= boundary + 8; ++tick) {
@@ -166,7 +166,7 @@ TEST_CASE("campaign stages bind complete represented observation catalogs",
     const auto name =
         GENERATE(std::string_view{"E2"}, std::string_view{"H3"}, std::string_view{"K1"});
     CAPTURE(name);
-    auto fixture = std::make_unique<Fixture>(name);
+    const auto fixture = std::make_unique<Fixture>(name);
     const auto observation = fixture->observer.observe();
     CHECK_FALSE(observation.complete);
     for (const auto& subsystem : observation.subsystems) {

@@ -736,7 +736,7 @@ TEST_CASE("world query flags distinguish walkable surfaces from wall-only geomet
 }
 
 TEST_CASE("water has its own surface without replacing the solid floor", "[world][collision]") {
-    auto floor = triangle({-10, -2, -10}, {10, -2, -10}, {0, -2, 10}, {0, 1, 0}, 1);
+    const auto floor = triangle({-10, -2, -10}, {10, -2, -10}, {0, -2, 10}, {0, 1, 0}, 1);
     auto water = triangle({-10, 1, -10}, {10, 1, -10}, {0, 1, 10}, {0, 1, 0}, 2);
     // Mixed solid flags do not bypass the secondary-channel rule either.
     for (const auto flags : {0x200U, 0x206U}) {

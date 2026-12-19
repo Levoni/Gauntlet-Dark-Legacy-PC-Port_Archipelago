@@ -83,7 +83,7 @@ TEST_CASE("native online identity requires effective data and complete owned inp
     CHECK_FALSE(error.empty());
     CHECK_FALSE(NativeOnlineIdentity::numericMatches({}));
 
-    auto source = strings();
+    const auto source = strings();
     const auto input = NativeOnlineIdentity::snapshot(source, &error);
     REQUIRE(input);
     CHECK(error.empty());

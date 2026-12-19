@@ -124,26 +124,26 @@ TEST_CASE("get reads the item, its amount and a potion's kind", "[dev-console][c
         REQUIRE(gift.has_value());
         return *gift;
     };
-    auto key = get({"key"});
+    const auto key = get({"key"});
     CHECK(key.kind == Kind::Item);
     CHECK(key.offer.kind == static_cast<s32>(ItemKind::Keys));
     CHECK(key.offer.amount == ConsoleCommands::kDefaultKeys);
     CHECK(get({"KEYS", "3"}).offer.amount == 3);
-    auto potion = get({"potion"});
+    const auto potion = get({"potion"});
     CHECK(potion.offer.kind == static_cast<s32>(ItemKind::Potion));
     CHECK(potion.offer.amount == 1);
     CHECK(potion.offer.flags == static_cast<u32>(ConsoleCommands::kDefaultPotionKind));
-    auto acid = get({"potions", "2", "acid"});
+    const auto acid = get({"potions", "2", "acid"});
     CHECK(acid.offer.amount == 2);
     CHECK(acid.offer.flags == 4);
-    auto lightning = get({"potion", "lightning"});
+    const auto lightning = get({"potion", "lightning"});
     CHECK(lightning.offer.amount == 1);
     CHECK(lightning.offer.flags == 3);
     CHECK(get({"potion", "electric", "5"}).offer.flags == 2);
-    auto gold = get({"gold"});
+    const auto gold = get({"gold"});
     CHECK(gold.offer.kind == static_cast<s32>(ItemKind::Gold));
     CHECK(gold.offer.amount == ConsoleCommands::kDefaultGold);
-    auto health = get({"health", "50"});
+    const auto health = get({"health", "50"});
     CHECK(health.offer.kind == static_cast<s32>(ItemKind::Food));
     CHECK(health.offer.amount == 50);
     auto wings = get({"levitate"});
@@ -153,19 +153,19 @@ TEST_CASE("get reads the item, its amount and a potion's kind", "[dev-console][c
     CHECK(wings.name == "levitate");
     CHECK(get({"LEVITATE", "-1"}).offer.strength == Approx(-1.0f));
     CHECK(get({"invulnerable", "90"}).offer.strength == Approx(90.0f));
-    auto shots = get({"supershot"});
+    const auto shots = get({"supershot"});
     CHECK(shots.offer.kind == powerup::kWeapon);
     CHECK(shots.offer.flags == powerup::kSuperShot);
     CHECK(shots.offer.amount > 0); // charges: one huge shot each
     CHECK(get({"supershot", "5"}).offer.amount == 5);
-    auto halo = get({"antideath"});
+    const auto halo = get({"antideath"});
     CHECK(halo.offer.kind == powerup::kArmor);
     CHECK(halo.offer.flags == 0x80000);
-    auto exp = get({"exp", "500"});
+    const auto exp = get({"exp", "500"});
     CHECK(exp.kind == Kind::Experience);
     CHECK(exp.amount == 500);
     CHECK(get({"experience", "7"}).amount == 7);
-    auto level = get({"level", "42"});
+    const auto level = get({"level", "42"});
     CHECK(level.kind == Kind::Level);
     CHECK(level.amount == 42);
     CHECK_FALSE(ConsoleCommands::parseGet(Args{}, error).has_value());
@@ -340,13 +340,13 @@ TEST_CASE("spawn reads an enemy with its tier and count, a critter, a generator 
     CHECK(grunt.tier == 1);
     CHECK(grunt.count == 1);
     CHECK(grunt.name == "GRU");
-    auto crowd = spawn({"GRU", "3", "5"});
+    const auto crowd = spawn({"GRU", "3", "5"});
     CHECK(crowd.tier == 3);
     CHECK(crowd.count == 5);
     CHECK_FALSE(ConsoleCommands::parseSpawn(Args{"gru", "4"}, error).has_value());
     CHECK_FALSE(ConsoleCommands::parseSpawn(Args{"gru", "1", "0"}, error).has_value());
     CHECK(spawn({"gru", "1", "2", "x"}).map == "X"); // whatever is left names a map
-    auto golem = spawn({"golem"});
+    const auto golem = spawn({"golem"});
     CHECK(golem.kind == Kind::Critter);
     CHECK(golem.critter == CombatantKind::Golem);
     CHECK(golem.form.empty());
@@ -507,7 +507,7 @@ TEST_CASE("spawn takes a category word first and a map before an object",
     CHECK(mapFirst.kind == Kind::Object);
     CHECK(mapFirst.name == "E1XLNSNC_CNDL01");
     CHECK(mapFirst.map == "E1");
-    auto here = spawn({"object", "E1XLNSNC_CNDL01"});
+    const auto here = spawn({"object", "E1XLNSNC_CNDL01"});
     CHECK(here.kind == Kind::Object);
     CHECK_FALSE(here.map.has_value());
     auto key = spawn({"item", "key"});
@@ -615,8 +615,8 @@ TEST_CASE("get info asks after the thing selected, or one named by its token",
     CHECK(named->kind == Kind::Info);
     CHECK(named->name == "object#3");
     CHECK_FALSE(ConsoleCommands::parseGet(Args{"info", "object#3", "more"}, error).has_value());
-    CHECK(error.find("get info") != std::string::npos);
-    CHECK(ConsoleCommands::getUsage().find("get info [$SELECTED]") != std::string::npos);
+    CHECK(error.contains("get info"));
+    CHECK(ConsoleCommands::getUsage().contains("get info [$SELECTED]"));
 }
 
 

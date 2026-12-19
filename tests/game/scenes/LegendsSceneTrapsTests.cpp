@@ -14,7 +14,7 @@
 namespace {
 using namespace gdl;
 using namespace gdl::game;
-std::vector<Vec3> nearby(LegendsSceneAdapter& scene, test::FakeRenderDevice& device,
+std::vector<Vec3> nearby(const LegendsSceneAdapter& scene, test::FakeRenderDevice& device,
                          const Vec3& centre, f32 radius = 6) {
     device.draws.clear();
     const auto camera = CameraFrame::of(WorldCamera{});
@@ -53,7 +53,7 @@ TEST_CASE("Native Mount1 fire trap animates and emits one hit per player per pul
     placement.groundProjected = found->groundProjected;
     const Vec3 position = formats::legendsN64FixturePosition(placement, map.collision);
     test::FakeRenderDevice device;
-    auto scene = LegendsSceneAdapter::load(device, LegendsPlatform::N64, directory, map, 2);
+    const auto scene = LegendsSceneAdapter::load(device, LegendsPlatform::N64, directory, map, 2);
     const auto idle = nearby(*scene, device, position);
     REQUIRE_FALSE(idle.empty());
     const std::array visitors{LegendsPortalVisitor{0, position}, LegendsPortalVisitor{1, position},
@@ -163,11 +163,12 @@ TEST_CASE("All native Castle tentacles bind animated HITNODE contact without roo
                 CHECK(moved);
             }
             test::FakeRenderDevice device;
-            auto scene = LegendsSceneAdapter::load(device, LegendsPlatform::N64, directory, map);
+            const auto scene =
+                LegendsSceneAdapter::load(device, LegendsPlatform::N64, directory, map);
             for (const auto& warning : scene->warnings()) {
                 INFO(warning);
-                CHECK(warning.find("trap attachment") == std::string::npos);
-                CHECK(warning.find("trap active artwork") == std::string::npos);
+                CHECK_FALSE(warning.contains("trap attachment"));
+                CHECK_FALSE(warning.contains("trap active artwork"));
             }
             std::map<u32, usize> reached;
             bool testedStopTime = false;

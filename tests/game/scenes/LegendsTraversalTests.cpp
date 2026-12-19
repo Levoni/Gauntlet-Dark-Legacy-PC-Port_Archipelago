@@ -165,7 +165,7 @@ TEST_CASE("Legends scenery correction preserves bounded descent and rejects inva
 
 TEST_CASE("Legends traversal uses native collision and a private selected character",
           "[legends][traversal]") {
-    auto map = floorMap();
+    const auto map = floorMap();
     CharacterSave save;
     save.name = "NATIVE";
     save.gold = 123;

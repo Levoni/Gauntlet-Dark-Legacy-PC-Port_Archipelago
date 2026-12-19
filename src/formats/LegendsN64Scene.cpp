@@ -9,6 +9,7 @@
 #include <numbers>
 #include <optional>
 #include <set>
+#include <span>
 
 #include "engine/assets/ObjectFlags.h"
 #include "engine/core/Error.h"
@@ -41,7 +42,7 @@ std::string fourcc(std::span<const u8> bytes, usize offset) {
     while (begin < offset + 4 && bytes[begin] == 0) {
         ++begin;
     }
-    return {std::bit_cast<const char*>(bytes.data() + begin), offset + 4 - begin};
+    return {std::bit_cast<const char*>(std::span(bytes).subspan(begin).data()), offset + 4 - begin};
 }
 
 s16 signed16(std::span<const u8> bytes, usize at) {
@@ -64,7 +65,8 @@ public:
         range(bytes, directory, count * 12);
         for (usize i = 0; i < count; ++i) {
             const usize at = directory + i * 12;
-            const std::string tag(std::bit_cast<const char*>(bytes.data() + at), 4);
+            const std::string tag(std::bit_cast<const char*>(std::span(bytes).subspan(at).data()),
+                                  4);
             const usize offset = readU32BE(bytes, at + 4);
             require(offset >= 8 && offset <= directory, "invalid sequence section offset");
             require(m_sections.emplace(tag, Section{offset, readU32BE(bytes, at + 8), directory})
@@ -99,17 +101,17 @@ private:
 };
 
 struct Family {
-    LegendsN64FixtureKind kind;
-    const char* group;
-    usize pointer;
-    usize count;
-    usize stride;
-    usize templateStride;
-    usize key;
-    usize minimumPlayers;
-    usize model;
-    usize active;
-    usize death;
+    LegendsN64FixtureKind kind{};
+    const char* group = nullptr;
+    usize pointer = 0;
+    usize count = 0;
+    usize stride = 0;
+    usize templateStride = 0;
+    usize key = 0;
+    usize minimumPlayers = 0;
+    usize model = 0;
+    usize active = 0;
+    usize death = 0;
     std::span<const u8> templates;
 };
 
@@ -592,7 +594,8 @@ LegendsN64Sequences decodeLegendsN64Sequences(std::span<const u8> bytes,
             ++nameLength;
         }
         require(nameLength != 0 && nameLength < 16, "invalid sequence group name");
-        const std::string group(std::bit_cast<const char*>(bytes.data() + groupAt), nameLength);
+        const std::string group(
+            std::bit_cast<const char*>(std::span(bytes).subspan(groupAt).data()), nameLength);
         const usize count = readU32BE(bytes, groupAt + 16);
         const usize first = readU32BE(bytes, groupAt + 20);
         require(first >= lists.offset && first <= lists.offset + lists.count * 8 &&
@@ -692,7 +695,9 @@ LegendsN64Sequences decodeLegendsN64Sequences(std::span<const u8> bytes,
                         }
                         require(length < 32 && nameAt + length < names.offset + names.count,
                                 "unterminated BODY model name");
-                        modelName.assign(std::bit_cast<const char*>(bytes.data() + nameAt), length);
+                        modelName.assign(
+                            std::bit_cast<const char*>(std::span(bytes).subspan(nameAt).data()),
+                            length);
                         if (!modelName.empty()) {
                             node.name = modelName;
                         }

@@ -140,7 +140,7 @@ TEST_CASE("arsenal capture refuses malformed live missile state and an unresolve
     auto& actor = fixture.players[0].actor;
     actor.save().progress().inventory.addPotions(1, 1);
     fixture.arsenal.throwPotion(actor, 18, 49);
-    auto& missiles = fixture.arsenal.missiles();
+    const auto& missiles = fixture.arsenal.missiles();
     REQUIRE(missiles.count() == 1);
     const auto& shot = missiles.missile(0);
     const std::array resources{

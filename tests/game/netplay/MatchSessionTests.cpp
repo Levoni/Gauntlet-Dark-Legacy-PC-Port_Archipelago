@@ -729,8 +729,8 @@ TEST_CASE("local devices map to frozen global seats without UI pointers",
           "[netplay][match-session][controls][multiplayer]") {
     Room room({1, 2, 1, 2});
     room.ready();
-    auto& host = room.sessions[1];
-    auto& guest = room.sessions[2];
+    const auto& host = room.sessions[1];
+    const auto& guest = room.sessions[2];
     SessionInputs::Frame local;
     const Input devices;
     local[0].move = {{1, 0}, 1};
@@ -808,7 +808,7 @@ TEST_CASE("ready input sampling leaves the caller's attack levels unchanged",
     const bool pressed = GENERATE(false, true);
     Room room({1, 2, 0, 0});
     room.ready();
-    auto& guest = room.sessions[2];
+    const auto& guest = room.sessions[2];
     SessionInputs::Frame input{};
     input[0].attack = held;
     input[0].attackPressed = pressed;
@@ -961,8 +961,8 @@ TEST_CASE("match lifecycle drives real four player movement events and one share
           "[netplay][match-session][multiplayer][party-motion]") {
     Room room({1, 2, 2, 1});
     room.ready();
-    auto& host = room.sessions[1];
-    auto& guest = room.sessions[2];
+    const auto& host = room.sessions[1];
+    const auto& guest = room.sessions[2];
     WorldCollision collision;
     CollisionTriangle first;
     first.vertices = {Vec3{-200, 0, -200}, Vec3{200, 0, -200}, Vec3{200, 0, 200}};

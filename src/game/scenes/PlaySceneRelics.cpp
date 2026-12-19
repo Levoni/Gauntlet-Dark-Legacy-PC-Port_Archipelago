@@ -102,7 +102,7 @@ void PlayScene::updateTowerRelics(s32 ticks, f32 seconds) {
     const bool entering = std::ranges::any_of(m_players, [](const PlayerRuntime& runtime) {
         return runtime.figure != nullptr && runtime.figure->animator().entering();
     });
-    for (auto& runtime : m_players) {
+    for (const auto& runtime : m_players) {
         if (runtime.figure != nullptr) {
             runtime.figure->animate(0, ticks, seconds);
         }

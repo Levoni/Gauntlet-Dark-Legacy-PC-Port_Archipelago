@@ -302,7 +302,7 @@ TEST_CASE("placed enemy prepared restore is owner bound single-use and invalidat
 TEST_CASE("placed enemy preparation cannot cross owner destruction at a reused address",
           "[rollback][placed-enemies]") {
     const std::vector roster{placement({0, 0, 10})};
-    auto storage = std::make_unique<std::optional<PlacedEnemies>>();
+    const auto storage = std::make_unique<std::optional<PlacedEnemies>>();
     auto& first = storage->emplace();
     first.bind(roster);
     const auto state = PlacedEnemiesCheckpoint::capture(first);
@@ -374,7 +374,7 @@ TEST_CASE("placed enemy native rewind retains resource lifetime and replacement 
           "[placed-enemies-local-rewind]") {
     const s32 mutation = GENERATE(0, 1, 2, 3);
     const std::vector roster{placement({0, 0, 10})};
-    auto storage = std::make_unique<std::optional<PlacedEnemies>>();
+    const auto storage = std::make_unique<std::optional<PlacedEnemies>>();
     auto& owner = storage->emplace();
     owner.bind(roster);
     const auto before = PlacedEnemiesCheckpoint::capture(owner);

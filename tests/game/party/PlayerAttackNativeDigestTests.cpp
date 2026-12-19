@@ -179,8 +179,8 @@ struct AttackFixture {
 
 TEST_CASE("native player attacks preserve shield clocks potion waves and arsenal color cycle",
           "[native-digest][player-attack-native-digest][local-rewind]") {
-    auto fixture = std::make_unique<AttackFixture>();
-    auto other = std::make_unique<AttackFixture>();
+    const auto fixture = std::make_unique<AttackFixture>();
+    const auto other = std::make_unique<AttackFixture>();
     auto& attacks = fixture->attacks;
     const auto resources = fixture->resources.resources();
     CHECK(nativeHash(attacks, resources) ==

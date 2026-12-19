@@ -647,7 +647,7 @@ bool Enemies::commitRestore(Prepared&& prepared) {
     if (!canCommit(prepared)) {
         return false;
     }
-    auto data = std::move(prepared.m_data);
+    const auto data = std::move(prepared.m_data);
     auto& values = data->values;
     m_simulation.enemies = std::move(data->enemies);
     for (usize index = 0; index < m_simulation.stocks.size(); ++index) {
@@ -866,7 +866,7 @@ void Enemies::close() {
     for (Enemy& enemy : m_simulation.enemies) {
         enemy = Enemy{};
     }
-    for (auto& stock : m_stockCache) {
+    for (const auto& stock : m_stockCache) {
         for (TreeModel& body : stock->bodies) {
             body.clear();
         }

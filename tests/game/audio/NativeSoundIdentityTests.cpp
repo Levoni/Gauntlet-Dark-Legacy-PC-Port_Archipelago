@@ -71,7 +71,7 @@ struct GeneratorSounds {
     SceneSoundEvents::Frame strike(std::span<const s32> order, f32 damage = 1) {
         events.beginTick(1);
         {
-            auto scope = audio.soundScope({90, 0, 1}, 1);
+            const auto scope = audio.soundScope({90, 0, 1}, 1);
             for (const s32 generator : order) {
                 opponents.strikeGenerator(generator, damage, -1, players);
             }
@@ -176,7 +176,7 @@ struct PartySounds {
 
 TEST_CASE("powerup ending sounds use real player seats and independent semantic cues",
           "[native-sound-identity][play-scene-audio][assets]") {
-    auto fixture = std::make_unique<PartySounds>();
+    const auto fixture = std::make_unique<PartySounds>();
     for (const s32 seat : {3, 1}) {
         fixture->player(seat).wornSpecial =
             powerup::kPojo | powerup::kGrowth | powerup::kLevitation;

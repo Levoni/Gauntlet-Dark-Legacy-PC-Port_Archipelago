@@ -221,6 +221,7 @@ TEST_CASE(
     const auto observe = [&] {
         std::vector<Generators::Slot> slots;
         std::vector<std::optional<ItemFigure::Checkpoint>> figures;
+        slots.reserve(pool.generators.count());
         for (usize i = 0; i < pool.generators.count(); ++i) {
             slots.push_back(pool.generators.slot(i));
         }
@@ -614,7 +615,7 @@ TEST_CASE("special generator shared species cursor rewinds even when a birth was
     test::assetOrSkip(archive + "/ANIM.PS2");
     ItemArchive items;
     REQUIRE(items.load(root / archive));
-    auto layout = layoutOf("generator-checkpoint-special", R"({
+    const auto layout = layoutOf("generator-checkpoint-special", R"({
       "objects":[{"name":"GROUND","position":[0,0,0]}],
       "itemInfos":[{"type":3,"name":"SPECIAL","radius":2,"height":5,"hitPoints":10}],
       "itemInstances":[
@@ -667,7 +668,7 @@ TEST_CASE("special generator shared species cursor rewinds even when a birth was
 
 TEST_CASE("generator support correction restores exact local placement without touching the world",
           "[rollback][generators][generators-checkpoint][assets]") {
-    auto layout = layoutOf("generator-checkpoint-support", R"({
+    const auto layout = layoutOf("generator-checkpoint-support", R"({
       "objects":[{"name":"LIFT","position":[10,5,20],"flags":4102}],
       "itemInfos":[{"type":3,"name":"GRU","radius":2,"height":5,
                     "xSize":3,"zSize":1,"hitPoints":10}],

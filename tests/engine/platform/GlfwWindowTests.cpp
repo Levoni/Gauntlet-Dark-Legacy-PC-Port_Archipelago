@@ -4,7 +4,7 @@
 
 TEST_CASE("window cursors can be installed, replaced and reset without changing input capture",
           "[gpu][cursor-window]") {
-    auto window = gdl::createGlfwWindow({"gdl cursor test", 320, 240});
+    const auto window = gdl::createGlfwWindow({"gdl cursor test", 320, 240});
     CHECK_FALSE(window->setCursor({}, 0, 0));
     const auto first = gdl::Image::filled(16, 16, gdl::Color::rgba(200, 0, 160, 255));
     REQUIRE(window->setCursor(first, 2, 3));
@@ -32,7 +32,7 @@ TEST_CASE("controller polling leaves an idle GLFW window responsive to Windows",
     desc.title = "gdl background event test";
     desc.width = 320;
     desc.height = 240;
-    auto window = gdl::createGlfwWindow(desc);
+    const auto window = gdl::createGlfwWindow(desc);
     const HWND handle = FindWindowW(nullptr, L"gdl background event test");
     REQUIRE(handle != nullptr);
     DWORD process = 0;

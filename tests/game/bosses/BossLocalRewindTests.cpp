@@ -101,7 +101,7 @@ TEST_CASE("native boss encounter rewind covers waking legend impact death and re
           "[local-rewind][boss-local-rewind][native-equality][assets]") {
     const s32 kind = GENERATE(34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44);
     CAPTURE(kind);
-    auto expected = std::make_unique<NativeBoss>(kind);
+    const auto expected = std::make_unique<NativeBoss>(kind);
     auto replay = std::make_unique<NativeBoss>(kind);
     LocalStateHistory<Bosses::LocalSnapshot> history;
     s32 frame = 0;
@@ -146,7 +146,7 @@ TEST_CASE("native boss encounter rewind covers waking legend impact death and re
 
 TEST_CASE("boss local history retains loaded artwork and rejects stage teardown",
           "[local-rewind][boss-local-rewind][native-equality][assets]") {
-    auto encounter = std::make_unique<NativeBoss>(35);
+    const auto encounter = std::make_unique<NativeBoss>(35);
     Bosses::LocalSnapshot cold;
     Bosses::LocalSnapshot active;
     REQUIRE(encounter->boss.saveLocal(cold));

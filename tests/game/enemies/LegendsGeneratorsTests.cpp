@@ -94,7 +94,7 @@ TEST_CASE("N64 generators resolve their native level species and damage artwork"
     CHECK_FALSE(warning.empty());
     bytes[4 + 3 * 56 + 9] = 10;
     CHECK_FALSE(legendsN64Generator(fixture, bytes, "boss1", {}, &warning));
-    CHECK(warning.find("special") != std::string::npos);
+    CHECK(warning.contains("special"));
 }
 
 TEST_CASE("N64 generator adapters reject malformed and unsupported native records",
@@ -113,17 +113,17 @@ TEST_CASE("N64 generator adapters reject malformed and unsupported native record
     SECTION("nonlinear damage states") {
         bytes[4 + 7 * 56 + 11] = 1;
         CHECK_FALSE(legendsN64Generator(fixture, bytes, "ice1", {}, &warning));
-        CHECK(warning.find("non-linear") != std::string::npos);
+        CHECK(warning.contains("non-linear"));
     }
     SECTION("non-finite contact") {
         real(bytes, 4 + 7 * 56 + 32, std::numeric_limits<f32>::quiet_NaN());
         CHECK_FALSE(legendsN64Generator(fixture, bytes, "ice1", {}, &warning));
-        CHECK(warning.find("contact") != std::string::npos);
+        CHECK(warning.contains("contact"));
     }
     SECTION("actor placement is not a generator") {
         fixture.actorInsteadOfGenerator = true;
         CHECK_FALSE(legendsN64Generator(fixture, bytes, "ice1", {}, &warning));
-        CHECK(warning.find("placed-enemy") != std::string::npos);
+        CHECK(warning.contains("placed-enemy"));
     }
     SECTION("already destroyed") {
         fixture.generatorTier = 0;
@@ -233,7 +233,7 @@ TEST_CASE("Imported native generators breed attackable common enemies and award 
     REQUIRE(definition);
     definition->gameplay.position = {0, 0, 0};
     definition->gameplay.minimumPlayers = 1;
-    auto imported = std::make_shared<GeneratorLevel>();
+    const auto imported = std::make_shared<GeneratorLevel>();
     imported->roster.push_back(definition->gameplay);
     auto invalid = definition->gameplay;
     invalid.nativeIndex = 72;

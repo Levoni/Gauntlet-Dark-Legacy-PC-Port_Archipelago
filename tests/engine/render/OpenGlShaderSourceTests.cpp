@@ -57,9 +57,9 @@ TEST_CASE("the shipped shaders read as one OpenGL 3.3 source each, the prelude a
         const std::array<std::string, 1> defines{"GDL_ALPHA_TO_COVERAGE 0"};
         const std::string source = openGlShaderSource(shaders / name, defines);
         CHECK(source.starts_with("#version 330 core\n#define GDL_OPENGL 1\n"));
-        CHECK(source.find("#include") == std::string::npos);
-        CHECK(source.find("GL_GOOGLE_include_directive") == std::string::npos);
-        CHECK(source.find("#define GDL_ALPHA_TO_COVERAGE 0\n") != std::string::npos);
+        CHECK_FALSE(source.contains("#include"));
+        CHECK_FALSE(source.contains("GL_GOOGLE_include_directive"));
+        CHECK(source.contains("#define GDL_ALPHA_TO_COVERAGE 0\n"));
         // The prelude's OpenGL spellings and the shared constants precede the stage's code.
         CHECK(source.find("#define PUSH_CONSTANTS_END(block, name) }; uniform block name;") <
               source.find("PUSH_CONSTANTS_BEGIN(PushConstants)"));
@@ -67,7 +67,7 @@ TEST_CASE("the shipped shaders read as one OpenGL 3.3 source each, the prelude a
         CHECK(source.find("#version", 1) == std::string::npos); // the one version line
     }
     const std::string vertex = openGlShaderSource(shaders / "immediate.vert");
-    CHECK(vertex.find("gl_Position.z = gl_Position.z * 2.0 - gl_Position.w;") != std::string::npos);
+    CHECK(vertex.contains("gl_Position.z = gl_Position.z * 2.0 - gl_Position.w;"));
 }
 
 } // namespace

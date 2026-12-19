@@ -34,7 +34,7 @@ TEST_CASE("scene sounds record values before output and replay identical cues on
     SoundCueToken first;
     SoundCueToken second;
     {
-        auto scope = events.scoped(kPlayer, 7);
+        const auto scope = events.scoped(kPlayer, 7);
         first = events.emit(sounds.a, 0.5f, -0.25f);
         second = events.emit(sounds.b, 0.75f, 0, first);
     }
@@ -72,7 +72,7 @@ TEST_CASE("scene sound identity is emitter local rather than global call order",
     reordered.open(7, nullptr);
     const auto emit = [&](SceneSoundEvents& events, FrameEventEmitter emitter, u32 cue,
                           const SoundSequence& sound) {
-        auto scope = events.scoped(emitter, cue);
+        const auto scope = events.scoped(emitter, cue);
         return events.emit(sound);
     };
     first.beginTick(1);
@@ -116,7 +116,7 @@ TEST_CASE("corrected scene speech uses its logical predecessor not the discarded
         events.beginTick(tick);
         SoundCueToken token;
         {
-            auto scope = events.scoped(kPlayer, cue);
+            const auto scope = events.scoped(kPlayer, cue);
             token = events.emit(sound, 1, 0, after);
         }
         return std::pair{events.endTick(), token};
@@ -164,7 +164,7 @@ TEST_CASE("scene sound capture rejects uncovered calls before touching the mixer
     events.beginTick(1);
     CHECK_THROWS_AS(events.emit(sounds.a), SceneSoundEvents::Unsupported);
     {
-        auto scope = events.scoped(kPlayer, 1);
+        const auto scope = events.scoped(kPlayer, 1);
         auto loop = sounds.a;
         loop.steps[0].loopStart = loop.steps[0].loopBack = true;
         CHECK_THROWS_AS(events.emit(loop), SceneSoundEvents::Unsupported);
@@ -194,7 +194,7 @@ TEST_CASE("scene sound validation rejects invalid ticks and predecessor identiti
     SoundCueToken first;
     SoundCueToken second;
     {
-        auto scope = events.scoped(kPlayer, 1);
+        const auto scope = events.scoped(kPlayer, 1);
         SoundCueToken malformed;
         malformed.event.epoch = 1;
         CHECK_FALSE(malformed);
@@ -228,13 +228,13 @@ TEST_CASE("scene sound correction refuses a predecessor removed earlier in the r
     SoundCueToken predecessor;
     events.beginTick(1);
     {
-        auto scope = events.scoped(kPlayer, 1);
+        const auto scope = events.scoped(kPlayer, 1);
         predecessor = events.emit(sounds.a);
     }
     journals[0] = events.endTick();
     events.beginTick(2);
     {
-        auto scope = events.scoped(kPlayer, 2);
+        const auto scope = events.scoped(kPlayer, 2);
         events.emit(sounds.b, 1, 0, predecessor);
     }
     journals[1] = events.endTick();
@@ -249,7 +249,7 @@ TEST_CASE("scene sound resources allow identical decodes but reject changed nati
     const Sounds sounds;
     SceneSoundEvents events;
     events.open(1, nullptr);
-    auto copiedClip = sounds.clip;
+    const auto copiedClip = sounds.clip;
     auto copied = sounds.a;
     copied.steps[0].clip = &copiedClip;
     auto changedClip = sounds.clip;
@@ -258,7 +258,7 @@ TEST_CASE("scene sound resources allow identical decodes but reject changed nati
     changed.steps[0].clip = &changedClip;
     events.beginTick(1);
     {
-        auto scope = events.scoped(kPlayer, 1);
+        const auto scope = events.scoped(kPlayer, 1);
         events.emit(sounds.a);
         events.emit(copied);
         CHECK_THROWS_AS(events.emit(changed), SceneSoundEvents::Unsupported);
@@ -281,7 +281,7 @@ TEST_CASE("scene sound capture aborts on unwinding and old scopes cannot change 
     events.beginTick(1);
     try {
         // NOLINTNEXTLINE(clang-analyzer-deadcode.DeadStores): the scope's unwind is the subject
-        auto scope = events.scoped(kPlayer, 1);
+        const auto scope = events.scoped(kPlayer, 1);
         events.emit(sounds.a);
         throw std::runtime_error("discard this native branch");
     } catch (const std::runtime_error&) { // NOLINT(bugprone-empty-catch): the unwind is the point
@@ -289,13 +289,13 @@ TEST_CASE("scene sound capture aborts on unwinding and old scopes cannot change 
     CHECK_FALSE(events.recording());
     events.beginTick(1);
     {
-        auto old = events.scoped(kPlayer, 1);
+        const auto old = events.scoped(kPlayer, 1);
         events.emit(sounds.a);
         events.abortTick();
         events.beginTick(1);
     }
     {
-        auto scope = events.scoped(kEnemy, 2);
+        const auto scope = events.scoped(kEnemy, 2);
         CHECK(events.emit(sounds.b).event.occurrence == 0);
     }
     const std::array journal{events.endTick()};
@@ -321,7 +321,7 @@ TEST_CASE("scene sound dispatch stays once-only after playback ends and rejects 
     });
     events.beginTick(1);
     {
-        auto scope = events.scoped(kPlayer, 1);
+        const auto scope = events.scoped(kPlayer, 1);
         events.emit(sounds.a);
     }
     const std::array journal{events.endTick()};
@@ -361,7 +361,7 @@ TEST_CASE("desired scene sounds distinguish repeating ambience from cancellable 
     events.beginTick(1);
     SoundCueToken birth;
     {
-        auto scope = events.scoped(kPlayer, 1);
+        const auto scope = events.scoped(kPlayer, 1);
         birth = events.beginCue(sounds.a);
     }
     events.desireLoop(once, sounds.a, SceneSoundPlayback::PlayOnceUntilCancelled, 1, 0, birth);
@@ -413,7 +413,7 @@ TEST_CASE("corrected desired sound suffix reconciles final lifetimes without int
     const auto frame = [&](u64 tick, bool desired, bool newborn = false) {
         events.beginTick(tick);
         if (newborn) {
-            auto scope = events.scoped(kPlayer, 1);
+            const auto scope = events.scoped(kPlayer, 1);
             birth = events.beginCue(sounds.a);
         }
         if (desired) {
@@ -487,7 +487,7 @@ TEST_CASE("terminal correction cannot resurrect already retired sound dispatch i
     for (u64 tick = 1; tick <= 17; ++tick) {
         events.beginTick(tick);
         if (tick == 1) {
-            auto scope = events.scoped(kPlayer, 1);
+            const auto scope = events.scoped(kPlayer, 1);
             events.emit(sounds.a);
         }
         const std::array frame{events.endFrame()};

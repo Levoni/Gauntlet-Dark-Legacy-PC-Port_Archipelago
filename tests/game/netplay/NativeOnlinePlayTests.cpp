@@ -358,7 +358,7 @@ struct NativeCommandTrace {
 
 TEST_CASE("native online bootstrap opens canonical sparse fresh parties on both peers",
           "[native-online-play][native-bootstrap][assets]") {
-    auto pair = std::make_unique<NativePair>();
+    const auto pair = std::make_unique<NativePair>();
     CHECK(pair->host.scene() != pair->guest.scene());
     CHECK(pair->host.scene()->world() != pair->guest.scene()->world());
     CHECK(pair->host.scene()->world()->ref().isTower());
@@ -412,8 +412,8 @@ TEST_CASE("native online bootstrap opens canonical sparse fresh parties on both 
         REQUIRE(pair->host.update({}) != NativeOnlinePlay::Phase::Failed);
         observe(pair->host, hostObserver, first); // No host renders after entry.
         REQUIRE(pair->guest.update({}) != NativeOnlinePlay::Phase::Failed);
-        pair->draw(pair->guest, pair->guestDevice, 0.25f);
-        pair->draw(pair->guest, pair->guestDevice, 0.75f);
+        NativePair::draw(pair->guest, pair->guestDevice, 0.25f);
+        NativePair::draw(pair->guest, pair->guestDevice, 0.75f);
         observe(pair->guest, guestObserver, second);
     }
     for (const auto& [tick, state] : first) {
@@ -428,7 +428,7 @@ TEST_CASE("native online bootstrap opens canonical sparse fresh parties on both 
 
 TEST_CASE("a guest gone quiet is dropped by the host and its character stands still",
           "[native-online-play][native-rollback-online][drop][assets]") {
-    auto pair = std::make_unique<NativePair>(immediateTower(), "", false, "L1", true);
+    const auto pair = std::make_unique<NativePair>(immediateTower(), "", false, "L1", true);
     pair->settle();
     pair->synchronize();
     SessionInputs::Frame first;
@@ -467,7 +467,7 @@ TEST_CASE("a guest gone quiet is dropped by the host and its character stands st
 TEST_CASE(
     "a guest whose simulation diverges rebuilds from the host's journal and the match goes on",
     "[native-online-play][native-rollback-online][journal][assets]") {
-    auto pair = std::make_unique<NativePair>(immediateTower(), "", false, "L1", true);
+    const auto pair = std::make_unique<NativePair>(immediateTower(), "", false, "L1", true);
     pair->settle();
     pair->synchronize();
     for (u32 frame = 0; frame < 40; ++frame) {
@@ -532,7 +532,7 @@ TEST_CASE(
 
 TEST_CASE("native online local pause fences only the owned device while agreed ticks continue",
           "[native-online-play][native-pause][assets]") {
-    auto pair = std::make_unique<NativePair>(immediateTower());
+    const auto pair = std::make_unique<NativePair>(immediateTower());
     pair->settle();
     REQUIRE_FALSE(pair->host.pause(kGuestDevice));
     REQUIRE(pair->host.pause(kHostDevice));
@@ -568,7 +568,7 @@ TEST_CASE("native online local pause fences only the owned device while agreed t
 TEST_CASE(
     "online console permission routes guest mutations to its canonical seat and revokes requests",
     "[native-online-play][online-console][assets]") {
-    auto pair = std::make_unique<NativePair>(immediateTower());
+    const auto pair = std::make_unique<NativePair>(immediateTower());
     pair->settle();
     auto& host = pair->hostSession.match();
     auto& guest = pair->guestSession.match();
@@ -753,7 +753,7 @@ TEST_CASE("guest console travel and tower unlock share the confirmed online load
 
 TEST_CASE("shipping native online predicts local movement before delayed peer inputs arrive",
           "[native-online-play][native-rollback-online][native-latency][assets]") {
-    auto pair = std::make_unique<NativePair>(immediateTower(), "", false, "L1", true);
+    const auto pair = std::make_unique<NativePair>(immediateTower(), "", false, "L1", true);
     pair->settle();
     pair->synchronize();
     const auto epoch = pair->hostSession.match().context().epoch;
@@ -883,7 +883,7 @@ TEST_CASE("shipping correction admits current local input without an extra appli
 TEST_CASE("shipping renders predicted local movement with only the native interpolation interval",
           "[native-online-play][native-latency][native-visible-input][assets]") {
     const u8 delay = GENERATE(u8{0}, u8{1});
-    auto pair = std::make_unique<NativePair>(immediateTower(), "", false, "L1", false, delay);
+    const auto pair = std::make_unique<NativePair>(immediateTower(), "", false, "L1", false, delay);
     pair->settle();
     pair->synchronize();
     pair->hostWire.latency = pair->guestWire.latency = 4;
@@ -935,7 +935,7 @@ TEST_CASE("shipping renders predicted local movement with only the native interp
     for (const f32 alpha : {0.0f, 0.5f, 1.0f}) {
         CAPTURE(delay, *movementFrame, alpha);
         pair->guestDevice.draws.clear();
-        pair->draw(pair->guest, pair->guestDevice, alpha);
+        NativePair::draw(pair->guest, pair->guestDevice, alpha);
         REQUIRE_FALSE(pair->guestDevice.draws.empty());
 
         // Derive the expected body directly from the two actual native states,
@@ -1065,7 +1065,7 @@ TEST_CASE("native pause discards only one local device's unpublished stalled tap
 TEST_CASE("native online travel drains the terminal tick and retains the native shop party",
           "[native-online-play][native-travel][native-shop][assets]") {
     const bool autoSave = GENERATE(false, true);
-    auto pair = std::make_unique<NativePair>(immediateTower(), "", autoSave);
+    const auto pair = std::make_unique<NativePair>(immediateTower(), "", autoSave);
     CHECK_FALSE(pair->host.hasCompletedProgress());
     CHECK_FALSE(pair->guest.hasCompletedProgress());
     CHECK_FALSE(pair->host.saveCompletedProgress());
@@ -1079,8 +1079,8 @@ TEST_CASE("native online travel drains the terminal tick and retains the native 
     u64 sourceTick = 0;
     for (u32 frame = 0; frame < 1800 && pair->hostSession.match().context().epoch == epoch;
          ++frame) {
-        pair->placeOnPortal(pair->host, "G1");
-        pair->placeOnPortal(pair->guest, "G1");
+        NativePair::placeOnPortal(pair->host, "G1");
+        NativePair::placeOnPortal(pair->guest, "G1");
         REQUIRE(pair->host.update({}) != NativeOnlinePlay::Phase::Failed);
         if (pair->hostSession.match().context().epoch != epoch) {
             const auto& next = pair->hostSession.match().context();
@@ -1164,10 +1164,10 @@ TEST_CASE("native online travel drains the terminal tick and retains the native 
         // Normal G1 tags name its next stage. Native leaveBy redirects that
         // journey to the Tower through the tally/shop; do not invent a tag.
         if (pair->host.scene() && pair->host.scene()->world()->ref().name == "G1") {
-            pair->placeOnPortal(pair->host);
+            NativePair::placeOnPortal(pair->host);
         }
         if (pair->guest.scene() && pair->guest.scene()->world()->ref().name == "G1") {
-            pair->placeOnPortal(pair->guest);
+            NativePair::placeOnPortal(pair->guest);
         }
         pair->step();
     }
@@ -1304,14 +1304,14 @@ TEST_CASE("native secret travel resumes each retained parent and commits only lo
     // B1 completion is part of the agreed initial profiles, not a fabricated
     // Prepare. It opens the actual Tower portal to B2, whose authored secret
     // exit reaches S4 through the same native contact phase on both peers.
-    auto pair = std::make_unique<NativePair>(immediateTower(), "B1");
+    const auto pair = std::make_unique<NativePair>(immediateTower(), "B1");
     pair->settle();
     pair->synchronize();
     const auto towerEpoch = pair->hostSession.match().context().epoch;
     for (u32 frame = 0; frame < 1800 && pair->hostSession.match().context().epoch == towerEpoch;
          ++frame) {
-        pair->placeOnPortal(pair->host, "B2");
-        pair->placeOnPortal(pair->guest, "B2");
+        NativePair::placeOnPortal(pair->host, "B2");
+        NativePair::placeOnPortal(pair->guest, "B2");
         pair->step();
     }
     REQUIRE(pair->hostSession.match().context().transition == MatchTransition::Travel);
@@ -1343,8 +1343,8 @@ TEST_CASE("native secret travel resumes each retained parent and commits only lo
     const auto parentResults = hostParent->levelResults();
     for (u32 frame = 0; frame < 1800 && pair->hostSession.match().context().epoch == parentEpoch;
          ++frame) {
-        pair->placeOnPortal(pair->host, "S4", true);
-        pair->placeOnPortal(pair->guest, "S4", true);
+        NativePair::placeOnPortal(pair->host, "S4", true);
+        NativePair::placeOnPortal(pair->guest, "S4", true);
         pair->step();
     }
     REQUIRE(pair->hostSession.match().context().transition == MatchTransition::SecretEnter);
@@ -1497,7 +1497,7 @@ TEST_CASE("native completion checkpoints save only local progress and honor Auto
     const bool autoSave = GENERATE(false, true);
     PlayOptions options;
     options.welcome = false;
-    auto pair = std::make_unique<NativePair>(options, "", autoSave, "H4");
+    const auto pair = std::make_unique<NativePair>(options, "", autoSave, "H4");
     pair->settle();
     pair->synchronize();
     for (const auto* play : {&pair->host, &pair->guest}) {
@@ -1554,7 +1554,7 @@ TEST_CASE("native completion checkpoints save only local progress and honor Auto
 
 TEST_CASE("native GameOver finishes locally while terminal input relay remains live",
           "[native-online-play][native-finished][assets]") {
-    auto pair = std::make_unique<NativePair>(immediateTower());
+    const auto pair = std::make_unique<NativePair>(immediateTower());
     pair->settle();
     pair->synchronize();
     // NOLINTNEXTLINE(cppcoreguidelines-pro-type-const-cast): mutable test fixture
@@ -1586,7 +1586,7 @@ TEST_CASE("native GameOver finishes locally while terminal input relay remains l
 
 TEST_CASE("native terminal departure waits for exact off-cadence state agreement",
           "[native-online-play][native-terminal-barrier][assets]") {
-    auto pair = std::make_unique<NativePair>(immediateTower());
+    const auto pair = std::make_unique<NativePair>(immediateTower());
     pair->settle();
     pair->synchronize();
     // Leave enough distance from the periodic hash boundary to exercise the
@@ -1650,7 +1650,7 @@ TEST_CASE("native terminal departure waits for exact off-cadence state agreement
 
 TEST_CASE("native online failures retain the session cause without saving speculative state",
           "[native-online-play][native-failure-detail][assets]") {
-    auto pair = std::make_unique<NativePair>(immediateTower());
+    const auto pair = std::make_unique<NativePair>(immediateTower());
     pair->settle();
     pair->synchronize();
     REQUIRE(pair->host.failureDetail().empty());

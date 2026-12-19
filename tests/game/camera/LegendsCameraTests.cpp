@@ -159,8 +159,8 @@ TEST_CASE("Native tower entrance and realm arms produce finite moving cameras",
     if (!std::filesystem::is_directory(root)) {
         SKIP("Native N64 extraction is not installed");
     }
-    auto data = formats::decodeLegendsN64Camera(readFile(root / "levels/tower2/ist.rom"), "tower2",
-                                                readFile(root / "_program/game.bin"));
+    const auto data = formats::decodeLegendsN64Camera(
+        readFile(root / "levels/tower2/ist.rom"), "tower2", readFile(root / "_program/game.bin"));
     LegendsCamera camera;
     camera.reset(data, {-4.5f, 0, -15.5f}); // tower2's authored IPR entrance
     CHECK(camera.mode() == LegendsCamera::Mode::TowerInner);

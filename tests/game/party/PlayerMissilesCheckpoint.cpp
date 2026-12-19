@@ -335,7 +335,7 @@ bool PlayerMissiles::commitRestore(Prepared&& state) noexcept {
     if (!canCommit(state)) {
         return false;
     }
-    auto data = std::move(state.m_data);
+    const auto data = std::move(state.m_data);
     // Child preflight above makes this infallible without intervening gameplay.
     if (!m_visuals.commitRestore(std::move(*data->visuals))) {
         return false;

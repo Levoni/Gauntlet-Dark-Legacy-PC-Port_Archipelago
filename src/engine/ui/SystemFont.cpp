@@ -5,6 +5,7 @@
 #include <cmath>
 #include <filesystem>
 #include <memory>
+#include <span>
 #include <vector>
 
 #include <stb_truetype.h>
@@ -115,11 +116,15 @@ Image rasterizeSystemText(std::string_view text, u32 pixelHeight) {
         if (!glyph.bitmap) {
             continue;
         }
+        const std::span<const u8> coverageOf(
+            glyph.bitmap.get(), static_cast<usize>(glyph.width) * static_cast<usize>(glyph.height));
         for (s32 y = 0; y < glyph.height; ++y) {
             for (s32 x = 0; x < glyph.width; ++x) {
                 const auto column = static_cast<u32>(glyph.x - left + kPadding + x);
                 const auto row = static_cast<u32>(glyph.y - top + kPadding + y);
-                const u32 coverage = glyph.bitmap.get()[y * glyph.width + x];
+                const u32 coverage =
+                    coverageOf[(static_cast<usize>(y) * static_cast<usize>(glyph.width)) +
+                               static_cast<usize>(x)];
                 const u32 previous = image.pixel(column, row).a;
                 const u32 alpha = previous + coverage - previous * coverage / 255;
                 image.setPixel(column, row, Color::rgba(255, 255, 255, static_cast<u8>(alpha)));

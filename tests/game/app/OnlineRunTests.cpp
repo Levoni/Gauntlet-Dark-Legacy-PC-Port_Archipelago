@@ -165,7 +165,7 @@ TEST_CASE("online lobby starts and resumes on host and guest Vulkan renderers",
     glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
     glfwWindowHint(GLFW_FOCUSED, GLFW_FALSE);
     auto hostWindow = createGlfwWindow({.title = "Online host test", .width = 640, .height = 448});
-    auto guestWindow =
+    const auto guestWindow =
         createGlfwWindow({.title = "Online guest test", .width = 640, .height = 448});
     glfwDefaultWindowHints();
     RenderDeviceDesc desc;
@@ -379,8 +379,8 @@ TEST_CASE("development iroh launcher retains explicit native setup and automatic
     PlayOptions options;
     options.welcome = false;
     options.yaw = 0.25f;
-    auto hostDevice = std::make_unique<test::FakeRenderDevice>();
-    auto guestDevice = std::make_unique<test::FakeRenderDevice>();
+    const auto hostDevice = std::make_unique<test::FakeRenderDevice>();
+    const auto guestDevice = std::make_unique<test::FakeRenderDevice>();
     hostDevice->recordDraws = guestDevice->recordDraws = false;
     OnlineRun host;
     OnlineRun guest;

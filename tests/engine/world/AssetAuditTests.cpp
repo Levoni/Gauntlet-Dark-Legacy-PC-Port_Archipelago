@@ -84,7 +84,7 @@ TEST_CASE("a native cycle must bind every frame rather than silently truncate",
     CHECK_FALSE(truncated.passed());
     REQUIRE(truncated.issues.size() == 1);
     CHECK(truncated.issues[0].record == "texmod[0] TORCHB");
-    CHECK(truncated.issues[0].detail.find("requests 4 frames") != std::string::npos);
+    CHECK(truncated.issues[0].detail.contains("requests 4 frames"));
     CHECK(auditAssets(directory, {}, false).passed());
 }
 

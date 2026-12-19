@@ -79,7 +79,7 @@ TEST_CASE("native boss digest observes hidden waking and legend clocks",
 
 TEST_CASE("native critter owner hashes hidden routes without reading a saved patrol's live route",
           "[native-digest][opponent-owners-native-digest][assets]") {
-    auto population = std::make_unique<NativeOwner<Critters>>();
+    const auto population = std::make_unique<NativeOwner<Critters>>();
     population->owner.setLookouts({{{0, 0, 0}, {0, 0, 20}}, {1, 65535}});
     REQUIRE(population->owner.spawnGeneral({}, 0, 15));
     Critters::LocalSnapshot saved;
@@ -95,8 +95,8 @@ TEST_CASE("native critter owner hashes hidden routes without reading a saved pat
 
 TEST_CASE("native critter owner includes discarded species histories and native texture clocks",
           "[native-digest][opponent-owners-native-digest][assets]") {
-    auto first = std::make_unique<NativeOwner<Critters>>();
-    auto second = std::make_unique<NativeOwner<Critters>>();
+    const auto first = std::make_unique<NativeOwner<Critters>>();
+    const auto second = std::make_unique<NativeOwner<Critters>>();
     Critters::LocalSnapshot cold;
     Critters::LocalSnapshot general;
     Critters::LocalSnapshot speculative;
@@ -137,8 +137,8 @@ TEST_CASE("native boss owner hashes all families and recursive children across i
           "[native-digest][opponent-owners-native-digest][assets]") {
     const s32 kind = GENERATE(34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44);
     CAPTURE(kind);
-    auto first = std::make_unique<NativeOwner<Bosses>>();
-    auto second = std::make_unique<NativeOwner<Bosses>>();
+    const auto first = std::make_unique<NativeOwner<Bosses>>();
+    const auto second = std::make_unique<NativeOwner<Bosses>>();
     Bosses::LocalSnapshot cold;
     Bosses::LocalSnapshot saved;
     REQUIRE(first->owner.saveLocal(cold));
@@ -173,7 +173,7 @@ TEST_CASE("native boss owner hashes all families and recursive children across i
 
 TEST_CASE("native combatant owner fails closed without family registration",
           "[native-digest][opponent-owners-native-digest][assets]") {
-    auto population = std::make_unique<NativeOwner<Critters>>();
+    const auto population = std::make_unique<NativeOwner<Critters>>();
     REQUIRE(population->owner.spawnGeneral({}, 0, 15));
     NativeStateDigest missing;
     CHECK_FALSE(population->owner.appendNativeDigest(missing));

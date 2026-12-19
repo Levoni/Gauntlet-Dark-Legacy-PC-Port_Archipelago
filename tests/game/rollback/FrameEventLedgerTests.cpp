@@ -1,4 +1,5 @@
 #include <array>
+#include <iterator>
 #include <limits>
 #include <string>
 
@@ -329,7 +330,9 @@ TEST_CASE("three and four seats must all confirm contiguous actual inputs before
         std::array<u64, 4> contiguous{8, 8, 8, 8};
         contiguous[seats - 1] = 2;
         const auto frontier = [&] {
-            return *std::min_element(contiguous.begin(), contiguous.begin() + seats);
+            return *std::min_element(
+                contiguous.begin(),
+                std::next(contiguous.begin(), static_cast<std::ptrdiff_t>(seats)));
         };
         auto result = ledger.confirm(1, frontier());
         REQUIRE(result);
@@ -389,7 +392,7 @@ TEST_CASE("invalid replay is rejected atomically before any event is presented",
     auto bad = event(3);
     bad.id.emitter.generation = 0;
     std::array journals{Ledger::Journal{{event(2)}}, Ledger::Journal{{bad}}};
-    auto result = ledger.replace(1, 2, journals);
+    const auto result = ledger.replace(1, 2, journals);
     CHECK(result.error == Error::InvalidEvent);
     CHECK(result.actions.empty());
     CHECK(ledger.head() == 2);

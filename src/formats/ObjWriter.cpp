@@ -39,7 +39,7 @@ std::string encodeObj(const Mesh& mesh, std::string_view name) {
         if (part.lightmap != 0) {
             out += std::format("_lm{}", part.lightmap);
         }
-        out += "\n";
+        out += '\n';
         for (usize i = 0; i + 2 < part.indices.size(); i += 3) {
             const u32 a = part.indices[i] + 1;
             const u32 b = part.indices[i + 1] + 1;

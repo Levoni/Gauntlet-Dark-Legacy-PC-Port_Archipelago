@@ -26,7 +26,7 @@ void put32(std::vector<u8>& bytes, usize at, u32 value) {
 std::vector<u8> program() {
     std::vector<u8> bytes(kLevels + 1024);
     usize text = kLevels + 800;
-    auto name = [&](usize pointer, std::string_view value) {
+    const auto name = [&](usize pointer, std::string_view value) {
         put32(bytes, pointer, static_cast<u32>(text) + 0xe0000400U);
         std::ranges::copy(value, bytes.begin() + static_cast<std::ptrdiff_t>(text));
         text += value.size() + 1;

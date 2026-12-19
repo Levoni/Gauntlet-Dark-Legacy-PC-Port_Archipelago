@@ -110,10 +110,9 @@ bool BreakablesCheckpoint::State::valid() const {
     }
     usize choices = 0;
     for (const auto& info : infos) {
-        if (info.name.size() > kMaxName || info.name.find('\0') != std::string::npos ||
-            !scalar(info.radius) || !scalar(info.height) || !scalar(info.xSize) ||
-            !scalar(info.zSize) || !vector(info.collisionOffset) ||
-            info.choices.size() > kMaxChoices - choices) {
+        if (info.name.size() > kMaxName || info.name.contains('\0') || !scalar(info.radius) ||
+            !scalar(info.height) || !scalar(info.xSize) || !scalar(info.zSize) ||
+            !vector(info.collisionOffset) || info.choices.size() > kMaxChoices - choices) {
             return false;
         }
         choices += info.choices.size();
@@ -125,7 +124,7 @@ bool BreakablesCheckpoint::State::valid() const {
         if (barrel.instance <= previous || barrel.instance > kMaxObject || placement.info < 0 ||
             static_cast<usize>(placement.info) >= infos.size() ||
             placement.minPlayers != barrel.minPlayers || placement.name.size() > kMaxName ||
-            placement.name.find('\0') != std::string::npos || !vector(placement.position) ||
+            placement.name.contains('\0') || !vector(placement.position) ||
             !vector(placement.rotation) ||
             placement.collision.size() > kMaxCollisionTriangles - triangles || barrel.health < 0 ||
             barrel.contents < std::numeric_limits<s16>::min() || barrel.contents > kMaxObject ||
@@ -253,7 +252,7 @@ BreakablesCheckpoint::prepareRestore(const State& state) const {
                            m_owner.m_layout->itemInstances()[static_cast<usize>(saved.instance)])) {
             return std::nullopt;
         }
-        auto figure = ItemFigureCheckpoint::prepare(source.figure, saved.figure);
+        const auto figure = ItemFigureCheckpoint::prepare(source.figure, saved.figure);
         if (!figure) {
             return std::nullopt;
         }
@@ -330,7 +329,7 @@ bool BreakablesCheckpoint::commitRestore(Prepared&& prepared) {
     if (!canCommit(prepared)) {
         return false;
     }
-    auto data = std::move(prepared.m_data);
+    const auto data = std::move(prepared.m_data);
     m_owner.m_sim.barrels.swap(data->barrels);
     m_owner.m_sim.seed = data->state.seed;
     ++m_owner.m_checkpointGeneration;

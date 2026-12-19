@@ -218,7 +218,7 @@ TEST_CASE("native scene readiness includes Sumner only for the tower and revokes
         LevelWorld world;
         PlayScene scene;
     };
-    auto owners = std::make_unique<Owners>();
+    const auto owners = std::make_unique<Owners>();
     const auto root =
         test::assetOrSkip("LEVELS/LEVELL1/WORLDS.PS2").parent_path().parent_path().parent_path();
     REQUIRE(owners->catalog.load(root));
@@ -267,7 +267,7 @@ TEST_CASE("native scene readiness rejects failed figure and action bindings for 
         LevelWorld world;
         PlayScene scene;
     };
-    auto owners = std::make_unique<Owners>();
+    const auto owners = std::make_unique<Owners>();
     const auto root =
         test::assetOrSkip("LEVELS/LEVELL1/WORLDS.PS2").parent_path().parent_path().parent_path();
     REQUIRE(owners->catalog.load(root));

@@ -27,7 +27,7 @@ void LegendsSceneAdapter::bindN64Arena(RenderDevice& device, const ImportedBoss&
         throw FormatError("N64 Legends arena: invalid cover roster");
     }
     AssetScope scope;
-    for (auto& archive : m_archives) {
+    for (const auto& archive : m_archives) {
         scope.add(*archive);
     }
     for (const auto& definition : boss.arenaRocks) {

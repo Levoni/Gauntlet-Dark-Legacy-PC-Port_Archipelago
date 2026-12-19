@@ -132,7 +132,7 @@ struct Network {
     Network(const Network&) = delete;
     Network& operator=(const Network&) = delete;
     ~Network() {
-        for (auto& client : clients) {
+        for (const auto& client : clients) {
             if (client) {
                 client->session.leave();
             }
@@ -140,7 +140,7 @@ struct Network {
     }
     void pump(u32 rounds = 4, f64 seconds = 0) {
         for (u32 round = 0; round < rounds; ++round) {
-            for (auto& client : clients) {
+            for (const auto& client : clients) {
                 if (client) {
                     client->session.update(seconds);
                 }
@@ -155,7 +155,7 @@ struct Network {
         }
     }
     void start() {
-        for (auto& client : clients) {
+        for (const auto& client : clients) {
             if (client) {
                 REQUIRE(client->session.ready());
             }
@@ -165,7 +165,7 @@ struct Network {
         pump();
     }
     std::unique_ptr<NativePlaySetup> setup(u8 peer, const PlayOptions& options = {}) {
-        auto& session = clients[peer]->session;
+        const auto& session = clients[peer]->session;
         const auto* contract = session.nativeContract();
         REQUIRE(contract);
         REQUIRE(session.party());
@@ -203,7 +203,7 @@ struct Network {
             }
             pump(1);
         }
-        for (auto& client : clients) {
+        for (const auto& client : clients) {
             if (client) {
                 REQUIRE(client->session.phase() == Phase::Active);
             }
@@ -257,7 +257,7 @@ TEST_CASE("native production bootstrap agrees full setup before opening any matc
     const auto counts = GENERATE(std::vector<u8>{1, 1}, std::vector<u8>{2, 2},
                                  std::vector<u8>{1, 1, 1}, std::vector<u8>{1, 1, 1, 1});
     CAPTURE(counts);
-    auto network = std::make_unique<Network>(counts);
+    const auto network = std::make_unique<Network>(counts);
     OnlineSession::NativeRules rules;
     rules.autoMelee = true;
     rules.autoActivateItems = false;
@@ -265,7 +265,7 @@ TEST_CASE("native production bootstrap agrees full setup before opening any matc
     rules.startupDelay = 0;
     network->configure(rules);
     network->start();
-    for (auto& client : network->clients) {
+    for (const auto& client : network->clients) {
         if (!client) {
             continue;
         }
@@ -297,18 +297,18 @@ TEST_CASE("native production bootstrap agrees full setup before opening any matc
     }
     REQUIRE(network->clients[1]->session.match().prepare(rules.scene));
     network->pump();
-    for (auto& client : network->clients) {
+    for (const auto& client : network->clients) {
         if (client) {
             REQUIRE(client->inputs.bind(client->session.match()));
             REQUIRE(client->session.match().loaded());
         }
     }
     network->pump();
-    for (auto& client : network->clients) {
+    for (const auto& client : network->clients) {
         if (!client) {
             continue;
         }
-        auto& match = client->session.match();
+        const auto& match = client->session.match();
         REQUIRE(match.phase() == MatchSession::Phase::Running);
         CHECK(match.nativeInputs());
         std::vector<InputCommand> frame;
@@ -325,7 +325,7 @@ TEST_CASE("native production bootstrap agrees full setup before opening any matc
         REQUIRE(client->session.flush());
     }
     network->pump();
-    for (auto& client : network->clients) {
+    for (const auto& client : network->clients) {
         if (!client) {
             continue;
         }
@@ -345,14 +345,14 @@ TEST_CASE("native production bootstrap agrees full setup before opening any matc
 
 TEST_CASE("native bootstrap waits for every remote setup acknowledgment",
           "[online-native-bootstrap]") {
-    auto network = std::make_unique<Network>(std::vector<u8>{1, 1, 1, 1});
+    const auto network = std::make_unique<Network>(std::vector<u8>{1, 1, 1, 1});
     network->configure();
     network->start();
     for (u8 peer = 1; peer < 4; ++peer) {
         network->confirm(peer);
     }
     network->pump();
-    for (auto& client : network->clients) {
+    for (const auto& client : network->clients) {
         if (client) {
             CHECK(client->session.phase() == Phase::Starting);
         }
@@ -360,7 +360,7 @@ TEST_CASE("native bootstrap waits for every remote setup acknowledgment",
     CHECK(network->clients[4]->session.nativeSetupPending());
     network->confirm(4);
     network->pump();
-    for (auto& client : network->clients) {
+    for (const auto& client : network->clients) {
         if (client) {
             CHECK(client->session.phase() == Phase::Active);
         }
@@ -371,7 +371,7 @@ TEST_CASE("native bootstrap refuses executable runtime content data and language
           "[online-native-bootstrap]") {
     const u32 field = GENERATE(0U, 1U, 2U, 3U, 4U);
     CAPTURE(field);
-    auto network = std::make_unique<Network>();
+    const auto network = std::make_unique<Network>();
     auto changed = identity();
     if (field == 0) {
         changed.build += "-other";
@@ -400,12 +400,12 @@ TEST_CASE("native bootstrap refuses executable runtime content data and language
 TEST_CASE("native bootstrap verifies resolved options and profiles not only the offer",
           "[online-native-bootstrap]") {
     const bool hostFirst = GENERATE(false, true);
-    auto network = std::make_unique<Network>();
+    const auto network = std::make_unique<Network>();
     network->configure();
     network->start();
     PlayOptions different;
     different.position = Vec3{1, 2, 3};
-    auto guest = network->setup(2, different);
+    const auto guest = network->setup(2, different);
     if (!hostFirst) {
         REQUIRE(network->clients[2]->session.confirmNativeSetup(guest->digest()));
     }
@@ -423,7 +423,7 @@ TEST_CASE("native bootstrap preserves exact reliable packets under congestion",
           "[online-native-bootstrap]") {
     const u8 blockedKind = GENERATE(u8{0}, u8{1}, u8{2}, u8{3});
     CAPTURE(blockedKind);
-    auto network = std::make_unique<Network>();
+    const auto network = std::make_unique<Network>();
     network->configure();
     std::vector<u8> blocked;
     u32 attempts = 0;
@@ -475,7 +475,7 @@ TEST_CASE("native bootstrap is bounded strict and scoped to the authenticated ro
           "[online-native-bootstrap]") {
     const u32 mutation = GENERATE(0U, 1U, 2U, 3U, 4U, 5U, 6U, 7U);
     CAPTURE(mutation);
-    auto network = std::make_unique<Network>();
+    const auto network = std::make_unique<Network>();
     network->configure();
     network->start();
     auto bytes = network->packet(1, 0);
@@ -512,7 +512,7 @@ TEST_CASE("native bootstrap is bounded strict and scoped to the authenticated ro
 
 TEST_CASE("native bootstrap retains early offer and accepts only identical duplicates",
           "[online-native-bootstrap]") {
-    auto network = std::make_unique<Network>();
+    const auto network = std::make_unique<Network>();
     network->configure();
     network->clients[2]->service.holdStart = true;
     network->start();
@@ -549,7 +549,7 @@ TEST_CASE("native bootstrap retains early offer and accepts only identical dupli
 TEST_CASE("online bootstrap cannot start an unconfigured peer or silently downgrade",
           "[online-native-bootstrap]") {
     const bool nativeHost = GENERATE(false, true);
-    auto network = std::make_unique<Network>();
+    const auto network = std::make_unique<Network>();
     REQUIRE(network->clients[nativeHost ? 1 : 2]->session.configureNative(
         identity(), nativeHost ? std::optional{OnlineSession::NativeRules{}} : std::nullopt));
     const auto unconfigured = nativeHost ? u8{2} : u8{1};
@@ -570,7 +570,7 @@ TEST_CASE("online bootstrap cannot start an unconfigured peer or silently downgr
 
 TEST_CASE("native bootstrap authenticates explicit development scene identifiers",
           "[online-native-bootstrap]") {
-    auto network = std::make_unique<Network>();
+    const auto network = std::make_unique<Network>();
     auto rules = OnlineSession::NativeRules{};
     rules.scene = 7 * 256 + 2;
     network->configure(rules);
@@ -587,7 +587,7 @@ TEST_CASE("native bootstrap authenticates explicit development scene identifiers
 
 TEST_CASE("native bootstrap refuses invalid setup contracts and late reconfiguration",
           "[online-native-bootstrap]") {
-    auto network = std::make_unique<Network>();
+    const auto network = std::make_unique<Network>();
     auto invalid = identity();
     invalid.runtime.clear();
     CHECK_FALSE(
@@ -620,7 +620,7 @@ TEST_CASE("native bootstrap missing confirmation and disconnected peers fail clo
           "[online-native-bootstrap]") {
     const u32 failure = GENERATE(0U, 1U, 2U);
     CAPTURE(failure);
-    auto network = std::make_unique<Network>();
+    const auto network = std::make_unique<Network>();
     network->configure();
     network->start();
     if (failure == 1) {

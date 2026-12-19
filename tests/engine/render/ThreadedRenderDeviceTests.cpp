@@ -150,7 +150,7 @@ private:
 
 TEST_CASE("a blocked render worker cannot block fixed updates or queue stale frames",
           "[threaded-render][timing]") {
-    auto control = std::make_shared<Control>();
+    const auto control = std::make_shared<Control>();
     control->blocked = true;
     SECTION("blocked swapchain acquisition") {}
     SECTION("blocked V-Sync presentation") {
@@ -190,7 +190,7 @@ TEST_CASE("a blocked render worker cannot block fixed updates or queue stale fra
 
 TEST_CASE("render packets own uploads geometry auxiliary textures and post-processing order",
           "[threaded-render]") {
-    auto control = std::make_shared<Control>();
+    const auto control = std::make_shared<Control>();
     {
         ThreadedRenderDevice device(std::make_unique<Backend>(control), {800, 600});
         std::array<u8, 4> pixels{20, 30, 40, 255};
@@ -248,12 +248,12 @@ TEST_CASE("render packets own uploads geometry auxiliary textures and post-proce
 }
 
 TEST_CASE("streamed texture updates survive a skipped swapchain frame", "[threaded-render]") {
-    auto control = std::make_shared<Control>();
+    const auto control = std::make_shared<Control>();
     control->skip = true;
     ThreadedRenderDevice device(std::make_unique<Backend>(control), {800, 600});
     const std::array<u8, 4> original{0, 0, 0, 255};
     const std::array<u8, 4> latest{100, 50, 25, 255};
-    auto texture = device.createTexture({1, 1}, original);
+    const auto texture = device.createTexture({1, 1}, original);
     REQUIRE(device.beginFrame());
     device.updateTexture(*texture, latest);
     device.endFrame();
@@ -272,7 +272,7 @@ TEST_CASE("streamed texture updates survive a skipped swapchain frame", "[thread
 
 TEST_CASE("the backend is handed from the application thread to the worker that drives it",
           "[threaded-render][renderer]") {
-    auto control = std::make_shared<Control>();
+    const auto control = std::make_shared<Control>();
     {
         ThreadedRenderDevice device(std::make_unique<Backend>(control), {800, 600});
         REQUIRE(device.beginFrame());
@@ -289,7 +289,7 @@ TEST_CASE("the backend is handed from the application thread to the worker that 
 
 TEST_CASE("render worker failures reach the application without hanging a barrier",
           "[threaded-render]") {
-    auto control = std::make_shared<Control>();
+    const auto control = std::make_shared<Control>();
     control->fail = true;
     ThreadedRenderDevice device(std::make_unique<Backend>(control), {800, 600});
     REQUIRE(device.beginFrame());
@@ -300,7 +300,7 @@ TEST_CASE("render worker failures reach the application without hanging a barrie
 
 TEST_CASE("recording validates frame and texture ownership and skips minimized windows",
           "[threaded-render]") {
-    auto control = std::make_shared<Control>();
+    const auto control = std::make_shared<Control>();
     ThreadedRenderDevice device(std::make_unique<Backend>(control), {0, 0});
     CHECK_FALSE(device.beginFrame());
     device.setFramebufferSize({640, 448});

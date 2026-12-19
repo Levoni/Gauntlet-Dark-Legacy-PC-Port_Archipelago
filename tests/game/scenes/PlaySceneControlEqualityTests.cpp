@@ -248,7 +248,7 @@ struct Fixture {
 
 TEST_CASE("native root control equality survives one to eight corrected scene steps",
           "[play-scene-control-equality][assets]") {
-    auto fixture = std::make_unique<Fixture>();
+    const auto fixture = std::make_unique<Fixture>();
     PlayScene::LocalSnapshot before;
     REQUIRE(fixture->scene.saveLocal(before));
     REQUIRE(fixture->scene.matchesLocalControl(before));
@@ -293,8 +293,8 @@ TEST_CASE("native root control equality survives one to eight corrected scene st
 
 TEST_CASE("native root control comparisons reject empty foreign and reopened owners",
           "[play-scene-control-equality][assets]") {
-    auto fixture = std::make_unique<Fixture>();
-    auto foreign = std::make_unique<Fixture>();
+    const auto fixture = std::make_unique<Fixture>();
+    const auto foreign = std::make_unique<Fixture>();
     PlayScene::LocalSnapshot saved;
     PlayScene::LocalSnapshot empty;
     CHECK_FALSE(fixture->scene.matchesLocalControl(empty));

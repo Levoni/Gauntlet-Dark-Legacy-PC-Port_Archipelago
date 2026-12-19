@@ -481,7 +481,7 @@ bool Generators::commitRestore(Prepared&& prepared) {
     if (!canCommit(prepared)) {
         return false;
     }
-    auto data = std::move(prepared.m_data);
+    const auto data = std::move(prepared.m_data);
     ++m_localEpoch;
     m_sim.generators = std::move(data->generators);
     for (usize index = 0; index < m_sim.bodies.size(); ++index) {
@@ -539,7 +539,7 @@ bool Generators::loadBodies(RenderDevice& device, Enemies& enemies, s32 kind,
     if (kind >= 0 && !enemies.loadKind(kind)) {
         return false;
     }
-    for (auto& cached : m_bodyCache) {
+    for (const auto& cached : m_bodyCache) {
         if (cached->kind == kind) {
             cached->textures.restoreClock({});
             m_sim.bodies.push_back(cached.get());

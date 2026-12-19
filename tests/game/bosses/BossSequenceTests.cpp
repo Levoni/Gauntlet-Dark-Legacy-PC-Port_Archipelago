@@ -384,7 +384,7 @@ TEST_CASE("native boss victory completes on clip time with stalled stopped or ab
             CAPTURE(deviceMode);
             AudioMixer mixer(48000);
             SoundPlayer output(mixer);
-            auto fixture = std::make_unique<Fixture>();
+            const auto fixture = std::make_unique<Fixture>();
             fixture->loadLevel();
             const auto root = test::scratchDirectory("boss-victory-logical-speech");
             const std::array<test::NativeSoundSample, 1> samples{
