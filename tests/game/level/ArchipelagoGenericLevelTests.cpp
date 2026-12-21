@@ -159,8 +159,7 @@ TEST_CASE("another player's item at a legend item spot shows the generic model",
           "[archipelago][generic-item][levelworld][assets]") {
     const auto root = realRoot();
     const ScopedGenericItemArtRootForTest art(GDL_TEST_ARCHIPELAGO_ART_DIR);
-    const GenericLevel g3(root, "G3", 1077, "Key", kOther,
-                          ArchipelagoClient::kLegendRandomizationKey);
+    const GenericLevel g3(root, "G3", 1077, "Key", kOther);
     CHECK(g3.record(kCemetaryLegend) == "ARCHIPELAGO");
 }
 

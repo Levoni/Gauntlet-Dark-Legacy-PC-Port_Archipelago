@@ -23,8 +23,8 @@ struct ModeClient {
 };
 
 bool allOff(const ProgressionAccess& access) {
-    return !access.levelUnlocks && !access.realmUnlocks && !access.shards &&
-           access.realmMask == 0 && access.shardMask == 0 && access.levelMask == 0;
+    return !access.shards && access.realmMask == 0 && access.shardMask == 0 &&
+           access.levelMask == 0;
 }
 
 void option(std::string_view key, const std::string& json) {
@@ -33,41 +33,61 @@ void option(std::string_view key, const std::string& json) {
 
 } // namespace
 
-TEST_CASE("progression toggles read booleans and 0/1 integers", "[archipelago][progression]") {
+TEST_CASE("unlock gating is on for a whole Archipelago session whatever the slot data says",
+          "[archipelago][progression]") {
+    const ModeClient mode;
+    CHECK(ArchipelagoClient::progression().levelUnlocks);
+    CHECK(ArchipelagoClient::progression().realmUnlocks);
+    // The retired options have no handler any more: they are rejected and change nothing.
+    CHECK_FALSE(ArchipelagoClient::ingestSlotOptionForTest("level_unlock_items", "false"));
+    CHECK_FALSE(ArchipelagoClient::ingestSlotOptionForTest("realm_unlock_items", "0"));
+    CHECK_FALSE(ArchipelagoClient::ingestSlotOptionForTest("legend_randomization", "false"));
+    CHECK(ArchipelagoClient::progression().levelUnlocks);
+    CHECK(ArchipelagoClient::progression().realmUnlocks);
+}
+
+TEST_CASE("unlock gating is off outside Archipelago mode", "[archipelago][progression]") {
+    const ModeClient mode(false);
+    CHECK_FALSE(ArchipelagoClient::progression().levelUnlocks);
+    CHECK_FALSE(ArchipelagoClient::progression().realmUnlocks);
+    ArchipelagoClient::resetSessionForTest();
+    CHECK_FALSE(ArchipelagoClient::progression().levelUnlocks);
+    CHECK_FALSE(ArchipelagoClient::progression().realmUnlocks);
+}
+
+TEST_CASE("the shard toggle reads booleans and 0/1 integers", "[archipelago][progression]") {
     const ModeClient mode;
     CHECK(allOff(ArchipelagoClient::progression()));
-    option(ArchipelagoClient::kLevelUnlockItemsKey, "true");
-    CHECK(ArchipelagoClient::progression().levelUnlocks);
-    option(ArchipelagoClient::kRealmUnlockItemsKey, "1");
-    CHECK(ArchipelagoClient::progression().realmUnlocks);
     option(ArchipelagoClient::kShardRandomizationKey, "2"); // any non-zero integer is on
     CHECK(ArchipelagoClient::progression().shards);
     option(ArchipelagoClient::kShardRandomizationKey, "0");
     CHECK_FALSE(ArchipelagoClient::progression().shards);
-    option(ArchipelagoClient::kLevelUnlockItemsKey, "false");
-    CHECK_FALSE(ArchipelagoClient::progression().levelUnlocks);
+    option(ArchipelagoClient::kShardRandomizationKey, "true");
+    CHECK(ArchipelagoClient::progression().shards);
+    option(ArchipelagoClient::kShardRandomizationKey, "false");
+    CHECK_FALSE(ArchipelagoClient::progression().shards);
 }
 
 TEST_CASE("malformed toggle values are treated as off", "[archipelago][progression]") {
     const ModeClient mode;
     for (const char* bad : {"\"yes\"", "not json", "1.5", "[]", "null", ""}) {
-        option(ArchipelagoClient::kLevelUnlockItemsKey, "true");
-        option(ArchipelagoClient::kLevelUnlockItemsKey, bad);
+        option(ArchipelagoClient::kShardRandomizationKey, "true");
+        option(ArchipelagoClient::kShardRandomizationKey, bad);
         INFO("value " << bad);
-        CHECK_FALSE(ArchipelagoClient::progression().levelUnlocks);
+        CHECK_FALSE(ArchipelagoClient::progression().shards);
     }
 }
 
 TEST_CASE("everything is off unless Archipelago mode is selected", "[archipelago][progression]") {
     ModeClient mode(false);
-    option(ArchipelagoClient::kLevelUnlockItemsKey, "true");
-    option(ArchipelagoClient::kRealmUnlockItemsKey, "true");
     option(ArchipelagoClient::kShardRandomizationKey, "true");
     ArchipelagoClient::ingestItemReceivedForTest(1102);
     CHECK(allOff(ArchipelagoClient::progression()));
+    CHECK_FALSE(ArchipelagoClient::progression().levelUnlocks);
+    CHECK_FALSE(ArchipelagoClient::progression().realmUnlocks);
     mode.client.setArchipelagoModeSelected(true);
-    CHECK(ArchipelagoClient::progression().levelOwned(7, 0));
-    CHECK(ArchipelagoClient::progression().levelUnlocks); // it was recorded, just hidden
+    CHECK(ArchipelagoClient::progression().levelOwned(7, 0)); // it was recorded, just hidden
+    CHECK(ArchipelagoClient::progression().levelUnlocks);
 }
 
 TEST_CASE("with no active client everything is off", "[archipelago][progression]") {
@@ -93,7 +113,6 @@ TEST_CASE("received unlock items are owned until the next connection clears them
     CHECK(access.shardMask == (1U << 2));
     CHECK(access.revision > before);
 
-    option(ArchipelagoClient::kLevelUnlockItemsKey, "true");
     ArchipelagoClient::ingestItemClearForTest(); // the start of the next connection
     access = ArchipelagoClient::progression();
     CHECK(allOff(access));
@@ -101,7 +120,7 @@ TEST_CASE("received unlock items are owned until the next connection clears them
 
 TEST_CASE("shutdown forgets options and items", "[archipelago][progression]") {
     ModeClient mode;
-    option(ArchipelagoClient::kRealmUnlockItemsKey, "true");
+    option(ArchipelagoClient::kShardRandomizationKey, "true");
     ArchipelagoClient::ingestItemReceivedForTest(1096);
     mode.client.shutdown();
     CHECK(allOff(ArchipelagoClient::progression()));
@@ -304,8 +323,7 @@ TEST_CASE("mirror shard locations are never scouted or item-swapped",
     for (const std::string_view key :
          {ArchipelagoClient::kChestRandomizationKey,
           ArchipelagoClient::kGargoyleKeyRandomizationKey,
-          ArchipelagoClient::kLegendRandomizationKey, ArchipelagoClient::kBarrelRandomizationKey,
-          ArchipelagoClient::kShardRandomizationKey}) {
+          ArchipelagoClient::kBarrelRandomizationKey, ArchipelagoClient::kShardRandomizationKey}) {
         option(key, "true");
     }
     ArchipelagoClient::ingestValidLocationsForTest(

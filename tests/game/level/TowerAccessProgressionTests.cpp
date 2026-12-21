@@ -58,7 +58,6 @@ struct Seed {
 TEST_CASE("realm unlock items replace the crystal gate",
           "[game][world][tower-access][archipelago]") {
     const Seed seed;
-    Seed::on(ArchipelagoClient::kRealmUnlockItemsKey);
     std::vector<ClassProgress> party(1);
     party[0].crystals[kTownGate] = 15;
     REQUIRE_FALSE(TowerAccess{party}.worldOpen(kTown)); // the crystals no longer count
@@ -74,7 +73,6 @@ TEST_CASE("realm unlock items replace the crystal gate",
 TEST_CASE("a Sumner and a finished count do not bypass realm unlock items",
           "[game][world][tower-access][archipelago]") {
     const Seed seed;
-    Seed::on(ArchipelagoClient::kRealmUnlockItemsKey);
     std::vector<CharacterSave> party(1);
     party[0].character = kSumnerClass;
     party[0].progress().crystals[kTownGate] = -1;
@@ -83,21 +81,9 @@ TEST_CASE("a Sumner and a finished count do not bypass realm unlock items",
     REQUIRE(TowerAccess{std::span<const CharacterSave>{party}}.worldOpen(kTown));
 }
 
-TEST_CASE("with the realm option off the crystal gate is unchanged",
-          "[game][world][tower-access][archipelago]") {
-    const Seed seed;
-    Seed::own(kTownRealmItem); // owned, but the seed did not turn the option on
-    std::vector<ClassProgress> party(1);
-    party[0].crystals[kTownGate] = 14;
-    REQUIRE_FALSE(TowerAccess{party}.worldOpen(kTown));
-    party[0].crystals[kTownGate] = 15;
-    REQUIRE(TowerAccess{party}.worldOpen(kTown));
-}
-
 TEST_CASE("start markers follow the realm unlock items",
           "[game][world][tower-access][archipelago]") {
     const Seed seed;
-    Seed::on(ArchipelagoClient::kRealmUnlockItemsKey);
     const std::vector<ClassProgress> party(1);
     REQUIRE(TowerAccess{party}.startMarker(1) == 0); // marker 1 stands among the town's portals
     Seed::own(kTownRealmItem);
@@ -107,7 +93,6 @@ TEST_CASE("start markers follow the realm unlock items",
 TEST_CASE("level unlock items replace the beaten chain, even for the first portal",
           "[game][world][tower-access][archipelago]") {
     const Seed seed;
-    Seed::on(ArchipelagoClient::kLevelUnlockItemsKey);
     std::vector<ClassProgress> party(1);
     const auto access = [&] { return TowerAccess{party}; };
     REQUIRE_FALSE(access().portalOpen(kTown, 0));
@@ -120,21 +105,9 @@ TEST_CASE("level unlock items replace the beaten chain, even for the first porta
     REQUIRE_FALSE(access().portalOpen(kTown, 1));
 }
 
-TEST_CASE("with the level option off the beaten chain is unchanged",
-          "[game][world][tower-access][archipelago]") {
-    const Seed seed;
-    Seed::own(kCemeteryItem);
-    std::vector<ClassProgress> party(1);
-    REQUIRE(TowerAccess{party}.portalOpen(kTown, 0));
-    REQUIRE_FALSE(TowerAccess{party}.portalOpen(kTown, 2));
-    party[0].levels.recordBeaten(kTown, 1);
-    REQUIRE(TowerAccess{party}.portalOpen(kTown, 2));
-}
-
 TEST_CASE("temple, underworld and battlefield portals still want their realm open",
           "[game][world][tower-access][archipelago]") {
     const Seed seed;
-    Seed::on(ArchipelagoClient::kLevelUnlockItemsKey);
     std::vector<ClassProgress> party(1);
     Seed::own(kTempleFirstItem);
     Seed::own(kTrenchesItem);
@@ -189,7 +162,6 @@ TEST_CASE("the shard option being off does not move the temple off the session s
 TEST_CASE("an underworld level item still wants shards 1 to 9 and the twelve runes",
           "[game][world][tower-access][archipelago]") {
     const Seed seed;
-    Seed::on(ArchipelagoClient::kLevelUnlockItemsKey);
     std::vector<ClassProgress> party(1);
     Seed::ownShards(9); // the session owns shards 1 to 9, with the shard option off
     party[0].relics.runes = TowerAccess::kUnderworldRunes;
@@ -208,7 +180,6 @@ TEST_CASE("an underworld level item still wants shards 1 to 9 and the twelve run
 TEST_CASE("level and shard options together: the temple portal wants the shard items",
           "[game][world][tower-access][archipelago]") {
     const Seed seed;
-    Seed::on(ArchipelagoClient::kLevelUnlockItemsKey);
     Seed::on(ArchipelagoClient::kShardRandomizationKey);
     std::vector<ClassProgress> party(1);
     party[0].relics.shards = TowerAccess::kTempleShards; // earned: ignored
@@ -238,7 +209,6 @@ TEST_CASE("shard items open the underworld only with the twelve runes too",
 TEST_CASE("a level without an unlock item keeps the vanilla chain",
           "[game][world][tower-access][archipelago]") {
     const Seed seed;
-    Seed::on(ArchipelagoClient::kLevelUnlockItemsKey);
     std::vector<ClassProgress> party(1);
     REQUIRE(TowerAccess{party}.portalOpen(TowerAccess::kTowerWorld, 0)); // a first portal stands
     REQUIRE_FALSE(
@@ -278,7 +248,6 @@ TEST_CASE("start markers follow the shard items", "[game][world][tower-access][a
 TEST_CASE("a multi-character party shares the realm unlock item",
           "[game][world][tower-access][archipelago]") {
     const Seed seed;
-    Seed::on(ArchipelagoClient::kRealmUnlockItemsKey);
     std::vector<ClassProgress> party(2);
     party[0].crystals[kTownGate] = 15; // enough, but the option replaces the crystals
     REQUIRE_FALSE(TowerAccess{party}.worldOpen(kTown));
@@ -291,7 +260,6 @@ TEST_CASE("a multi-character party shares the realm unlock item",
 // Fails against the pre-item TowerAccess (the realm item and shard items would be ignored).
 TEST_CASE("realm and shard options do not interfere", "[game][world][tower-access][archipelago]") {
     const Seed seed;
-    Seed::on(ArchipelagoClient::kRealmUnlockItemsKey);
     Seed::on(ArchipelagoClient::kShardRandomizationKey);
     const std::vector<ClassProgress> party(1);
     Seed::own(kTownRealmItem);

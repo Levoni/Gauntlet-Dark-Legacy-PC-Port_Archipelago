@@ -177,7 +177,7 @@ TEST_CASE("another player's item at a gargoyle key spot leaves the statue progre
 TEST_CASE("another player's item at a legend item spot leaves the legend progress alone",
           "[pickups][archipelago][generic-item][location-check][legend][assets]") {
     const ScopedGenericItemArtRootForTest art(GDL_TEST_ARCHIPELAGO_ART_DIR);
-    FloorLocation g3("G3", 1077, "Key", kOther, ArchipelagoClient::kLegendRandomizationKey);
+    FloorLocation g3("G3", 1077, "Key", kOther);
     const usize item = g3.pickupOf(kCemetaryLegend);
     REQUIRE(g3.world.placedItems().item(item).name == "ARCHIPELAGO");
     CHECK(g3.collectAt(item));

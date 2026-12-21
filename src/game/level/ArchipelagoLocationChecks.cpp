@@ -11,18 +11,19 @@ namespace gdl::game {
 
 namespace {
 // Mirrors ArchipelagoClient::forEachLevelLocation: a toggle-gated type must have its toggle on;
-// runestones have no toggle (valid-locations membership is their only gate). Beat/crystal/shard
-// locations do not flow through this resolver. Unknown/other types are not sent here.
+// runestones and legends have no toggle (valid-locations membership is their only gate).
+// Beat/crystal/shard locations do not flow through this resolver. Unknown/other types are not
+// sent here.
 bool typeRandomizationOn(const archipelago::ArchipelagoClient& client,
                          const archipelago::LocationInfo& location) {
     using namespace archipelago;
     switch (location.type) {
     case kLocationTypeChest: return client.chestRandomization();
     case kLocationTypeBarrel: return client.barrelRandomization();
-    case kLocationTypeLegend: return client.legendRandomization();
     case kLocationTypeGargoyleKey:
     case kLocationTypeGargoyleBoss: return client.gargoyleKeyRandomization();
-    case kLocationTypeRunestone: return true; // no separate toggle
+    case kLocationTypeRunestone:
+    case kLocationTypeLegend: return true; // no separate toggle
     default: return false;
     }
 }

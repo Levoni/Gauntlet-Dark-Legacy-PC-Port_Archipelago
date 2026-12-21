@@ -72,8 +72,8 @@ void TowerAccess::add(const ClassProgress& progress, bool sumner) {
 }
 
 /** Whether the party meets a crystal gate: a Sumner, a count marked complete, or the most
- * anyone holds reaching what the gate wants (towerLevelStatus, then the best). With the
- * seed's realm option on, only the gate's realm-unlock item opens it. */
+ * anyone holds reaching what the gate wants (towerLevelStatus, then the best). In an
+ * Archipelago session only the gate's realm-unlock item opens it. */
 bool TowerAccess::gateMet(s32 gate, const archipelago::ProgressionAccess& items) const {
     // The range check keeps out-of-range gates on the crystal rule (and shut).
     if (gate < 0 || static_cast<usize>(gate) >= m_crystals.size()) {

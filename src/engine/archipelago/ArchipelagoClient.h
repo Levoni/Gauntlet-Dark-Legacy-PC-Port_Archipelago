@@ -261,10 +261,9 @@ public:
      * the program. */
     static const LocationInfo* findLocationById(int64_t locationId);
 
-    /** Slot data keys of the three progression toggles. Each value is a JSON boolean or an
-     * integer where non-zero means on. Anything else, or no value, means off. */
-    static constexpr std::string_view kLevelUnlockItemsKey = "level_unlock_items";
-    static constexpr std::string_view kRealmUnlockItemsKey = "realm_unlock_items";
+    /** Slot data key of the shard toggle (logged for support only). The value is a JSON boolean
+     * or an integer where non-zero means on. Anything else, or no value, means off. The level
+     * unlock, realm unlock, and legend toggles are not read: the server always places those. */
     static constexpr std::string_view kShardRandomizationKey = "shard_item_randomization";
 
     /** Slot data key for the gargoyle key location randomization toggle. Same encoding as the
@@ -273,15 +272,9 @@ public:
      * scouting and in-level replacement. */
     static constexpr std::string_view kGargoyleKeyRandomizationKey = "gargoyle_key_randomization";
 
-    /** Slot data key for the legend item location randomization toggle. Same encoding as the
-     * other toggles (JSON boolean or non-zero integer); absent/invalid means off. Like the
-     * gargoyle key toggle it does not feed ProgressionState: it only gates legend item
-     * scouting and in-level replacement. */
-    static constexpr std::string_view kLegendRandomizationKey = "legend_randomization";
-
     /** Slot data key for the barrel item location randomization toggle. Same encoding as the
      * other toggles (JSON boolean or non-zero integer); absent/invalid means off. Like the
-     * gargoyle key and legend toggles it does not feed ProgressionState: it only gates barrel
+     * gargoyle key toggle it does not feed ProgressionState: it only gates barrel
      * location scouting and in-level replacement. */
     static constexpr std::string_view kBarrelRandomizationKey = "barrel_randomization";
 
@@ -442,9 +435,6 @@ public:
 
     /** Whether the seed turned on gargoyle key location randomization. Thread-safe. */
     bool gargoyleKeyRandomization() const;
-
-    /** Whether the seed turned on legend item location randomization. Thread-safe. */
-    bool legendRandomization() const;
 
     /** Whether the seed turned on barrel item location randomization. Thread-safe. */
     bool barrelRandomization() const;
@@ -628,7 +618,6 @@ private:
     std::unordered_set<int64_t> m_validLocations;
     bool m_validReceived = false; // guarded by m_validMutex
     std::atomic<bool> m_gargoyleKeyRandomization{false}; // network-written, read anywhere
-    std::atomic<bool> m_legendRandomization{false};      // network-written, read anywhere
     std::atomic<bool> m_barrelRandomization{false};      // network-written, read anywhere
     std::atomic<bool> m_chestRandomization{false};       // network-written, read anywhere
 
@@ -705,11 +694,8 @@ private:
     void noteLocalObtain(int64_t locationId);
     static void onItemClear();
     static void onValidLocations(const std::string& json);
-    static void onLevelUnlockOption(const std::string& json);
-    static void onRealmUnlockOption(const std::string& json);
     static void onShardOption(const std::string& json);
     static void onGargoyleKeyOption(const std::string& json);
-    static void onLegendOption(const std::string& json);
     static void onBarrelOption(const std::string& json);
     static void onChestOption(const std::string& json);
     // The handler for a progression toggle's slot data key, or nullptr for an unknown key. The

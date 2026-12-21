@@ -118,7 +118,7 @@ A character slot written by an Archipelago game is marked as an Archipelago save
 ### Unchanged
 
 - **FR-025** Outside Archipelago mode, mirror-shard awarding and reading is unchanged (`BossSequence.cpp:259-261` awards per standing player; readers use `Relics::shards`).
-- **FR-026** `realm_unlock_items` and `level_unlock_items` keep their current option-gated behavior, with their options on, off, or absent. Their masks and flags are cleared and re-applied by the same Connected-packet reset as today; this spec changes nothing for them.
+- **FR-026** `realm_unlock_items` and `level_unlock_items` keep their current option-gated behavior, with their options on, off, or absent. *(Superseded by GAUNTLETDA-11: the client no longer reads these options; an Archipelago session always gates on the unlock items.)* Their masks and flags are cleared and re-applied by the same Connected-packet reset as today; this spec changes nothing for them.
 - **FR-027** Item ids, location ids, names, the shard location table, and the generators are unchanged: all ten shard items (1084–1093) and all ten shard locations (25508–25517) stay in the pool (`tools/archipelago/gen_archipelago_items.py:255`, `tools/archipelago/gen_archipelago_locations.py:241-250`).
 
 ## 7. Data & State Model

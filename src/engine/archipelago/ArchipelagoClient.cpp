@@ -344,10 +344,8 @@ bool ArchipelagoClient::init(const std::string& gameName, const std::string& ser
         // Authenticated. Handlers are registered here because shutdown() clears them.
         m_session->registerSlotData(std::string(kValidLocationsKey),
                                     ArchipelagoClient::onValidLocations);
-        for (const std::string_view key :
-             {kLevelUnlockItemsKey, kRealmUnlockItemsKey, kShardRandomizationKey,
-              kGargoyleKeyRandomizationKey, kLegendRandomizationKey, kBarrelRandomizationKey,
-              kChestRandomizationKey}) {
+        for (const std::string_view key : {kShardRandomizationKey, kGargoyleKeyRandomizationKey,
+                                           kBarrelRandomizationKey, kChestRandomizationKey}) {
             m_session->registerSlotData(std::string(key), optionHandler(key));
         }
 
@@ -439,10 +437,6 @@ bool ArchipelagoClient::gargoyleKeyRandomization() const {
     return m_gargoyleKeyRandomization.load();
 }
 
-bool ArchipelagoClient::legendRandomization() const {
-    return m_legendRandomization.load();
-}
-
 bool ArchipelagoClient::barrelRandomization() const {
     return m_barrelRandomization.load();
 }
@@ -460,15 +454,14 @@ std::set<int64_t> ArchipelagoClient::scoutableLocationIds() const {
     std::set<int64_t> ids;
     const bool chestsOn = m_chestRandomization.load();
     const bool keysOn = m_gargoyleKeyRandomization.load();
-    const bool legendsOn = m_legendRandomization.load();
     const bool barrelsOn = m_barrelRandomization.load();
     const std::scoped_lock lock(m_validMutex);
     for (const auto& [name, info] : kLocationNameToId) {
         const bool swappable =
             (chestsOn && info.type == kLocationTypeChest) || info.type == kLocationTypeRunestone ||
+            info.type == kLocationTypeLegend ||
             (keysOn &&
              (info.type == kLocationTypeGargoyleKey || info.type == kLocationTypeGargoyleBoss)) ||
-            (legendsOn && info.type == kLocationTypeLegend) ||
             (barrelsOn && info.type == kLocationTypeBarrel);
         if (swappable && m_validLocations.contains(info.archipelagoId)) {
             ids.insert(info.archipelagoId);
@@ -836,12 +829,11 @@ std::string_view ArchipelagoClient::swapBlockedReason(int32_t type,
     switch (type) {
     case kLocationTypeChest:
         return m_chestRandomization.load() && listed ? "" : "chest not randomized";
-    case kLocationTypeRunestone: return listed ? "" : "not in this seed";
+    case kLocationTypeRunestone:
+    case kLocationTypeLegend: return listed ? "" : "not in this seed";
     case kLocationTypeGargoyleKey:
     case kLocationTypeGargoyleBoss:
         return m_gargoyleKeyRandomization.load() && listed ? "" : "gargoyle key not randomized";
-    case kLocationTypeLegend:
-        return m_legendRandomization.load() && listed ? "" : "legend not randomized";
     case kLocationTypeBarrel:
         return m_barrelRandomization.load() && listed ? "" : "barrel not randomized";
     default: return {}; // not a gated type: resolved as before
@@ -1018,7 +1010,6 @@ void ArchipelagoClient::onItemClear() {
     // the owned items are replayed one by one.
     self->m_progression.reset();
     self->m_gargoyleKeyRandomization.store(false);
-    self->m_legendRandomization.store(false);
     self->m_barrelRandomization.store(false);
     self->m_chestRandomization.store(false);
 }
@@ -1088,14 +1079,6 @@ void ArchipelagoClient::applyOption(ProgressionState::Option option, std::string
     log::info("Archipelago: Slot option '{}' is {}", key, on ? "on" : "off");
 }
 
-void ArchipelagoClient::onLevelUnlockOption(const std::string& json) {
-    applyOption(ProgressionState::Option::LevelUnlocks, kLevelUnlockItemsKey, json);
-}
-
-void ArchipelagoClient::onRealmUnlockOption(const std::string& json) {
-    applyOption(ProgressionState::Option::RealmUnlocks, kRealmUnlockItemsKey, json);
-}
-
 void ArchipelagoClient::onShardOption(const std::string& json) {
     applyOption(ProgressionState::Option::Shards, kShardRandomizationKey, json);
 }
@@ -1114,21 +1097,6 @@ void ArchipelagoClient::onGargoyleKeyOption(const std::string& json) {
     self->m_gargoyleKeyRandomization.store(on);
     log::info("Archipelago: Slot option '{}' is {}", kGargoyleKeyRandomizationKey,
               on ? "on" : "off");
-}
-
-void ArchipelagoClient::onLegendOption(const std::string& json) {
-    ArchipelagoClient* const self = globals().instance.load();
-    if (self == nullptr) {
-        return;
-    }
-    const std::optional<bool> enabled = parseToggle(json);
-    if (!enabled) {
-        log::warn("Archipelago: Slot data '{}' is not a boolean or 0/1; treated as off",
-                  kLegendRandomizationKey);
-    }
-    const bool on = enabled.value_or(false);
-    self->m_legendRandomization.store(on);
-    log::info("Archipelago: Slot option '{}' is {}", kLegendRandomizationKey, on ? "on" : "off");
 }
 
 void ArchipelagoClient::onBarrelOption(const std::string& json) {
@@ -1168,11 +1136,8 @@ void (*ArchipelagoClient::optionHandler(std::string_view key))(const std::string
         void (*handler)(const std::string&);
     };
     static constexpr auto kTable = std::to_array<Entry>({
-        {kLevelUnlockItemsKey, &ArchipelagoClient::onLevelUnlockOption},
-        {kRealmUnlockItemsKey, &ArchipelagoClient::onRealmUnlockOption},
         {kShardRandomizationKey, &ArchipelagoClient::onShardOption},
         {kGargoyleKeyRandomizationKey, &ArchipelagoClient::onGargoyleKeyOption},
-        {kLegendRandomizationKey, &ArchipelagoClient::onLegendOption},
         {kBarrelRandomizationKey, &ArchipelagoClient::onBarrelOption},
         {kChestRandomizationKey, &ArchipelagoClient::onChestOption},
     });
@@ -1256,6 +1221,10 @@ ProgressionAccess ArchipelagoClient::progression() {
     // the player chose, not from a slot option, so an outage or a seed that publishes no options
     // cannot hand shard answers back to the character saves (Spec FR-002).
     items.active = true;
+    // The server always places level and realm unlocks (in their vanilla locations when
+    // randomization is off), so every Archipelago session gates portals and doors on the items.
+    items.levelUnlocks = true;
+    items.realmUnlocks = true;
     return items;
 }
 
