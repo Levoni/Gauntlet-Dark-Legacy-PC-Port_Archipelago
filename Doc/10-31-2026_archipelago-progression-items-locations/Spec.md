@@ -1,5 +1,7 @@
 # Spec: Randomized Progression Items and Level/Crystal Completion Locations
 
+> **Superseded in part by GAUNTLETDA-11** (`Doc/12-21-2026_server-placed-unlocks-and-legends/`): the client no longer reads the `level_unlock_items` and `realm_unlock_items` options. In an Archipelago session portals and realm doors always require their unlock items; the server places them in their vanilla locations when randomization is off.
+
 Source intent: `intent.md` (same folder). Builds on `Doc/10-29-2026_archipelago-chest-item-swap/`.
 
 ## 1. Overview

@@ -543,8 +543,8 @@ void PartyPickups::announceUnlock(s32 realm, std::span<PlayerRuntime> players,
     if (realm <= 0 || static_cast<usize>(realm) >= kRealmCount) {
         return;
     }
-    // The realm's unlock item opens its door when the seed turns realm unlocks on, so there is
-    // no "gate opened" notice for reaching the crystal count.
+    // In an Archipelago session the realm's unlock item opens its door, so there is no
+    // "gate opened" notice for reaching the crystal count.
     if (archipelago::ArchipelagoClient::progression().realmUnlocks) {
         return;
     }

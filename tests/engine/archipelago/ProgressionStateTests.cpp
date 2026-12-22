@@ -94,21 +94,18 @@ TEST_CASE("a fresh state is off and empty", "[archipelago][progression]") {
     CHECK(state.access() == ProgressionAccess{});
 }
 
-TEST_CASE("options change the snapshot and bump the revision only when they change",
+TEST_CASE("the shard option changes the snapshot and bumps the revision only when it changes",
           "[archipelago][progression]") {
     ProgressionState state;
     const auto start = state.access().revision;
-    state.setOption(ProgressionState::Option::LevelUnlocks, true);
-    CHECK(state.access().levelUnlocks);
-    CHECK(state.access().revision == start + 1);
-    state.setOption(ProgressionState::Option::LevelUnlocks, true);
-    CHECK(state.access().revision == start + 1);
-    state.setOption(ProgressionState::Option::RealmUnlocks, true);
     state.setOption(ProgressionState::Option::Shards, true);
-    CHECK(state.access().realmUnlocks);
     CHECK(state.access().shards);
+    CHECK(state.access().revision == start + 1);
+    state.setOption(ProgressionState::Option::Shards, true);
+    CHECK(state.access().revision == start + 1);
     state.setOption(ProgressionState::Option::Shards, false);
     CHECK_FALSE(state.access().shards);
+    CHECK(state.access().revision == start + 2);
 }
 
 TEST_CASE("owned items land in the right masks", "[archipelago][progression]") {
@@ -144,14 +141,14 @@ TEST_CASE("ids outside the progression blocks are ignored", "[archipelago][progr
 
 TEST_CASE("clearItems keeps the options and reset clears both", "[archipelago][progression]") {
     ProgressionState state;
-    state.setOption(ProgressionState::Option::RealmUnlocks, true);
+    state.setOption(ProgressionState::Option::Shards, true);
     state.addItem(1094);
     state.clearItems();
-    CHECK(state.access().realmUnlocks);
+    CHECK(state.access().shards);
     CHECK_FALSE(state.access().realmOwned(1));
     state.addItem(1094);
     state.reset();
-    CHECK_FALSE(state.access().realmUnlocks);
+    CHECK_FALSE(state.access().shards);
     CHECK_FALSE(state.access().realmOwned(1));
     const auto settled = state.access().revision;
     state.reset(); // nothing changed

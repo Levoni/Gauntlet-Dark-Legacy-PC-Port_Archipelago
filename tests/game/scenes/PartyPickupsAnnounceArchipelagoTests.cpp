@@ -31,17 +31,13 @@ using gdl::archipelago::ArchipelagoClient;
 struct Seed {
     ArchipelagoClient client;
     std::vector<int64_t> detected;
-    explicit Seed(bool realmOption) {
+    Seed() {
         client.markActive();
         client.setArchipelagoModeSelected(true);
         ArchipelagoClient::ingestValidLocationsForTest(
             "[25501,25502,25503,25504,25505,25506,25507,25508]");
         ArchipelagoClient::setDetectionObserverForTest(
             [this](int64_t id) { detected.push_back(id); });
-        if (realmOption) {
-            REQUIRE(ArchipelagoClient::ingestSlotOptionForTest(
-                ArchipelagoClient::kRealmUnlockItemsKey, "true"));
-        }
     }
     ~Seed() { ArchipelagoClient::setDetectionObserverForTest({}); }
     Seed(const Seed&) = delete;
@@ -109,21 +105,10 @@ struct CrystalPickup {
     }
 };
 
-TEST_CASE("with realm unlocks off the crystal that completes a gate in a level announces it",
-          "[game][screens][pickups][archipelago][assets]") {
-    CrystalPickup::root(); // skips here, before the client exists
-    Seed seed(false);
-    CrystalPickup f;
-    f.collect();
-    CHECK(f.players[0].actor.save().progress().crystals[f.realm] == f.wanted);
-    CHECK(f.messages == std::vector<std::pair<std::string, usize>>{{"UNLOCKLEVEL", f.realm}});
-    CHECK(seed.detected == std::vector<int64_t>{static_cast<int64_t>(25500 + f.realm - 1)});
-}
-
-TEST_CASE("with realm unlocks on the crystal that completes a gate in a level stays quiet",
+TEST_CASE("the crystal that completes a gate in a level stays quiet",
           "[game][screens][pickups][archipelago][assets]") {
     CrystalPickup::root();
-    const Seed seed(true);
+    const Seed seed;
     CrystalPickup f;
     f.collect();
     // The crystal is still counted, but no "gate opened" scroll is queued and nothing is
@@ -134,10 +119,10 @@ TEST_CASE("with realm unlocks on the crystal that completes a gate in a level st
     CHECK(f.players[1].actor.save().progress().unlocked == 0);
 }
 
-TEST_CASE("with realm unlocks on the gate's crystal location is still detected",
+TEST_CASE("the gate's crystal location is still detected",
           "[game][screens][pickups][archipelago][assets]") {
     CrystalPickup::root();
-    Seed seed(true);
+    Seed seed;
     CrystalPickup f;
     f.collect();
     // Suppressing the announcement must not suppress the check (FR-020).

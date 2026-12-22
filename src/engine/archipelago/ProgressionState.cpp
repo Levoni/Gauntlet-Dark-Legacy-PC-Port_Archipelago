@@ -33,14 +33,8 @@ bool ProgressionAccess::realmOwned(int32_t gate) const {
 
 void ProgressionState::setOption(Option option, bool enabled) {
     const std::scoped_lock lock(m_mutex);
-    bool* flag = nullptr;
-    switch (option) {
-    case Option::LevelUnlocks: flag = &m_access.levelUnlocks; break;
-    case Option::RealmUnlocks: flag = &m_access.realmUnlocks; break;
-    case Option::Shards: flag = &m_access.shards; break;
-    }
-    if (flag != nullptr && *flag != enabled) {
-        *flag = enabled;
+    if (option == Option::Shards && m_access.shards != enabled) {
+        m_access.shards = enabled;
         ++m_access.revision;
     }
 }

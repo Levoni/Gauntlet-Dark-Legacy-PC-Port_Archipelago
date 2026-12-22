@@ -11,8 +11,11 @@ namespace gdl::archipelago {
  * (ArchipelagoClient::progression() returns a default one otherwise).
  */
 struct ProgressionAccess {
-    bool levelUnlocks = false; ///< slot option: level portals need their unlock items
-    bool realmUnlocks = false; ///< slot option: realm doors need their unlock items
+    // Level portals and realm doors need their unlock items. Never stored by ProgressionState:
+    // ArchipelagoClient::progression() sets both for every Archipelago session (the server
+    // always places these items), and they stay false outside one.
+    bool levelUnlocks = false;
+    bool realmUnlocks = false;
     // The world's `shard_item_randomization` slot option. Logged for support only; it must not
     // decide shard behaviour (Spec FR-003).
     bool shards = false;
@@ -36,7 +39,7 @@ struct ProgressionAccess {
 /** The mutable, mutex-guarded source of ProgressionAccess snapshots. */
 class ProgressionState {
 public:
-    enum class Option { LevelUnlocks, RealmUnlocks, Shards };
+    enum class Option { Shards };
 
     void setOption(Option option, bool enabled);
     /** Records an owned item. False for ids outside the progression blocks and for repeats. */

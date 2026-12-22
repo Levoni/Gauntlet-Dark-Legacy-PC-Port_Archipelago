@@ -100,17 +100,10 @@ TEST_CASE("with realm unlocks on the tower does not announce a reached crystal c
     players[0].actor.save().character = 6;
     players[0].actor.save().progress().crystals[kRealm] = needed;
 
-    SECTION("with the option off the count is announced as before") {
-        REQUIRE(PartyPickups::announceTowerUnlock(players, services));
-        CHECK(pages == std::vector<usize>{kRealm});
-    }
-    SECTION("with the option on the realm opens through its item and stays quiet") {
-        REQUIRE(ArchipelagoClient::ingestSlotOptionForTest(ArchipelagoClient::kRealmUnlockItemsKey,
-                                                           "true"));
-        CHECK_FALSE(PartyPickups::announceTowerUnlock(players, services));
-        CHECK(pages.empty());
-        CHECK(players[0].actor.save().progress().crystals[kRealm] == needed);
-    }
+    // The realm opens through its item, so the crystal count is not announced.
+    CHECK_FALSE(PartyPickups::announceTowerUnlock(players, services));
+    CHECK(pages.empty());
+    CHECK(players[0].actor.save().progress().crystals[kRealm] == needed);
 }
 
 TEST_CASE("every gate maps to location 25500 plus the gate, except the first",
@@ -263,7 +256,7 @@ TEST_CASE("a gargoyle key location swapped to a Key Ring reports its check when 
 
 TEST_CASE("a legend location swapped to a Key Ring reports its check when taken",
           "[pickups][archipelago][location-check][legend][assets]") {
-    FloorLocation g3("G3", 1077, "Key Ring", ArchipelagoClient::kLegendRandomizationKey);
+    FloorLocation g3("G3", 1077, "Key Ring");
     const usize item = g3.pickupOf(kCemetaryLegend);
     REQUIRE(g3.world.placedItems().item(item).name == "KEYRING");
     CHECK(g3.collectAt(item));

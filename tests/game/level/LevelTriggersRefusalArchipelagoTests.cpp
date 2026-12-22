@@ -66,23 +66,6 @@ struct FieldFixture {
     }
 };
 
-TEST_CASE("with realm unlocks off a short crystal door still refuses for crystals",
-          "[game][world][level-triggers][archipelago]") {
-    ArchipelagoClient client;
-    client.markActive();
-    client.setArchipelagoModeSelected(true);
-    REQUIRE(ArchipelagoClient::ingestSlotOptionForTest(ArchipelagoClient::kLevelUnlockItemsKey,
-                                                       "true")); // another option, not realms
-
-    FieldFixture f;
-    f.step(FieldFixture::party(3));
-    const std::vector<TriggerRefusal> refusals = f.triggers.takeRefusals();
-    REQUIRE(refusals.size() == 1);
-    CHECK(refusals[0].id == kTownGate);
-    CHECK(refusals[0].crystals);
-    CHECK_FALSE(f.triggers.trigger(0).fired);
-}
-
 TEST_CASE("with no client the crystal refusal is the vanilla one",
           "[game][world][level-triggers][archipelago]") {
     FieldFixture f;
@@ -90,13 +73,11 @@ TEST_CASE("with no client the crystal refusal is the vanilla one",
     CHECK(f.triggers.takeRefusals().size() == 1);
 }
 
-TEST_CASE("with realm unlocks on a short visitor is not told it needs crystals",
+TEST_CASE("a short visitor is not told it needs crystals",
           "[game][world][level-triggers][archipelago]") {
     ArchipelagoClient client;
     client.markActive();
     client.setArchipelagoModeSelected(true);
-    REQUIRE(ArchipelagoClient::ingestSlotOptionForTest(ArchipelagoClient::kRealmUnlockItemsKey,
-                                                       "true"));
 
     FieldFixture f;
     const auto party = FieldFixture::party(3);
@@ -109,13 +90,11 @@ TEST_CASE("with realm unlocks on a short visitor is not told it needs crystals",
     CHECK(f.collision.solid(6));
 }
 
-TEST_CASE("with realm unlocks on enough crystals without the item neither admit nor refuse",
+TEST_CASE("enough crystals without the item neither admit nor refuse",
           "[game][world][level-triggers][archipelago]") {
     ArchipelagoClient client;
     client.markActive();
     client.setArchipelagoModeSelected(true);
-    REQUIRE(ArchipelagoClient::ingestSlotOptionForTest(ArchipelagoClient::kRealmUnlockItemsKey,
-                                                       "true"));
 
     FieldFixture f;
     const auto party = FieldFixture::party(15);
@@ -128,13 +107,11 @@ TEST_CASE("with realm unlocks on enough crystals without the item neither admit 
     CHECK(f.triggers.takeRefusals().empty());
 }
 
-TEST_CASE("with realm unlocks on the owned item admits the door without a refusal",
+TEST_CASE("the owned item admits the door without a refusal",
           "[game][world][level-triggers][archipelago]") {
     ArchipelagoClient client;
     client.markActive();
     client.setArchipelagoModeSelected(true);
-    REQUIRE(ArchipelagoClient::ingestSlotOptionForTest(ArchipelagoClient::kRealmUnlockItemsKey,
-                                                       "true"));
     ArchipelagoClient::ingestItemReceivedForTest(kTownRealmItem);
 
     FieldFixture f;

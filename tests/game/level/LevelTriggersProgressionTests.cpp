@@ -24,13 +24,10 @@ TEST_CASE("a crystal door opens on crystals when realm unlocks are off",
     CHECK(LevelTriggers::crystalsMet(visitor, kMountainGate));
 }
 
-TEST_CASE("with realm unlocks on a crystal door opens only for its item",
-          "[game][world][level-triggers][archipelago]") {
+TEST_CASE("a crystal door opens only for its item", "[game][world][level-triggers][archipelago]") {
     ArchipelagoClient client;
     client.markActive();
     client.setArchipelagoModeSelected(true);
-    REQUIRE(ArchipelagoClient::ingestSlotOptionForTest(ArchipelagoClient::kRealmUnlockItemsKey,
-                                                       "true"));
 
     TriggerVisitor rich;
     rich.crystals[kMountainGate] = LevelTriggers::crystalsNeeded(kMountainGate);
@@ -45,13 +42,11 @@ TEST_CASE("with realm unlocks on a crystal door opens only for its item",
     CHECK_FALSE(LevelTriggers::crystalsMet(nobody, 3)); // another realm's door
 }
 
-TEST_CASE("with realm unlocks on a gate outside the realm items keeps the vanilla rule",
+TEST_CASE("a gate outside the realm items keeps the vanilla rule",
           "[game][world][level-triggers][archipelago]") {
     ArchipelagoClient client;
     client.markActive();
     client.setArchipelagoModeSelected(true);
-    REQUIRE(ArchipelagoClient::ingestSlotOptionForTest(ArchipelagoClient::kRealmUnlockItemsKey,
-                                                       "true"));
 
     for (const s32 gate : {0, 9}) {
         TriggerVisitor visitor;
@@ -68,13 +63,10 @@ TEST_CASE("with realm unlocks on a gate outside the realm items keeps the vanill
     CHECK_FALSE(LevelTriggers::crystalsMet(nobody, static_cast<s32>(kRealmCount)));
 }
 
-TEST_CASE("with realm unlocks on the Town door needs the Town item",
-          "[game][world][level-triggers][archipelago]") {
+TEST_CASE("the Town door needs the Town item", "[game][world][level-triggers][archipelago]") {
     ArchipelagoClient client;
     client.markActive();
     client.setArchipelagoModeSelected(true);
-    REQUIRE(ArchipelagoClient::ingestSlotOptionForTest(ArchipelagoClient::kRealmUnlockItemsKey,
-                                                       "true"));
 
     TriggerVisitor rich;
     rich.crystals[kTownGate] = 15;
@@ -85,28 +77,11 @@ TEST_CASE("with realm unlocks on the Town door needs the Town item",
     CHECK(LevelTriggers::crystalsMet(nobody, kTownGate));
 }
 
-TEST_CASE("the level option alone leaves crystal doors on crystals",
-          "[game][world][level-triggers][archipelago]") {
-    ArchipelagoClient client;
-    client.markActive();
-    client.setArchipelagoModeSelected(true);
-    REQUIRE(ArchipelagoClient::ingestSlotOptionForTest(ArchipelagoClient::kLevelUnlockItemsKey,
-                                                       "true"));
-
-    TriggerVisitor visitor;
-    visitor.crystals[kMountainGate] = LevelTriggers::crystalsNeeded(kMountainGate) - 1;
-    CHECK_FALSE(LevelTriggers::crystalsMet(visitor, kMountainGate));
-    visitor.crystals[kMountainGate] = LevelTriggers::crystalsNeeded(kMountainGate);
-    CHECK(LevelTriggers::crystalsMet(visitor, kMountainGate));
-}
-
-TEST_CASE("without the Archipelago mode selected the realm option is ignored",
+TEST_CASE("without the Archipelago mode selected the realm items are ignored",
           "[game][world][level-triggers][archipelago]") {
     ArchipelagoClient client;
     client.markActive();
     client.setArchipelagoModeSelected(false);
-    REQUIRE(ArchipelagoClient::ingestSlotOptionForTest(ArchipelagoClient::kRealmUnlockItemsKey,
-                                                       "true"));
     ArchipelagoClient::ingestItemReceivedForTest(kMountainRealmItem);
 
     const TriggerVisitor nobody{};

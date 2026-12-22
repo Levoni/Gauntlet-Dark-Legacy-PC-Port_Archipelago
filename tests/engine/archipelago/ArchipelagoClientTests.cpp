@@ -654,31 +654,17 @@ TEST_CASE("a new valid-location list replaces the previous one", "[archipelago]"
     CHECK(client.scoutableLocationIds() == std::set<int64_t>{4});
 }
 
-TEST_CASE("legend randomization option defaults off", "[archipelago]") {
+TEST_CASE("legend locations need no toggle, only the seed's list", "[archipelago][legend]") {
     ArchipelagoClient client;
     client.markActive();
-    CHECK_FALSE(client.legendRandomization());
-}
-
-TEST_CASE("legend randomization option reads boolean and integer forms", "[archipelago]") {
-    ArchipelagoClient client;
-    client.markActive();
-    CHECK(client.ingestSlotOptionForTest("legend_randomization", "true"));
-    CHECK(client.legendRandomization());
-    CHECK(client.ingestSlotOptionForTest("legend_randomization", "false"));
-    CHECK_FALSE(client.legendRandomization());
-    CHECK(client.ingestSlotOptionForTest("legend_randomization", "1"));
-    CHECK(client.legendRandomization());
-    CHECK(client.ingestSlotOptionForTest("legend_randomization", "0"));
-    CHECK_FALSE(client.legendRandomization());
-}
-
-TEST_CASE("legend randomization option treats junk as off", "[archipelago]") {
-    ArchipelagoClient client;
-    client.markActive();
-    CHECK(client.ingestSlotOptionForTest("legend_randomization", "1"));
-    CHECK(client.ingestSlotOptionForTest("legend_randomization", R"("yes")"));
-    CHECK_FALSE(client.legendRandomization());
+    ArchipelagoClient::ingestValidLocationsForTest("[1077]");
+    CHECK(client.scoutableLocationIds() == std::set<int64_t>{1077}); // no option set
+    // The retired option is rejected as an unknown key, whatever it says, and changes nothing.
+    for (const char* value : {"true", "false", "0", "1", "\"yes\"", "not json"}) {
+        INFO("value " << value);
+        CHECK_FALSE(client.ingestSlotOptionForTest("legend_randomization", value));
+        CHECK(client.scoutableLocationIds() == std::set<int64_t>{1077});
+    }
 }
 
 TEST_CASE("chest randomization defaults off", "[archipelago][chest]") {
@@ -778,26 +764,21 @@ TEST_CASE("barrel locations not in valid list stay out of scouting", "[archipela
     CHECK(client.scoutableLocationIds() == std::set<int64_t>{1});
 }
 
-TEST_CASE("legend locations are scoutable only when randomized and valid", "[archipelago]") {
+TEST_CASE("legend locations are scoutable when the seed lists them", "[archipelago]") {
     ArchipelagoClient client;
     client.markActive();
     ArchipelagoClient::ingestSlotOptionForTest("chest_randomization",
                                                "1"); // chest 2 is the control
     // 1077 is the Cemetary legend (type 4); 2 is a chest.
     ArchipelagoClient::ingestValidLocationsForTest("[2, 1077]");
-
-    // Legend off: 1077 is excluded, the chest remains.
-    CHECK(client.scoutableLocationIds() == std::set<int64_t>{2});
-
-    // Legend on: 1077 joins the set.
-    CHECK(client.ingestSlotOptionForTest("legend_randomization", "1"));
     CHECK(client.scoutableLocationIds() == std::set<int64_t>{2, 1077});
+    ArchipelagoClient::ingestValidLocationsForTest("[2]"); // 1077 not listed
+    CHECK(client.scoutableLocationIds() == std::set<int64_t>{2});
 }
 
 TEST_CASE("legend locations not in valid list stay out of scouting", "[archipelago]") {
     ArchipelagoClient client;
     client.markActive();
-    CHECK(client.ingestSlotOptionForTest("legend_randomization", "1"));
     ArchipelagoClient::ingestSlotOptionForTest("chest_randomization",
                                                "1");       // chest 2 is the control
     ArchipelagoClient::ingestValidLocationsForTest("[2]"); // legend 1077 not listed
@@ -1032,25 +1013,29 @@ TEST_CASE("assignedRecordNames also lists valid runestone records", "[archipelag
     CHECK(client.assignedRecordNames("LEVELG1") == expected);
 }
 
-TEST_CASE("legends stay vanilla unless randomized and listed", "[archipelago][legend]") {
+TEST_CASE("legends stay vanilla unless listed", "[archipelago][legend]") {
     ArchipelagoClient client;
     startSeed(client);
     client.cacheAssignmentForTest(1077, "Apple");
-
-    CHECK(runLegends(client).empty()); // not randomized, not listed
-
-    ArchipelagoClient::ingestValidLocationsForTest("[1077]");
-    CHECK(runLegends(client).empty()); // listed but randomization off
-
+    CHECK(runLegends(client).empty()); // not listed
     ArchipelagoClient::ingestValidLocationsForTest("[2]");
-    CHECK(client.ingestSlotOptionForTest("legend_randomization", "1"));
-    CHECK(runLegends(client).empty()); // randomized but not listed
+    CHECK(runLegends(client).empty()); // another location listed, not this one
+    ArchipelagoClient::ingestValidLocationsForTest("[1077]");
+    CHECK(runLegends(client).size() == 1); // listed: replaced, no toggle needed
 }
 
-TEST_CASE("legends are replaced when randomized and listed", "[archipelago][legend]") {
+TEST_CASE("legends are not replaced outside Archipelago mode", "[archipelago][legend]") {
     ArchipelagoClient client;
     startSeed(client);
-    CHECK(client.ingestSlotOptionForTest("legend_randomization", "1"));
+    client.setArchipelagoModeSelected(false);
+    ArchipelagoClient::ingestValidLocationsForTest("[1077]");
+    client.cacheAssignmentForTest(1077, "Apple");
+    CHECK(runLegends(client).empty());
+}
+
+TEST_CASE("legends are replaced when listed", "[archipelago][legend]") {
+    ArchipelagoClient client;
+    startSeed(client);
     ArchipelagoClient::ingestValidLocationsForTest("[1077]");
     client.cacheAssignmentForTest(1077, "Apple");
 
@@ -1061,11 +1046,9 @@ TEST_CASE("legends are replaced when randomized and listed", "[archipelago][lege
     CHECK(runLegends(client, "levelg3").size() == 1); // level match ignores case
 }
 
-TEST_CASE("assignedRecordNames lists valid legend records when randomized",
-          "[archipelago][legend]") {
+TEST_CASE("assignedRecordNames lists valid legend records", "[archipelago][legend]") {
     ArchipelagoClient client;
     startSeed(client);
-    CHECK(client.ingestSlotOptionForTest("legend_randomization", "1"));
     ArchipelagoClient::ingestValidLocationsForTest("[1077]");
     client.cacheAssignmentForTest(1077, "Apple");
     const std::vector<std::string> expected{"APPLE"};

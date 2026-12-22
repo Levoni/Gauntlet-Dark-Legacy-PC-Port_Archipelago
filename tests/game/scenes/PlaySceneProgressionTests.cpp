@@ -120,8 +120,6 @@ struct ClientGuard {
 TEST_CASE("an unlock item received in the tower opens its portal on the next frame",
           "[game][screens][play-scene][archipelago][portals][assets]") {
     const ClientGuard guard;
-    REQUIRE(ArchipelagoClient::ingestSlotOptionForTest(ArchipelagoClient::kLevelUnlockItemsKey,
-                                                       "true"));
     TowerFixture tower;
     // Level unlocks on and nothing owned: even a realm's first portal stands shut.
     CHECK(tower.shut("g1"));
@@ -142,20 +140,6 @@ TEST_CASE("an unlock item received in the tower opens its portal on the next fra
     CHECK(tower.shut("g3"));
 }
 
-TEST_CASE("an unlock item changes nothing in the tower while the level option is off",
-          "[game][screens][play-scene][archipelago][portals][assets]") {
-    const ClientGuard guard;
-    REQUIRE(ArchipelagoClient::ingestSlotOptionForTest(ArchipelagoClient::kRealmUnlockItemsKey,
-                                                       "true")); // another option only
-    TowerFixture tower;
-    CHECK_FALSE(tower.shut("g1")); // the realm's first portal, as in the normal game
-    CHECK(tower.shut("g2"));
-    ArchipelagoClient::ingestItemReceivedForTest(kTownTownUnlock);
-    tower.step();
-    CHECK_FALSE(tower.shut("g1"));
-    CHECK(tower.shut("g2"));
-}
-
 TEST_CASE("a shard item received in the tower counts and queues its ceremony",
           "[game][screens][play-scene][archipelago][shards][assets]") {
     const ClientGuard guard;
@@ -173,8 +157,6 @@ TEST_CASE("a shard item received in the tower counts and queues its ceremony",
 TEST_CASE("a shard item counts and queues its ceremony with the shard option off too",
           "[game][screens][play-scene][archipelago][shards][assets]") {
     const ClientGuard guard;
-    REQUIRE(ArchipelagoClient::ingestSlotOptionForTest(ArchipelagoClient::kLevelUnlockItemsKey,
-                                                       "true"));
     TowerFixture tower;
     CHECK((tower.relics().shards & kOrderOne) == 0);
     ArchipelagoClient::ingestItemReceivedForTest(kTownShard);
@@ -188,8 +170,6 @@ TEST_CASE("a shard item counts and queues its ceremony with the shard option off
 TEST_CASE("a realm item received in the tower opens its crystal door on the next frame",
           "[game][screens][play-scene][archipelago][tower-access][assets]") {
     const ClientGuard guard;
-    REQUIRE(ArchipelagoClient::ingestSlotOptionForTest(ArchipelagoClient::kRealmUnlockItemsKey,
-                                                       "true"));
     TowerFixture tower;
     CHECK_FALSE(tower.townDoorFired());
     tower.step();
@@ -209,10 +189,6 @@ TEST_CASE("without the Archipelago mode the tower opens as in the normal game",
     ArchipelagoClient client;
     client.markActive();
     client.setArchipelagoModeSelected(false);
-    REQUIRE(ArchipelagoClient::ingestSlotOptionForTest(ArchipelagoClient::kLevelUnlockItemsKey,
-                                                       "true"));
-    REQUIRE(ArchipelagoClient::ingestSlotOptionForTest(ArchipelagoClient::kRealmUnlockItemsKey,
-                                                       "true"));
     TowerFixture tower;
     CHECK_FALSE(tower.shut("g1")); // a fresh character has only each realm's first portal open
     CHECK(tower.shut("g2"));

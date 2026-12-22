@@ -1,5 +1,7 @@
 # Spec: Randomize Legend Item Locations in Archipelago Runs
 
+> **Superseded in part by GAUNTLETDA-11** (`Doc/12-21-2026_server-placed-unlocks-and-legends/`): the client no longer reads `legend_randomization`. The gating rule below is now `eligible(legendLocation) = validLocations.contains(id)`.
+
 ## 1. Overview
 
 Gauntlet: Dark Legacy's Archipelago integration replaces the items found at certain level

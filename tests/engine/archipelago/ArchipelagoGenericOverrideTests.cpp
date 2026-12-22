@@ -140,7 +140,7 @@ TEST_CASE("the generic pass follows the same gates as the old passes",
         {kLocationTypeRunestone, 62, 466, "LEVELG1", {}},
         {kLocationTypeGargoyleKey, 64, 465, "LEVELG1",
          ArchipelagoClient::kGargoyleKeyRandomizationKey},
-        {kLocationTypeLegend, 1077, 441, "LEVELG3", ArchipelagoClient::kLegendRandomizationKey},
+        {kLocationTypeLegend, 1077, 441, "LEVELG3", {}},
     });
     for (const Row& row : rows) {
         CAPTURE(row.type, row.location);
